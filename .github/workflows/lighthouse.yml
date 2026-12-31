@@ -2,8 +2,10 @@
 #
 # Workflow ini TERPISAH dari pages.yml: kegagalannya tidak memblokir deploy
 # GitHub Pages. Assertion: accessibility + SEO = error, performance +
-# best-practices = warn (skor perf berisik di runner bersama; demo GIF hero
-# memang berat dan sudah diganti poster statis untuk reduced-motion).
+# best-practices = warn (skor perf berisik di runner bersama), ditambah
+# assertion LCP + CLS = warn. Dua konfigurasi: mobile (default) dan
+# desktop (.lighthouserc.desktop.json). Hasil hanya artifact CI, tidak
+# diunggah ke temporary public storage.
 #
 # Pengecualian tooling yang disengaja: treosh/lighthouse-ci-action membawa
 # Lighthouse CI (tooling Node/Chrome) hanya di CI. Itu BUKAN dependensi
@@ -28,10 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out gh-pages branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.4
 
@@ -41,9 +43,16 @@ jobs:
       - name: Verify (Biome + test + build + gate dist)
         run: bun run verify
 
-      - name: Run Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v12
+      - name: Run Lighthouse CI (mobile)
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           configPath: ./.lighthouserc.json
           uploadArtifacts: true
-          temporaryPublicStorage: true
+          temporaryPublicStorage: false
+
+      - name: Run Lighthouse CI (desktop)
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          configPath: ./.lighthouserc.desktop.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false

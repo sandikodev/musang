@@ -2,24 +2,57 @@
   "ci": {
     "assert": {
       "assertions": {
-        "categories:accessibility": ["error", { "minScore": 0.9 }],
-        "categories:best-practices": ["warn", { "minScore": 0.9 }],
-        "categories:performance": ["warn", { "minScore": 0.8 }],
-        "categories:seo": ["error", { "minScore": 0.9 }]
+        "categories:accessibility": [
+          "error",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "categories:best-practices": [
+          "warn",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "categories:performance": [
+          "warn",
+          {
+            "minScore": 0.8
+          }
+        ],
+        "categories:seo": [
+          "error",
+          {
+            "minScore": 0.9
+          }
+        ],
+        "largest-contentful-paint": [
+          "warn",
+          {
+            "maxNumericValue": 4000
+          }
+        ],
+        "cumulative-layout-shift": [
+          "warn",
+          {
+            "maxNumericValue": 0.1
+          }
+        ]
       }
     },
     "collect": {
       "numberOfRuns": 3,
-      "settings": { "chromeFlags": "--no-sandbox --disable-dev-shm-usage" },
+      "settings": {
+        "chromeFlags": "--no-sandbox --disable-dev-shm-usage"
+      },
       "startServerCommand": "bun run tools/serve-dist.ts",
       "startServerReadyPattern": "siap:",
       "startServerReadyTimeout": 30000,
       "url": [
-        "http://localhost:4321/musang/",
-        "http://localhost:4321/musang/docs/",
-        "http://localhost:4321/musang/komunitas/"
+        "http://127.0.0.1:4321/musang/",
+        "http://127.0.0.1:4321/musang/docs/",
+        "http://127.0.0.1:4321/musang/komunitas/"
       ]
-    },
-    "upload": { "target": "temporary-public-storage" }
+    }
   }
 }
