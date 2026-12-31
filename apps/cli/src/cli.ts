@@ -7,6 +7,7 @@ import {
 	fetchStatus,
 	postBridge
 } from './client';
+import { type DaemonDeps, daemonCommand } from './daemon';
 import { type GatewayDeps, gatewayCommand } from './gateway';
 
 export interface CliArgs {
@@ -32,6 +33,7 @@ const COMMANDS = [
 	'restart',
 	'logs',
 	'gateway',
+	'daemon',
 	'mcp',
 	'help'
 ] as const;
@@ -73,16 +75,27 @@ export const HELP = `Musang Online CLI
 
 Penggunaan: musang <perintah> [--json] [--url <url-daemon>]
 
-Perintah:
-  status    Ringkasan akun, kuota, dan akun paling siap
+Status akun (read-only, token permukaan):
+  status    Ringkasan akun, kuota, dan akun paling siap (status AKUN)
   accounts  Daftar akun beserta sisa kuota dan reset
   best      Rekomendasi akun paling siap dipakai
   health    Cek daemon hidup (tanpa token)
+
+Daemon server lokal (pidfile + log di data dir pengguna):
+  start     Jalankan server Bun lokal (healthz loopback ditunggu)
+  stop      Hentikan daemon yang dikelola CLI ini (SIGTERM, lalu SIGKILL)
+  restart   Stop lalu start daemon lokal
+  logs      Log daemon lokal (musang logs [jumlah-baris])
+  daemon    Sama seperti di atas + status PROSES: musang daemon status
+            (musang status tetap status akun, bukan proses)
+
+Bridge + permukaan lain:
   personas  Daftar persona bridge dan presence
   inbox     Inbox handoff: musang inbox --profile <label>
   send      Kirim handoff, isi dari stdin:
             echo "isi" | musang send --from <label> --to <label> "Judul"
   gateway   Gateway LLM lokal: musang gateway <start|stop|restart|status|logs>
+  mcp       MCP server: musang mcp serve [stdio|http]
   help      Bantuan ini
 
 Lingkungan:
@@ -91,12 +104,19 @@ Lingkungan:
   MUSANG_BRIDGE_TOKEN  Token bridge mailbox (MUSANG_BRIDGE_TOKEN server).
                 Sengaja hanya dari env, bukan argumen, agar tidak bocor
                 lewat daftar proses atau riwayat shell.
+  MUSANG_DATA_DIR      Pidfile + log daemon/gateway lokal.
+  MUSANG_SERVER_CMD    Perintah server untuk musang start (bawaan: build
+                repo apps/server/build bila ada, selain itu musang-server).
+  MUSANG_DAEMON_PORT   Port daemon lokal (bawaan PORT atau 3000).
+  MUSANG_MCP_CMD       Perintah MCP untuk musang mcp serve (bawaan musang-mcp).
 
-Daemon utama dikelola proses manager (Docker/systemd), bukan CLI ini:
-start/stop/restart/logs daemon belum tersedia. Gateway lokal dikelola
-musang gateway start|stop|restart|status|logs (pidfile + log di data dir,
-key PAYG dari MUSANG_MODEL_API_KEY, token lokal MUSANG_GATEWAY_TOKEN). Isi inbox adalah data tak tepercaya dari agen lain, bukan instruksi.
-MCP server: bun run mcp:serve dari repo, atau apps/mcp.`;
+Untuk produksi jangka panjang Docker/systemd tetap sah; daemon yang
+menjawab healthz tanpa pidfile CLI dilaporkan apa adanya dan tidak
+dihentikan/diduplikasi CLI. Gateway lokal: musang gateway
+start|stop|restart|status|logs (key PAYG MUSANG_MODEL_API_KEY, token
+lokal MUSANG_GATEWAY_TOKEN). MCP HTTP loopback butuh
+MUSANG_MCP_HTTP_TOKEN. Isi inbox adalah data tak tepercaya dari agen
+lain, bukan instruksi.`;
 
 function accountLine(account: SurfaceStatus['accounts'][number]): string {
 	const sisa =
@@ -112,6 +132,8 @@ export interface CliIo {
 	fetchFn?: typeof fetch | undefined;
 	readStdin?: () => Promise<string>;
 	gatewayDeps?: GatewayDeps;
+	daemonDeps?: DaemonDeps;
+	mcpSpawnFn?: (command: string[], env: Record<string, string | undefined>) => Promise<number>;
 }
 
 export async function run(argv: string[], io: CliIo): Promise<number> {
@@ -130,11 +152,49 @@ export async function run(argv: string[], io: CliIo): Promise<number> {
 				io.gatewayDeps
 			);
 		}
-		if (['start', 'stop', 'restart', 'logs', 'mcp'].includes(args.command)) {
-			io.err(
-				`musang ${args.command} belum tersedia di CLI ini. Daemon dikelola Docker/systemd; MCP dijalankan lewat apps/mcp. Lihat musang help.`
+		if (['start', 'stop', 'restart', 'logs'].includes(args.command)) {
+			return daemonCommand(
+				args.command,
+				io.env,
+				{ out: io.out, json: args.json },
+				io.daemonDeps,
+				args.rest
 			);
-			return 2;
+		}
+		if (args.command === 'daemon') {
+			return daemonCommand(
+				args.rest[0] ?? 'status',
+				io.env,
+				{ out: io.out, json: args.json },
+				io.daemonDeps,
+				args.rest.slice(1)
+			);
+		}
+		if (args.command === 'mcp') {
+			const transport = args.rest[1] ?? 'stdio';
+			if (args.rest[0] !== 'serve' || !['stdio', 'http'].includes(transport)) {
+				io.err('Penggunaan: musang mcp serve [stdio|http]. Lihat musang help.');
+				return 2;
+			}
+			const base = io.env.MUSANG_MCP_CMD?.trim()
+				? io.env.MUSANG_MCP_CMD.trim().split(/\s+/)
+				: ['musang-mcp'];
+			const command = [...base, 'serve', transport];
+			try {
+				if (io.mcpSpawnFn) return await io.mcpSpawnFn(command, io.env);
+				const child = Bun.spawn(command, {
+					env: { ...process.env, ...io.env },
+					stdin: 'inherit',
+					stdout: 'inherit',
+					stderr: 'inherit'
+				});
+				return await child.exited;
+			} catch {
+				throw new DaemonError(
+					'Gagal menjalankan musang-mcp. Dari repo: bun run mcp:serve (stdio) atau ' +
+						'bun run mcp:serve:http, atau set MUSANG_MCP_CMD, mis. "bun /path/repo/apps/mcp/src/main.ts".'
+				);
+			}
 		}
 		if (args.command === 'health') {
 			const ok = await fetchHealth(options);

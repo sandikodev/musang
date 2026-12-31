@@ -68,14 +68,14 @@ describe('run', () => {
 		expect(out.join('\n')).toContain('Paling siap: inti');
 	});
 
-	test('tanpa token gagal manusiawi, stub jujur exit 2', async () => {
+	test('tanpa token gagal manusiawi, mcp salah pakai exit 2', async () => {
 		const fetchFn = (async () => Response.json(statusBody)) as unknown as typeof fetch;
 		const noToken = io(fetchFn, { MUSANG_TOKEN: undefined });
 		expect(await run(['accounts'], noToken.options)).toBe(1);
 		expect(noToken.err.join('\n')).toContain('MUSANG_TOKEN belum diisi');
 		const stub = io(fetchFn);
-		expect(await run(['restart'], stub.options)).toBe(2);
-		expect(stub.err.join('\n')).toContain('belum tersedia');
+		expect(await run(['mcp'], stub.options)).toBe(2);
+		expect(stub.err.join('\n')).toContain('musang mcp serve');
 	});
 
 	test('daemon menolak diteruskan pesannya', async () => {
@@ -133,5 +133,32 @@ describe('run', () => {
 		expect(seen[1]?.auth).toBe('Bearer token-bridge-uji');
 		expect(seen[1]?.body).toContain('isi rahasia dari stdin');
 		expect(seen[1]?.body).toContain('p-b');
+	});
+
+	test('daemon status adalah status proses, status tetap status akun', async () => {
+		const fetchFn = (async () => {
+			throw new Error('refused');
+		}) as unknown as typeof fetch;
+		const { out, options } = io(fetchFn, { MUSANG_DATA_DIR: '/tmp/musang-cli-test-kosong' });
+		expect(await run(['daemon', 'status'], options)).toBe(1);
+		expect(out.join('\n')).toContain('Daemon tidak berjalan');
+		const help = io(fetchFn);
+		expect(await run(['help'], help.options)).toBe(0);
+		expect(help.out.join('\n')).toContain('musang status tetap status akun');
+	});
+
+	test('mcp serve http meneruskan transport ke perintah MCP', async () => {
+		const fetchFn = (async () => Response.json(statusBody)) as unknown as typeof fetch;
+		const { options } = io(fetchFn, { MUSANG_MCP_CMD: 'bun /repo/apps/mcp/src/main.ts' });
+		let seen: string[] = [];
+		const code = await run(['mcp', 'serve', 'http'], {
+			...options,
+			mcpSpawnFn: async (command) => {
+				seen = command;
+				return 0;
+			}
+		});
+		expect(code).toBe(0);
+		expect(seen).toEqual(['bun', '/repo/apps/mcp/src/main.ts', 'serve', 'http']);
 	});
 });

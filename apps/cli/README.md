@@ -13,7 +13,7 @@ Server harus mengaktifkan `MUSANG_SURFACE_TOKEN` (lihat
 ```sh
 export MUSANG_URL=https://musang.contoh.id
 export MUSANG_TOKEN=<token-permukaan-yang-sama>
-bun apps/cli/src/main.ts status
+bun apps/cli/src/main.ts status        # status AKUN (kuota)
 bun apps/cli/src/main.ts accounts --json
 bun apps/cli/src/main.ts best
 bun apps/cli/src/main.ts health
@@ -44,8 +44,39 @@ bun apps/cli/src/main.ts status
 APK Musang tidak menyediakan perintah ini di Termux; CLI adalah
 artefak terpisah dari core yang sama (ADR 0008).
 
-## Batas jujur
+## Daemon server lokal
 
-`start`, `stop`, `restart`, `logs`, dan `gateway` belum tersedia di
-CLI ini dan menjawab begitu dengan exit code 2. Daemon
-dikelola Docker/systemd. MCP server ada di `apps/mcp`.
+```sh
+musang start            # server Bun lokal, tunggu healthz loopback
+musang daemon status    # status PROSES daemon (pid, port, healthz)
+musang logs 50          # 50 baris log terakhir
+musang restart
+musang stop
+```
+
+`musang status` tetap berarti status **akun** (kuota) seperti semula;
+status proses sengaja `musang daemon status` agar tidak bentrok.
+Pidfile (`daemon.pid.json`) + log (`daemon.log`) tinggal di data dir
+pengguna (`MUSANG_DATA_DIR`, bawaan `~/.local/share/musang`). Perintah
+server: `MUSANG_SERVER_CMD` bila diisi, selain itu build repo
+`apps/server/build` bila ada, selain itu binary `musang-server`; port
+dari `MUSANG_DAEMON_PORT`/`PORT` (bawaan 3000), bind bawaan
+`127.0.0.1` kecuali `HOST` diisi. Secret server tetap hanya dari env
+proses server. Stop memeriksa start-time `/proc` + cmdline pidfile
+sebelum SIGTERM (lalu SIGKILL bila perlu) agar pid daur ulang tidak
+dibunuh. Daemon yang menjawab healthz tanpa pidfile CLI (Docker/
+systemd) dilaporkan apa adanya: CLI tidak menghentikan atau
+mendiduplikasinya. Untuk produksi jangka panjang Docker/systemd
+tetap sah; pidfile ini untuk proses lokal/Termux.
+
+## Gateway + MCP
+
+```sh
+musang gateway start|stop|restart|status|logs
+musang mcp serve          # stdio (bawaan)
+musang mcp serve http     # Streamable HTTP loopback POST /mcp
+```
+
+`musang mcp serve` menjalankan `musang-mcp` (atau `MUSANG_MCP_CMD`,
+mis. `bun /path/repo/apps/mcp/src/main.ts`) dengan stdio diwariskan.
+MCP HTTP butuh `MUSANG_MCP_HTTP_TOKEN` (lihat `apps/mcp/README.md`).

@@ -5,7 +5,7 @@
 	"dependencies": {
 		"@musang/core": "workspace:*"
 	},
-	"description": "Musang Online CLI: read-only status permukaan daemon untuk terminal dan Termux",
+	"description": "Musang Online CLI: status akun, daemon server lokal, bridge, gateway, dan MCP untuk terminal dan Termux",
 	"name": "@musang/cli",
 	"private": true,
 	"scripts": {
