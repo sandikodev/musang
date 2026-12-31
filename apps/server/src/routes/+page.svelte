@@ -169,7 +169,7 @@ const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data
 		{#if hero && heroAlasan}
 			<h2 class="mb-3 text-base font-bold">Akun lain</h2>
 		{/if}
-		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
 			{#each gridProfiles as profile (profile.profileId)}
 				<ProfileCard
 					{profile}

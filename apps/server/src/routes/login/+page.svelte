@@ -1,9 +1,8 @@
 <script lang="ts">
-import mascotUrl from '@musang/brand/assets/mascot.svg';
 import ActionForm from '#lib/ui/ActionForm.svelte';
 import Alert from '#lib/ui/Alert.svelte';
+import AuthShell from '#lib/ui/AuthShell.svelte';
 import Button from '#lib/ui/Button.svelte';
-import Card from '#lib/ui/Card.svelte';
 import Input from '#lib/ui/Input.svelte';
 import type { ActionData } from './$types';
 
@@ -38,25 +37,57 @@ async function masukPasskey() {
 }
 </script>
 
-<div class="mx-auto max-w-md">
-	<div class="mb-5 text-center">
-		<img src={mascotUrl} alt="" width="96" height="96" class="mx-auto size-24">
-		<h1 class="mt-2 text-2xl font-extrabold tracking-tight">Masuk</h1>
-		<p class="mt-1 text-sm text-fg-muted">
-			Dashboard privat Musang Online — hanya untuk yang diundang.
-		</p>
+<AuthShell title="Masuk" subtitle="Dashboard privat Musang Online — hanya untuk yang diundang.">
+	<div aria-live="polite">
+		{#if form?.error}
+			<Alert tone="danger" class="mb-4">{form.error}</Alert>
+		{/if}
+		{#if galatPasskey}
+			<Alert tone="danger" class="mb-4">{galatPasskey}</Alert>
+		{/if}
 	</div>
 
-	<Card>
-		<div aria-live="polite">
-			{#if form?.error}
-				<Alert tone="danger" class="mb-4">{form.error}</Alert>
+	<ActionForm class="flex flex-col gap-4">
+		{#snippet children(pending)}
+			<Input label="Email" name="email" type="email" required autocomplete="email" />
+			<Input
+				label="Kata sandi"
+				name="password"
+				type="password"
+				required
+				autocomplete="current-password"
+			/>
+			{#if totpOpen}
+				<Input
+					label="Kode TOTP dari aplikasi autentikator"
+					name="totp"
+					inputmode="numeric"
+					autocomplete="one-time-code"
+					hint="Hanya perlu bila TOTP aktif di akunmu."
+				/>
+			{:else}
+				<button
+					type="button"
+					class="flex min-h-12 items-center text-left text-sm font-medium text-accent-ink underline-offset-4 hover:underline"
+					aria-expanded={totpOpen}
+					onclick={() => (totpOpen = true)}
+				>
+					Punya kode TOTP? Isi di sini
+				</button>
 			{/if}
-			{#if galatPasskey}
-				<Alert tone="danger" class="mb-4">{galatPasskey}</Alert>
-			{/if}
-		</div>
+			<Button type="submit" variant="secondary" disabled={pending} class="w-full">
+				{pending ? 'Memeriksa…' : 'Masuk dengan email'}
+			</Button>
+		{/snippet}
+	</ActionForm>
 
+	<p class="my-5 flex items-center gap-3 text-sm text-fg-muted" aria-hidden="true">
+		<span class="h-px flex-1 bg-line"></span>
+		atau
+		<span class="h-px flex-1 bg-line"></span>
+	</p>
+
+	<div class="mt-auto md:mt-0">
 		<Button disabled={sibuk} onclick={masukPasskey} class="w-full">
 			<svg
 				aria-hidden="true"
@@ -73,47 +104,12 @@ async function masukPasskey() {
 			{sibuk ? 'Memeriksa passkey…' : 'Masuk dengan passkey'}
 		</Button>
 		<p class="mt-2 text-center text-sm text-fg-muted">
-			Cara tercepat bila passkey sudah terdaftar untuk akunmu di perangkat ini. Belum punya? Pakai
-			email di bawah, lalu daftarkan passkey di halaman Keamanan.
+			Cara tercepat bila passkey sudah terdaftar di perangkat ini. Belum punya? Masuk dengan email,
+			lalu daftarkan di halaman Keamanan.
 		</p>
+	</div>
 
-		<p class="my-5 flex items-center gap-3 text-sm text-fg-muted" aria-hidden="true">
-			<span class="h-px flex-1 bg-line"></span>
-			atau dengan email
-			<span class="h-px flex-1 bg-line"></span>
-		</p>
-
-		<ActionForm class="space-y-4">
-			{#snippet children(pending)}
-				<Input label="Email" name="email" type="email" required autocomplete="email" />
-				<Input
-					label="Kata sandi"
-					name="password"
-					type="password"
-					required
-					autocomplete="current-password"
-				/>
-				<details bind:open={totpOpen} class="rounded-xl ring-1 ring-line">
-					<summary class="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">
-						Punya kode TOTP? Isi di sini
-					</summary>
-					<div class="px-3 pb-3">
-						<Input
-							label="Kode TOTP dari aplikasi autentikator"
-							name="totp"
-							inputmode="numeric"
-							autocomplete="one-time-code"
-							hint="Hanya perlu bila TOTP aktif di akunmu. Kosongkan bila tidak."
-						/>
-					</div>
-				</details>
-				<Button type="submit" variant="secondary" disabled={pending} class="w-full">
-					{pending ? 'Memeriksa…' : 'Masuk dengan email'}
-				</Button>
-			{/snippet}
-		</ActionForm>
-	</Card>
-	<p class="mt-4 text-center text-xs text-fg-muted">
+	{#snippet footer()}
 		Musang tidak pernah meminta kata sandi atau cookie akun Muse kamu.
-	</p>
-</div>
+	{/snippet}
+</AuthShell>

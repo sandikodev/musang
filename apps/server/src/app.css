@@ -30,6 +30,8 @@
 	--on-danger: var(--brand-white);
 	--stale: var(--status-basi);
 	--focus: var(--brand-teal-deep);
+	--panel: var(--brand-ink);
+	--on-panel: var(--brand-cream);
 
 	--btn-primary-bg: var(--accent);
 	--btn-primary-bg-hover: var(--accent-hover);
@@ -91,6 +93,8 @@
 	--color-danger: var(--danger);
 	--color-on-danger: var(--on-danger);
 	--color-stale: var(--stale);
+	--color-panel: var(--panel);
+	--color-on-panel: var(--on-panel);
 	--font-sans: var(--font-sans);
 }
 
@@ -137,7 +141,7 @@ html {
 @layer components {
 	.ui-btn {
 		display: inline-flex;
-		min-height: 2.75rem;
+		min-height: 3rem;
 		align-items: center;
 		justify-content: center;
 		gap: 0.5rem;
@@ -178,7 +182,8 @@ html {
 		text-underline-offset: 4px;
 	}
 	.ui-input {
-		min-height: 2.75rem;
+		min-height: 3.25rem;
+		font-size: 1rem;
 		width: 100%;
 		border: 1px solid var(--input-border);
 		border-radius: var(--input-radius);
@@ -194,5 +199,14 @@ html {
 		border-radius: var(--card-radius);
 		background: var(--card-bg);
 		box-shadow: var(--card-shadow);
+	}
+}
+
+/* Keyboard naik / layar pendek: brand ringkas auth menyusut agar form dan
+   CTA tetap terlihat tanpa scroll (h-dvh + interactive-widget). */
+@media (max-height: 540px) {
+	.auth-brand-row,
+	.auth-subtitle {
+		display: none;
 	}
 }
