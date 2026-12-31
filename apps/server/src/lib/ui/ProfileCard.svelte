@@ -2,24 +2,12 @@
 import { type ProfileSnapshot, QUOTA_LABEL, quotaState } from '#lib/domain/quota';
 import Badge from './Badge.svelte';
 import Card from './Card.svelte';
-import {
-	dataAge,
-	formatPercent,
-	formatTimestamp,
-	readinessReason,
-	relativeReset,
-	remainingPercent
-} from './format';
+import { dataAge, formatPercent, formatTimestamp, relativeReset, remainingPercent } from './format';
 
-let {
-	profile,
-	now,
-	palingSiap = false
-}: { profile: ProfileSnapshot; now: number; palingSiap?: boolean } = $props();
+let { profile, now }: { profile: ProfileSnapshot; now: number } = $props();
 
 const state = $derived(quotaState(profile, now));
 const sisa = $derived(profile.usedPercent === null ? null : remainingPercent(profile.usedPercent));
-const alasan = $derived(palingSiap ? readinessReason(profile, now) : null);
 
 const barClass = $derived(
 	{
@@ -27,23 +15,20 @@ const barClass = $derived(
 		menipis: 'bg-warning',
 		kritis: 'bg-danger',
 		basi: 'bg-stale',
-		'belum-ada-data': 'bg-sunken '
+		'belum-ada-data': 'bg-sunken'
 	}[state]
 );
 </script>
 
-<Card as="article" class={alasan ? 'ring-2 ring-accent' : ''}>
-	{#if alasan}
-		<p class="mb-2 flex flex-wrap items-center gap-2 text-sm">
-			<Badge tone="aksen" label="Paling siap" />
-			<span class="text-fg-muted tabular-nums">{alasan}</span>
-		</p>
-	{/if}
+<Card as="article" class="h-full">
 	<div class="flex items-start justify-between gap-3">
 		<div class="min-w-0">
 			<h2 class="truncate font-semibold" title={profile.label}>{profile.label}</h2>
 			<p class="truncate text-sm text-fg-muted" title={profile.email}>
 				{profile.email}
+			</p>
+			<p class="mt-0.5 text-xs text-fg-muted">
+				Status {profile.status}{profile.claimed ? ' · terhubung' : ''}
 			</p>
 		</div>
 		<Badge tone={state === 'belum-ada-data' ? 'netral' : state} label={QUOTA_LABEL[state]} />

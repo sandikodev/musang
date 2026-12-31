@@ -1,7 +1,20 @@
 <script lang="ts">
+import mascotUrl from '@musang/brand/assets/mascot.svg';
+import { QUOTA_LABEL, quotaState } from '#lib/domain/quota';
 import Alert from '#lib/ui/Alert.svelte';
+import Badge from '#lib/ui/Badge.svelte';
+import Card from '#lib/ui/Card.svelte';
 import Chip from '#lib/ui/Chip.svelte';
+import {
+	dataAge,
+	formatPercent,
+	formatTimestamp,
+	readinessReason,
+	relativeReset,
+	remainingPercent
+} from '#lib/ui/format';
 import LinkButton from '#lib/ui/LinkButton.svelte';
+import MoonRing from '#lib/ui/MoonRing.svelte';
 import ProfileCard from '#lib/ui/ProfileCard.svelte';
 import type { PageData } from './$types';
 
@@ -20,22 +33,97 @@ const alertTone = (kind: string) =>
 		| 'warning'
 		| 'stale'
 		| undefined;
+
+// Hero hanya pada saringan "semua" dan hanya bila akun teratas benar-benar
+// punya data untuk diklaim paling siap; tanpa data, tidak ada klaim.
+const hero = $derived(data.filter === 'semua' ? (data.profiles[0] ?? null) : null);
+const heroAlasan = $derived(hero ? readinessReason(hero, data.now) : null);
+const heroSisa = $derived(
+	hero && hero.usedPercent !== null ? remainingPercent(hero.usedPercent) : null
+);
+const heroState = $derived(hero ? quotaState(hero, data.now) : null);
+const heroTone = $derived(
+	heroState === 'kritis'
+		? 'text-danger'
+		: heroState === 'menipis'
+			? 'text-warning'
+			: heroState === 'basi'
+				? 'text-stale'
+				: 'text-success'
+);
+const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data.profiles);
 </script>
 
-<h1 class="text-2xl font-bold">Akun Muse</h1>
-<p class="mb-4 mt-1 text-sm text-fg-muted tabular-nums">
-	{data.total} akun saling pantau · paling siap dipakai di atas
-</p>
+<div class="flex flex-wrap items-end justify-between gap-2">
+	<div>
+		<h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Akun Muse</h1>
+		<p class="mt-1 text-sm text-fg-muted tabular-nums">
+			{data.total} akun saling pantau · paling siap dipakai di atas
+		</p>
+	</div>
+</div>
 
 {#if data.alerts.length > 0}
-	<section aria-label="Peringatan" class="mb-4 space-y-2">
+	<section aria-label="Peringatan" class="mt-4 space-y-2">
 		{#each data.alerts as alert (alert.id)}
 			<Alert tone={alertTone(alert.kind) ?? 'info'} class="tabular-nums">{alert.message}</Alert>
 		{/each}
 	</section>
 {/if}
 
-<nav aria-label="Saringan akun" class="mb-4 flex gap-1.5 overflow-x-auto pb-1">
+{#if hero && heroAlasan && heroSisa !== null && heroState}
+	<Card as="section" class="mt-5 ring-2 ring-accent">
+		<div class="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-7">
+			<MoonRing sisa={heroSisa} label={hero.label} toneClass={heroTone} />
+			<div class="min-w-0 flex-1 text-center sm:text-left">
+				<p class="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+					<Badge tone="aksen" label="Paling siap" />
+					<Badge
+						tone={heroState === 'belum-ada-data' ? 'netral' : heroState}
+						label={QUOTA_LABEL[heroState]}
+					/>
+				</p>
+				<h2 class="mt-2 truncate text-xl font-bold" title={hero.label}>{hero.label}</h2>
+				<p class="truncate text-sm text-fg-muted" title={hero.email}>{hero.email}</p>
+				<p class="mt-2 text-sm font-medium tabular-nums">{heroAlasan}</p>
+				<div class="mt-2 space-y-0.5 text-sm text-fg-muted tabular-nums">
+					<p>
+						Terpakai {formatPercent(hero.usedPercent ?? 0)}%{hero.plan
+							? ` · paket ${hero.plan}`
+							: ''}
+					</p>
+					{#if hero.resetAt !== null}
+						<p>
+							Reset {relativeReset(hero.resetAt, data.now)}
+							<span>({formatTimestamp(hero.resetAt)})</span>
+						</p>
+					{/if}
+					{#if hero.lastSeenAt !== null}
+						<p>Diperbarui {dataAge(hero.lastSeenAt, data.now)}</p>
+					{/if}
+					{#if hero.currentTask}
+						<p class="truncate" title={hero.currentTask}>Tugas: {hero.currentTask}</p>
+					{/if}
+				</div>
+			</div>
+		</div>
+	</Card>
+{:else if data.total > 0 && data.filter === 'semua'}
+	<Card as="section" class="mt-5">
+		<div class="flex items-center gap-4">
+			<img src={mascotUrl} alt="" width="72" height="72" class="size-16 shrink-0 sm:size-[4.5rem]">
+			<div>
+				<h2 class="font-bold">Belum ada yang bisa disebut paling siap</h2>
+				<p class="mt-1 text-sm text-fg-muted">
+					Akun teratas belum punya data kuota segar, jadi musang tidak mengarang angka. Data masuk
+					lewat check-in token pairing atau pantauan akun terkait.
+				</p>
+			</div>
+		</div>
+	</Card>
+{/if}
+
+<nav aria-label="Saringan akun" class="mt-5 flex gap-1.5 overflow-x-auto pb-1">
 	{#each filters as filter (filter.key)}
 		<Chip
 			href="/?saring={filter.key}"
@@ -47,14 +135,31 @@ const alertTone = (kind: string) =>
 </nav>
 
 {#if data.profiles.length === 0}
-	<div class="rounded-2xl border border-dashed border-line p-6 text-center text-fg-muted">
-		<p>Tidak ada akun pada saringan ini.</p>
-		<LinkButton href="/?saring=semua" variant="secondary" class="mt-3">Lihat semua akun</LinkButton>
+	<div class="mt-2 rounded-2xl border border-dashed border-line p-6 text-center">
+		<img src={mascotUrl} alt="" width="96" height="96" class="mx-auto size-24">
+		<h2 class="mt-2 font-bold">
+			{data.total === 0 ? 'Belum ada akun yang dipantau' : 'Tidak ada akun pada saringan ini'}
+		</h2>
+		<p class="mx-auto mt-1 max-w-sm text-sm text-fg-muted">
+			{data.total === 0
+				? 'Musang masih menunggu. Admin bisa menambahkan akun dari halaman Admin, lalu akun melaporkan kuotanya lewat check-in.'
+				: 'Coba saringan lain untuk melihat akun yang ada.'}
+		</p>
+		{#if data.total > 0}
+			<LinkButton href="/?saring=semua" variant="secondary" class="mt-3">
+				Lihat semua akun
+			</LinkButton>
+		{/if}
 	</div>
-{:else}
-	<section class="space-y-3" aria-label="Daftar akun">
-		{#each data.profiles as profile, index (profile.profileId)}
-			<ProfileCard {profile} now={data.now} palingSiap={data.filter === 'semua' && index === 0} />
-		{/each}
+{:else if gridProfiles.length > 0}
+	<section aria-label="Daftar akun" class="mt-2">
+		{#if hero && heroAlasan}
+			<h2 class="mb-3 text-base font-bold">Akun lain</h2>
+		{/if}
+		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			{#each gridProfiles as profile (profile.profileId)}
+				<ProfileCard {profile} now={data.now} />
+			{/each}
+		</div>
 	</section>
 {/if}
