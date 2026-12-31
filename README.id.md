@@ -318,8 +318,12 @@ dan klien check-in terutama. Baca [CONTRIBUTING.md](CONTRIBUTING.md) dan
 [SECURITY.md](SECURITY.md), bukan issue publik.
 
 <p align="center">
-	<img src="docs/assets/mascot.svg" alt="Maskot Musang" width="140">
+	<img src="docs/assets/mascot.svg" alt="Musang, maskot musang penjaga malam" width="180">
 </p>
+
+> Aset brand (logo, maskot, banner, social preview, screenshot, demo GIF,
+> favicon, ikon PWA) dibuat deterministik dari satu sumber vektor:
+> jalankan `bun run aset:buat` (Python 3 + Pillow) setelah mengubah maskot.
 
 ## Disclaimer
 

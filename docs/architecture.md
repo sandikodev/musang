@@ -159,3 +159,587 @@ the Drizzle schema in `src/lib/server/schema.ts`:
 - Secrets live in a `600` `.env` on the server, generated on the server,
   never printed by the UI or logs, never committed. See
   [`configuration.md`](configuration.md) and [`../SECURITY.md`](../SECURITY.md).
+
+---
+
+# Proposed evolution: Android APK, account switching, and agent bridge
+
+> **Status: research proposal, not implemented.** Written 31 December 2026
+> from the sources listed at the end of this document (all accessed
+> 31 December 2026). The decision record is
+> [ADR 0005](adr/0005-apk-switcher-agent-bridge.md) (proposed, awaiting owner
+> approval). A Bahasa Indonesia summary lives in
+> [`arsitektur.md`](arsitektur.md). Nothing below changes the security
+> invariants above; where a popular technique would break them, this
+> document says so explicitly instead of quietly adopting it.
+
+Three requests drive this proposal:
+
+1. An installable **Android APK** (with manual-only release CI/CD).
+2. **Switching between Muse accounts** from inside the app.
+3. An **agent bridge** so monitored accounts can coordinate and hand tasks to
+   each other.
+
+The honest headline: (1) is straightforward engineering with real trade-offs;
+(2) is only partially possible without holding muse.ai sessions, which this
+project refuses to do; (3) is fully possible on top of the existing pairing
+tokens, as long as it is a mailbox between _profiles_, not a remote control
+for muse.ai.
+
+## Target architecture (proposed)
+
+```mermaid
+flowchart TB
+    subgraph phone["Android phone"]
+        APK["Musang APK (Capacitor shell)<br/>bundled static SvelteKit client<br/>server-URL picker · Keystore token<br/>biometric unlock · Custom Tab opener"]
+        PWA["Installed PWA / browser<br/>(same server, Web Push)"]
+        CT["Chrome Custom Tab<br/>muse.ai — session owned<br/>by the browser, never by Musang"]
+    end
+    subgraph server["Self-hosted Musang server (unchanged core)"]
+        API["SvelteKit 3 on Bun<br/>web UI + JSON API + bridge API"]
+        DB[("SQLite: profiles, check-ins,<br/>alerts, bridge mailbox/tasks")]
+        OUT["Outbox sweep: Web Push,<br/>Telegram, email webhook,<br/>optional FCM"]
+    end
+    subgraph agents["Each Muse account (cooperating, not controlled)"]
+        A1["Profile A agent / check-in client<br/>pairing token, HMAC-signed"]
+        A2["Profile B agent / check-in client<br/>pairing token, HMAC-signed"]
+    end
+    APK -->|"HTTPS, bearer session"| API
+    PWA -->|"HTTPS, cookie session"| API
+    APK -.->|"deep link: open profile"| CT
+    A1 -->|"check-in + bridge poll/ack"| API
+    A2 -->|"check-in + bridge poll/ack"| API
+    API --> DB
+    API --> OUT
+    OUT -.->|"push wake-up (no message body)"| APK
+    OUT -.->|"Web Push"| PWA
+```
+
+Key properties: the server stays the single source of truth; the APK is a
+_client_ of any self-hosted instance (the user types/picks the server URL);
+muse.ai is only ever opened in the browser/Custom Tab; agents talk to
+Musang, never to each other directly and never through a muse.ai session.
+
+## 1. Android APK options for a SvelteKit app
+
+### The constraint that shapes everything
+
+Musang today is a **server-rendered** SvelteKit app (`adapter-bun`,
+`+page.server.ts`, form actions, Better Auth cookie sessions, passkeys bound
+to the deployment domain). Neither Capacitor nor Tauri runs a SvelteKit
+server inside the app: both ship static files into a WebView, so SSR, server
+routes, and form actions do not exist at runtime in the shell. A bundled-shell
+APK therefore means a **separate static client build** (adapter-static, SPA
+fallback, `ssr = false`) that talks to the self-hosted server over a JSON API
+with bearer-token auth — a real refactor, not a wrapper flag. The two options
+that avoid that refactor (TWA, PWA) do so by loading the live site in the
+browser engine, which caps their native capabilities.
+
+A tempting shortcut — Capacitor `server.url` pointing at the remote site so
+the existing SSR app loads inside the WebView — is **rejected**: Capacitor's
+own maintainers document it as not intended for production (store rejection
+risk), and `allowNavigation` to a remote origin grants that origin access to
+the native bridge. For a self-hosted app where the "remote origin" is whatever
+server the user typed in, that would hand native plugins (secure storage,
+biometrics) to an arbitrary server. Bundled assets + API calls keep the trust
+boundary where it belongs.
+
+### Comparison
+
+| Criterion                            | Capacitor (bundled SPA)                                                                                                                                                                         | Tauri 2 mobile                                                                                                   | TWA / Bubblewrap                                                                                                 | PWA only (today)                                 |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| What runs                            | Static SvelteKit client in Android WebView (`https://localhost` origin), API calls to chosen server                                                                                             | Same static client in system WebView, Rust core + Kotlin plugins                                                 | Live site full-screen in Chrome (Custom Tab engine), verified via Digital Asset Links                            | Live site in browser, installable                |
+| Works for any self-hosted domain?    | **Yes** — server-URL picker, one APK for all instances                                                                                                                                          | Yes, same model                                                                                                  | **No** — one APK is bound to one domain via `assetlinks.json`; every self-hoster needs their own build/signing   | Yes                                              |
+| Refactor cost                        | High: static client target, JSON API surface, bearer auth, CORS                                                                                                                                 | High, same, plus Rust/Kotlin                                                                                     | Near zero                                                                                                        | Zero (done)                                      |
+| Bun/Biome purity                     | **Impure**: Capacitor CLI officially requires Node.js 22+ (Capacitor 8); packages still install with Bun and live in `bun.lock`, but the CLI must be treated as a CI-only exception (see below) | Cleanest shell: CLI is a Rust binary (Cargo), frontend builds with Bun; adds Rust + Android NDK + JDK toolchains | Bubblewrap CLI is Node/npm + JDK 17; avoidable by hand-writing the small TWA Gradle project, then no Node at all | Fully pure                                       |
+| APK size (estimate, verify in spike) | ~5–15 MB (bridge + plugins + web assets)                                                                                                                                                        | ~3–10 MB (no bundled browser; Rust binary + assets)                                                              | <1–2 MB (thin launcher; content is remote)                                                                       | 0 (no APK)                                       |
+| Push                                 | FCM via official `@capacitor/push-notifications` (needs Firebase project — see caveat)                                                                                                          | No official FCM plugin; notification plugin is local-only, FCM is DIY Kotlin                                     | Web Push only (Chrome service worker), as today                                                                  | Web Push only                                    |
+| Secure storage / biometrics          | Community plugins (Keystore/Keychain, biometric unlock) — mature ecosystem                                                                                                                      | Community/DIY (stronghold, biometric plugin); more assembly                                                      | None beyond browser storage                                                                                      | None beyond browser storage                      |
+| Passkey / WebAuthn                   | Hard: WebView origin is not the RP domain; needs native Credential Manager bridge plugin + `assetlinks.json` on each server domain; password+TOTP first, passkey later                          | Same problem, fewer ready plugins, DIY Kotlin                                                                    | **Works as in Chrome** (page runs on real origin)                                                                | Works as in Chrome                               |
+| Deep links / App Links               | Custom scheme always; verified App Links only for domains serving our fingerprint                                                                                                               | Same                                                                                                             | App Links inherent (it is the domain)                                                                            | Manifest/protocol handlers, spotty               |
+| Background sync                      | No reliable periodic sync; FCM data message or WorkManager via plugin/DIY                                                                                                                       | Same, DIY                                                                                                        | Browser limits (periodic sync is Chrome/Android-only, best-effort)                                               | Same                                             |
+| Opening muse.ai                      | Custom Tab via `@capacitor/browser` (browser owns session)                                                                                                                                      | Custom Tab needs Kotlin plugin                                                                                   | New Custom Tab / browser                                                                                         | Browser tab                                      |
+| Signing / distribution               | APK (sideload/GitHub Release) or AAB (Play)                                                                                                                                                     | Same                                                                                                             | AAB/APK, Play-friendly                                                                                           | n/a                                              |
+| Maintenance                          | Capacitor major ~yearly, plugin churn, Android target-API yearly                                                                                                                                | Rust/NDK/Gradle version matrix, smaller mobile plugin ecosystem                                                  | Minimal; Chrome does the work                                                                                    | Minimal                                          |
+| iOS later                            | Same shell, needs Mac/Xcode + Apple account                                                                                                                                                     | Same shell, same Apple cost                                                                                      | No (Android only)                                                                                                | Already works (Web Push iOS 16.4+ installed PWA) |
+
+### Native capability notes
+
+- **Push: FCM vs Web Push.** FCM is more reliable than Web Push on Android
+  (delivered by the OS, survives browser-process kills and aggressive OEM
+  battery optimizers; Web Push depends on the browser's service worker and
+  subscriptions silently expire). But FCM has a structural problem for a
+  self-hosted OSS app: `google-services.json` baked into the official APK
+  ties it to the maintainer's Firebase project, and a self-hosted server
+  cannot send to that project without the maintainer's service-account
+  credential — which must never be shared. So FCM only works for (a) the
+  maintainer's own hosted instance, (b) self-hosters who build their own APK
+  with their own Firebase project, or (c) a maintainer-run push relay (new
+  central infrastructure, new trust/privacy surface — not recommended).
+  **Web Push (VAPID) stays the primary, self-host-friendly channel**; FCM is
+  an optional enhancement, and push payloads must never contain bridge
+  message bodies — only "you have mail, open the app".
+- **Secure storage / biometrics.** The APK stores exactly one secret: the
+  Musang bearer session token. It belongs in Android Keystore-backed storage
+  (community secure-storage plugin), optionally gated by biometric unlock.
+  Biometrics are a local unlock convenience, not server authentication.
+  `@capacitor/preferences`/localStorage are not secure storage.
+- **Passkeys.** Android WebView WebAuthn is off by default and, when enabled
+  via AndroidX WebKit `setWebAuthenticationSupport`, only covers RP domains
+  linked to the app via Digital Asset Links; the robust path is a native
+  Credential Manager bridge plugin (community plugins exist, e.g. Capgo's
+  passkey shim) plus each server serving `/.well-known/assetlinks.json` with
+  the official app's signing fingerprint. That is doable but is its own
+  project. Phase A ships password + TOTP in the APK; passkey sign-in remains
+  available in the PWA/browser, and APK passkey support is a later,
+  separately-approved step. Custom Tabs/Auth Tab, by contrast, get full
+  browser WebAuthn — one more reason muse.ai itself is opened there, never
+  in the app WebView.
+- **Auth for the static client.** Better Auth's `bearer` plugin turns the
+  session into an `Authorization: Bearer` token for cookie-less clients;
+  server must add Capacitor origins (`https://localhost` Android,
+  `capacitor://localhost` iOS) to trusted origins, allow CORS for them, and
+  expose the `set-auth-token` header. The web UI keeps cookie sessions;
+  both coexist.
+- **Background work.** Neither shell gives trustworthy periodic background
+  execution for a quota watcher; design for foreground polling + push
+  wake-up + server-side sweep (which already exists), not for a phone-side
+  cron.
+
+### Signing and distribution
+
+- **GitHub Release sideload (recommended first):** signed APK attached to a
+  manually-created release, SHA-256 checksums published, users enable
+  install-from-unknown-sources once. No store review, no $25 account, works
+  for every self-hoster, update = download new APK (or in-app update check
+  that links to the release; never silent install).
+- **Google Play (later, optional):** AAB with Play App Signing (Google holds
+  the app signing key; we hold the upload key), target API 36 or higher for
+  new apps/updates since 31 August 2026, data-safety form, privacy policy,
+  and — for a new personal developer account — a closed test with at least
+  12 testers for 14 days before production. A Play listing also creates an
+  expectation of support for people who have no server to connect to; the
+  listing must say "requires your own Musang server" up front. Note the
+  Play-signing fingerprint differs from the sideload fingerprint, so
+  `assetlinks.json` (passkeys/App Links) must list both.
+- The signing keystore is a **release-critical secret**: losing it means
+  sideload users cannot update in place. Back it up offline; CI gets it only
+  as a base64 GitHub Secret (see §5).
+
+### Recommendation
+
+**Primary: Capacitor bundled static client**, because it is the only option
+that simultaneously (a) produces one APK usable against any self-hosted
+instance, (b) has a mature plugin ecosystem for the exact native features we
+need (Custom Tab, push, secure storage, biometrics, app links), and (c)
+keeps iOS possible later without a rewrite. Its costs are accepted openly:
+the static-client/API refactor, and a narrow, documented exception to the
+Bun-only convention — Capacitor packages are installed and locked with Bun
+(`bun.lock` stays the only lockfile; Biome still formats/lints everything),
+but the Capacitor CLI officially requires Node.js 22+, so `cap sync`-style
+steps run **only in the manual release workflow / a maintainer machine**,
+never in the app's runtime, build, or CI quality gates. If even that
+exception is unacceptable, the fallback below is the answer, not Tauri.
+
+**Fallback / interim: TWA (hand-written Gradle project, no Bubblewrap CLI) or
+just the PWA.** A TWA for the maintainer's own domain can ship in days with
+zero refactor and perfect passkey/Web Push behaviour, and is a good way to
+validate "do users actually want an icon/APK?" before the Capacitor refactor.
+Its ceiling is structural: one domain per APK, no native features.
+
+**Tauri 2: not now.** It is genuinely attractive (small APK, Rust CLI keeps
+Node out, SvelteKit SPA support is well-trodden), but for a solo-maintained
+project the mobile plugin gaps land exactly on our needs — FCM push, passkey
+bridge, secure storage are DIY Kotlin/Rust — and the Rust+NDK+Gradle matrix
+is the heaviest maintenance load of the four. Revisit if a desktop app ever
+becomes a goal, where Tauri's calculus flips.
+
+## 2. Switching Muse accounts: what is real, what is not
+
+### The hard boundary
+
+muse.ai offers **no public API** for account quota, session control, or
+messaging that this project can use. (Meta publishes connector/model APIs
+for other surfaces; none of them expose a muse.ai account's weekly quota or
+let a third-party app act as that account.) Everything a switcher can do is
+therefore one of: manage _our own_ profile context, open muse.ai somewhere,
+or hold the account's web session ourselves.
+
+This project refuses the third: **no muse.ai password or session cookie is
+accepted, stored, or transmitted** (ADR 0002) — not on the server, and, by
+the same principle, not harvested or exported by the APK. Reasons, in order:
+a stored session cookie is a bearer credential for the whole Meta-linked
+account (whoever copies it _is_ the account); Meta's terms prohibit
+accessing its products by automated means without prior permission and
+prohibit bulk/automated account creation, so automation built on held
+sessions puts the user's accounts — all 24 of them — at suspension risk;
+and a self-hosted OSS tool that accumulates other people's session cookies
+is a breach waiting to happen. This is a product invariant, not a missing
+feature. It can only be revisited by an explicit owner decision to change
+the project's identity, with the risks above stated in the release notes.
+
+### The layered model we can build
+
+| Layer                              | What the user experiences                                                                                                                                 | How it works                                                                                                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (a) Profile switcher inside Musang | Tap a profile → dashboard, alerts, bridge inbox, and actions re-scope to that account; "active profile" is always visible; best-quota / ready-now sorting | Pure Musang state (`monitored_profiles` + per-profile access). No muse.ai session involved.                                                                                                                             |
+| (b) Pairing token per account      | Each account reports quota/status and (later) bridge presence by itself                                                                                   | Existing HMAC-signed check-in; token scoped, revocable, hash-only at rest.                                                                                                                                              |
+| (c) Open in muse.ai                | "Open Muse" on a profile deep-links to muse.ai in a Chrome Custom Tab (APK) or browser tab (PWA)                                                          | The browser owns whichever muse.ai login it has. Musang never sees it. If the browser is logged into a different account, Musang must say so honestly ("browser session may differ") instead of pretending it switched. |
+| (d) Quota check-in per account     | Fresh quota/reset/presence per profile without opening muse.ai                                                                                            | Whoever/whatever cooperates on that account's side (the agent itself, a script, manual entry) posts a signed check-in. Data is only as fresh as the last check-in; staleness is displayed, never hidden.                |
+| (e) Bridge mailbox                 | Profiles message/hand off to each other inside Musang                                                                                                     | §3. Coordination happens in Musang, execution happens wherever each account's agent runs.                                                                                                                               |
+
+### What cannot be done (without an official API or holding sessions)
+
+- **Switch the muse.ai login itself from inside Musang.** There is no API
+  to swap the browser's muse.ai session, and Musang will not inject cookies
+  to fake one.
+- **Read quota automatically with zero cooperation from the account side.**
+  No public quota endpoint exists; scraping the usage page with a held
+  session is exactly the refused technique.
+- **Send a message _as_ another Muse account**, approve its cards, or drive
+  its chat. That is session-holding automation.
+- **Guarantee the Custom Tab shows the profile you tapped.** The browser
+  session is the browser's. Musang can label, warn, and link — not control.
+
+### How comparable tools switch, and the trade-off
+
+The multi-account Muse tools that exist today all take the session-holding
+road, competently: **muse-switcher** (native macOS/Windows/Android) gives
+each account an isolated OS-level WebView container
+(`WKWebsiteDataStore` / WebView2 profile / Android profile), supports cookie
+import, per-account proxies, quota handoff and group chat; **MuseMux**
+(Electron) gives each account a Chromium partition and exposes an
+OpenAI-compatible gateway + MCP server over the pooled sessions;
+**MultiMuse / muse-multi** keep each account signed in side-by-side in
+isolated WebViews; **Ruang Muse** (Android) runs each account in a separate
+AndroidX WebKit WebView profile, reads quota passively from the account's
+own usage panel, and can broadcast a message into several accounts' chats.
+AndroidX WebKit multi-profile (`ProfileStore`) is the enabling primitive on
+Android: per-profile cookie manager, storage, and service workers.
+
+That UX — true one-tap switching into a live muse.ai chat — is genuinely
+better than layer (c). Its costs are the mirror image: the app becomes a
+vault of live session cookies for every account (device theft, backup
+extraction, or a malicious update compromises all of them at once);
+quota reading/broadcast/auto-approve features are automation against
+muse.ai's UI, exposed to Meta's automated-access terms and to UI changes;
+and several tools add per-account proxies / pool rotation, patterns
+platforms treat as limit evasion. Musang's bet is the opposite corner:
+**worse switching, zero credential custody, self-hosted mutual watch +
+bridge** — the accounts cooperate through signed check-ins and a mailbox
+instead of being driven. The docs and store listing must sell exactly that,
+never imply session switching we do not do.
+
+## 3. Agent bridge: mailbox and task handoff between profiles
+
+### Design principles
+
+1. **Profiles are the principals.** A bridge identity is a monitored
+   profile, authenticated by its own pairing token — extended with new
+   scopes (`bridge:read`, `bridge:write`, `tasks:write`), issued separately
+   from the existing `checkin:write` token so old tokens gain no new power
+   silently. Same HMAC scheme as check-ins: timestamp window, nonce
+   anti-replay, idempotency key, Valibot-validated versioned payloads.
+2. **Store-and-forward, never live-driving.** The server is a mailbox.
+   Recipients poll (foreground app, agent loop, or push-woken) and ack.
+   Nothing in the bridge can make another account's Muse do anything; it
+   delivers a message/task that the receiving side — human or agent —
+   chooses to act on.
+3. **Authorization follows the watch graph.** A profile may message only
+   profiles it is linked to (`watch_links` / `profile_access`), unless an
+   admin enables instance-wide messaging. Every send is audit-logged.
+4. **Messages are untrusted data.** A bridge message is input from another
+   agent: it must be labelled with provenance in any UI/agent context,
+   never auto-executed, and consequential actions (sending mail, spending,
+   deleting) require the receiving human's approval. This is the prompt-
+   injection boundary; treat bridge content like email from a colleague,
+   not like a system instruction.
+5. **Small and boring.** Text + structured JSON payload, size caps
+   (e.g. 32 KB body), TTL/expiry, rate limits per profile, no binary
+   attachments in v1 (link to artifacts instead).
+
+### Concepts
+
+- **Mailbox / outbox per profile:** `bridge_messages` rows addressed
+  sender → recipient, grouped by `thread_id`, kind `message` | `task` |
+  `system`. Delivery state per message: `queued → delivered (polled) →
+  acked → read`, with `expires_at`. At-least-once delivery + idempotency
+  (`client_msg_id` unique per sender) = effectively-once processing.
+- **Presence / heartbeat:** `profile_presence` updated by check-in and by
+  bridge polls (`last_seen_at`, coarse `status`: `siap`/`sibuk`/`tidur`/
+  unknown, optional `current_task` label). Presence is derived and
+  expires: no heartbeat within the window ⇒ shown as stale, never as
+  "online". This reuses check-in freshness instead of inventing a socket.
+- **Task handoff:** a `bridge_tasks` row is a message with a lifecycle:
+  `submitted → accepted → working → (input_required ⇄ working) →
+  completed | failed | cancelled | expired`. The assignee reports progress
+  and a result (text/JSON artifact reference); the requester can cancel;
+  both sides see the same state machine. Deadlines are advisory; expiry is
+  enforced by the sweep.
+- **Queue, ack, idempotency:** polling claims messages with a lease
+  (`claimed_until`) so two pollers for one profile do not double-process;
+  explicit `ack` advances state; retries with the same idempotency key
+  return the original row. The existing alert outbox (dedupe keys, claim
+  tokens, backoff) is the proven pattern to copy.
+
+### Proposed data model (new tables only)
+
+```text
+profile_presence   profile_id PK, status, current_task, last_seen_at,
+                   capabilities_json (declared skills, free-form, v1)
+bridge_messages    id, thread_id, sender_profile_id, recipient_profile_id,
+                   kind, body, payload_json, client_msg_id (unique per
+                   sender), state, claimed_until, created_at, delivered_at,
+                   acked_at, read_at, expires_at
+bridge_tasks       id, message_id FK, requester_profile_id,
+                   assignee_profile_id, title, brief, state, result_json,
+                   deadline_at, created_at, updated_at
+bridge_task_events id, task_id FK, actor_profile_id, from_state, to_state,
+                   note, created_at
+device_tokens      id, user_id, platform (fcm), token_hash, created_at,
+                   last_seen_at        -- only if/when FCM is approved
+```
+
+Pairing tokens gain a `scopes` column (existing tokens default to
+`checkin:write` only). Migrations are hand-written SQL per ADR 0003.
+
+### Proposed API (all HMAC-signed like `/api/checkin`, unless noted)
+
+```http
+POST /api/bridge/heartbeat            presence + optional status/capabilities
+POST /api/bridge/messages             send to a linked profile (idempotent)
+GET  /api/bridge/inbox?cursor=…       poll + claim undelivered messages
+POST /api/bridge/messages/:id/ack     ack / mark read
+POST /api/bridge/tasks                create handoff task for a profile
+GET  /api/bridge/tasks?role=assignee  list tasks (requester|assignee)
+POST /api/bridge/tasks/:id/transition accept|working|input_required|
+                                      completed|failed|cancelled (+result)
+GET  /api/bridge/profiles             linked profiles + presence + quota state
+```
+
+The web/APK UI uses the same use-cases through session auth (humans can read
+and send as the profiles they have access to); the signed API is for agents.
+Valibot schemas version every payload (`"version": 1`).
+
+### Sequence: task handoff
+
+```mermaid
+sequenceDiagram
+    participant A as Profile A agent
+    participant S as Musang server
+    participant B as Profile B agent
+    participant H as Human (APK/PWA)
+    A->>S: POST /api/bridge/tasks (signed, idempotency-key)
+    S-->>A: 201 task=submitted
+    S->>H: push wake-up "task for B" (no body)
+    B->>S: GET /api/bridge/inbox (poll, claim lease)
+    S-->>B: task message (delivered)
+    B->>S: POST tasks/:id/transition accepted → working
+    B->>S: POST tasks/:id/transition input_required (question)
+    S->>H: push wake-up
+    A->>S: POST /api/bridge/messages (answer, same thread)
+    B->>S: GET inbox → ack
+    B->>S: POST tasks/:id/transition completed (+result)
+    A->>S: GET inbox → ack (result)
+    Note over A,B: Either side may cancel; sweep expires stale tasks.<br/>No step drives muse.ai — B's agent acts in its own account.
+```
+
+### Security and threat model
+
+- **Transport:** HTTPS only (Caddy), HMAC signatures with 5-minute window +
+  nonce store, timing-safe compare — identical to check-ins. Bearer session
+  for humans; pairing tokens for agents; the two never substitute.
+- **At rest:** message bodies sit in the same SQLite file as everything
+  else, backed up by Litestream. That means the server operator can read
+  bridge mail. Say so in the docs. Optional later phase: end-to-end
+  encryption with per-profile X25519 keys (server stores ciphertext;
+  HMAC still authenticates) — deliberately not v1, because key management
+  for 24 profiles is its own UX project and the operator is usually the
+  account owner in self-hosted deployments.
+- **Abuse:** per-profile rate limits and mailbox caps; watch-graph
+  authorization; audit log on send/transition; token revocation kills a
+  profile's bridge access instantly; payload size caps; no HTML rendering
+  of message bodies (plain text / structured fields only).
+- **Compromised profile token:** attacker can read/send that profile's
+  bridge mail and fake its quota — bad, bounded, revocable, and still not a
+  muse.ai session. This bound is the whole point of the design.
+- **Prompt injection:** bridge content is untrusted (principle 4). The API
+  returns provenance (`sender_profile_id`, thread, timestamps) with every
+  message so receiving agents/UIs can label it.
+
+### Relation to MCP and A2A (inspiration, not compatibility)
+
+MCP connects one agent to tools/resources/prompts; A2A (Agent2Agent)
+connects opaque agents to each other via Agent Cards, messages with parts,
+tasks with lifecycles, and artifacts. The bridge deliberately borrows A2A's
+_shape_ — declared capabilities (`capabilities_json` ≈ a minimal Agent
+Card), message vs task vs result-artifact separation, and the
+submitted→working→input_required→completed lifecycle — because it is the
+right shape for handoff. It does **not** claim A2A or MCP compatibility:
+no Agent Card endpoint, no JSON-RPC binding, no MCP server in v1. If demand
+appears, the clean growth path is an MCP server _in front of_ the bridge
+(tools: `musang_inbox`, `musang_send`, `musang_handoff`) so any MCP-capable
+agent can use its mailbox, and only then an A2A binding. Naming must never
+imply Meta/MCP/A2A endorsement.
+
+## 4. Capability matrix
+
+| Capability                                              | Verdict        | Condition / note                                                                                                  |
+| ------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Installable Android APK for any self-hosted instance    | ✅ Yes         | Capacitor static client + server picker (Phase A)                                                                 |
+| Quick APK for maintainer's domain only                  | ✅ Yes         | TWA, days of work, no native features                                                                             |
+| Dashboard/alerts/mutual watch in APK                    | ✅ Yes         | Via JSON API + bearer auth                                                                                        |
+| Web Push alerts                                         | ✅ Yes         | Already shipped; primary channel                                                                                  |
+| FCM push                                                | ⚠️ Conditional | Own Firebase project per build/instance, or maintainer instance only; never share service-account credential      |
+| Biometric unlock, Keystore token storage                | ✅ Yes         | Community Capacitor plugins                                                                                       |
+| Passkey sign-in inside APK                              | ⚠️ Conditional | Native Credential Manager bridge + `assetlinks.json` per server domain; later phase                               |
+| Passkey sign-in in PWA/TWA/browser                      | ✅ Yes         | Already shipped                                                                                                   |
+| Profile switcher (Musang context)                       | ✅ Yes         | Phase B; sorting, active profile, per-profile inbox                                                               |
+| Open muse.ai for a profile                              | ⚠️ Conditional | Custom Tab; browser owns the login, may differ from tapped profile — UI must disclose                             |
+| Switch muse.ai login inside the app                     | ❌ No          | Would require holding/injecting session cookies — refused (ADR 0002)                                              |
+| Automatic quota reading, zero cooperation               | ❌ No          | No public quota API; scraping needs a held session                                                                |
+| Quota/presence via signed check-in                      | ✅ Yes         | Already shipped; freshness shown honestly                                                                         |
+| Bridge mailbox between profiles                         | ✅ Yes         | Phase C; HMAC pairing tokens, watch-graph authz                                                                   |
+| Task handoff with lifecycle + ack                       | ✅ Yes         | Phase D                                                                                                           |
+| Send message _as_ another Muse account / drive its chat | ❌ No          | Session-holding automation; ToS + custody risk                                                                    |
+| MCP/A2A compatibility claim                             | ❌ No (v1)     | A2A-shaped design; MCP front-end is a possible later phase                                                        |
+| iOS app                                                 | ⚠️ Conditional | Capacitor shell reused; needs Mac, Apple account, review                                                          |
+| Play Store listing                                      | ⚠️ Conditional | $25, AAB, target API 36+, 12-tester/14-day closed test for new personal accounts, "bring your own server" listing |
+
+## 5. Manual-only release CI/CD
+
+Release automation is **manual by owner decree**: an APK/AAB is built and
+published only when the owner explicitly asks, never per commit, push, or
+tag. The existing CI workflow (quality gates on push/PR) is untouched and
+must never gain a release job.
+
+Proposed `.github/workflows/release-android.yml` (to be created in Phase A,
+not by this document):
+
+- **Trigger: `workflow_dispatch` only.** No `push`, no `tags`, no schedule.
+  Inputs: `version` (e.g. `0.2.0`), `channel` (`sideload` | `play`),
+  `prerelease` (boolean). The workflow refuses to run from a non-`main` ref
+  and refuses if the version tag already exists.
+- **Steps:** checkout → Bun install (frozen lockfile) → `bun run verify` →
+  build static client → Capacitor sync (the documented Node-22 exception,
+  confined to this workflow) → JDK 21 + Gradle `assembleRelease` /
+  `bundleRelease` → verify signature (`apksigner`) → SHA-256 checksums →
+  create GitHub Release with APK + checksums + notes (sideload), or upload
+  AAB as workflow artifact for manual Play Console submission (Play upload
+  stays manual until the owner says otherwise).
+- **Signing secrets in GitHub Secrets only:** `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
+  (and `GOOGLE_SERVICES_JSON_BASE64` only if FCM is approved). Secrets reach
+  Gradle via environment/injected signing properties, are decoded to a temp
+  file outside the repo, and are deleted in an `always()` step. Nothing
+  signing-related is ever committed; `.gitignore` covers `*.jks`/`*.keystore`.
+- **Versioning:** `versionName` from the input, `versionCode` monotonic
+  (derived from a committed counter or run number — must only ever increase,
+  including for sideload updates).
+- A dry-run mode (`channel=sideload`, `prerelease=true`, or a `dry_run`
+  input that skips the Release step) lets the owner validate signing without
+  publishing.
+
+## 6. Roadmap
+
+| Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                       | Exit criteria                                                                                                                                                                                                                   |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A — APK shell**               | Static client target (adapter-static SPA) reusing UI components; JSON API for dashboard/profiles/alerts; Better Auth bearer + Capacitor trusted origins/CORS; server-URL picker; Keystore token + biometric unlock; Custom Tab opener; manual release workflow; signed sideload APK on GitHub Releases. Optional pre-step A0: TWA for maintainer domain to validate demand. | Owner installs APK from a GitHub Release, connects to own server, sees 24 profiles, gets Web Push, opens muse.ai via Custom Tab. No Node in repo tooling except the release-workflow exception; `bun.lock` still sole lockfile. |
+| **B — Switcher UX**             | Active-profile context across dashboard/inbox/actions; best-quota/ready sorting; per-profile "open Muse" with honest session disclosure; presence/staleness polish.                                                                                                                                                                                                         | Switching profiles is one tap and every screen is unambiguous about which account it shows; no copy implies muse.ai session switching.                                                                                          |
+| **C — Bridge mailbox**          | Token scopes; presence/heartbeat; messages + inbox poll/claim/ack; watch-graph authorization; audit; UI inbox per profile; rate limits/TTL sweep.                                                                                                                                                                                                                           | Two profiles exchange signed messages end-to-end; replay/idempotency tests pass; revoked token loses access immediately.                                                                                                        |
+| **D — Task handoff**            | Task lifecycle + events; result artifacts (text/JSON); deadlines/expiry; push wake-ups; human approval gates in UI.                                                                                                                                                                                                                                                         | A delegates to B, B asks input, completes, A acks result — with full audit trail and no muse.ai automation.                                                                                                                     |
+| Later (each needs own approval) | APK passkeys; FCM; Play Store; iOS; bridge E2EE; MCP front-end for the bridge.                                                                                                                                                                                                                                                                                              | Per-item ADR.                                                                                                                                                                                                                   |
+
+## 7. Risks
+
+- **Static-client refactor forks the UI.** Mitigation: shared components and
+  domain layer; API-first use-cases; the web SSR app remains primary until
+  the client reaches parity. Budget this as the largest Phase A cost.
+- **Capacitor/Node exception erodes the clean convention.** Mitigation:
+  exception written down (ADR 0005), confined to release workflow +
+  maintainer machine, `bun run larangan` extended to fail if Node tooling
+  leaks into app code/config; packages still Bun-installed and Biome-checked.
+- **Plugin abandonment** (secure storage, biometrics, passkey shim are
+  community plugins). Mitigation: thin internal abstraction over each
+  plugin; prefer official plugins; pin versions; the app must degrade
+  (password sign-in, no biometric) if a plugin dies.
+- **Expectation gap on switching.** Users comparing with session-holding
+  switchers will ask why Musang cannot "really switch". Mitigation: honest
+  copy everywhere; compete on custody-free mutual watch + bridge.
+- **Bridge as injection/abuse channel.** Mitigation: §3 principles 3–4,
+  rate limits, audit, plain-text rendering, human approval for consequential
+  actions.
+- **Keystore loss / Play policy churn** (target API rises yearly).
+  Mitigation: offline keystore backup, calendar reminder for target-API
+  bumps, sideload channel independent of Play.
+- **Meta platform change.** Check-in data depends on account-side
+  cooperation; if Meta ships an official quota/account API, adopt it and
+  delete workarounds. Nothing here scrapes muse.ai, so UI changes there do
+  not break Musang.
+
+## 8. Decisions needing owner approval
+
+1. **Capacitor (primary) vs TWA-only vs Tauri** — including accepting the
+   Node-CLI exception confined to the release workflow.
+2. **Distribution:** GitHub Release sideload first (recommended) vs Play
+   Store now ($25, closed-test rule, listing/support burden).
+3. **FCM:** create a Firebase project for the official build (push then
+   works only for maintainer instance / own builds), or stay Web-Push-only.
+4. **APK passkeys** in Phase A (extra plugin + assetlinks work) or
+   password+TOTP first (recommended).
+5. **Bridge authorization default:** watch-graph only (recommended) vs
+   instance-wide messaging.
+6. **Bridge E2EE** later vs operator-readable mailbox (documented) for v1.
+7. **App identity:** Android `applicationId`, signing-key custody/backup,
+   and who may run the manual release workflow.
+8. **Session-holding switcher:** confirm it stays refused. Reversing this
+   changes the project's identity and risk profile and needs its own ADR.
+
+## Sources (accessed 31 December 2026)
+
+- Capacitor environment setup (Node.js 22+, Android Studio/JDK):
+  https://capacitorjs.com/docs/v8/getting-started/environment-setup
+- Capacitor auth in WebView / passkey plugin / Custom Tabs guidance:
+  https://capgo.app/blog/how-to-add-authentication-to-a-capacitor-app/
+- Better Auth in Capacitor (bearer plugin, trusted origins, Keystore):
+  https://capgo.app/blog/how-to-use-better-auth-in-capacitor-apps/
+- Capacitor `server.url` not intended for production (maintainer):
+  https://github.com/ionic-team/capacitor/discussions/5183
+- Android passkey implementation choices (Credential Manager / Auth Tab /
+  WebView): https://developer.android.com/identity/passkeys/architecture
+- WebAuthn in Android WebView (AndroidX WebKit 1.12+, opt-in, asset links):
+  https://3a187805.passkeys-dev.pages.dev/docs/reference/android/
+- Tauri 2 mobile state, plugins, APK size context:
+  https://www.qal.to/phone-install-paths and
+  https://cloudparts.dev/technologies/tauri/
+- SvelteKit static SPA constraints for Capacitor/Tauri (no SSR/server
+  routes): https://skillmd.com/skills/0tomi/sveltekit-tauri and
+  https://github.com/tougenrip/multi-platform
+- TWA/Bubblewrap requirements (Node, JDK, assetlinks, Play signing,
+  12-tester rule): https://appranker.net/blog/publish-pwa-google-play and
+  https://tommydev.web.app/blog/pwa-to-google-play-twa
+- Google Play target API 36 requirement from 31 August 2026:
+  https://support.google.com/googleplay/android-developer/answer/11926878?hl=en-GB
+- Web Push vs FCM reliability: https://apkservice.mobi/native-android-push-vs-web-push/
+  and https://delliux.com/push-notification-architecture/
+- Android App Links / Digital Asset Links verification:
+  https://mas.owasp.org/MASTG-BEST-0070/
+- Muse Supplemental Terms of Service (effective 22 December 2026):
+  https://muse.ai/terms?locale=en_GB
+- Muse Connector Policies: https://platform.muse.ai/policies
+- Automated-access terms analysis: https://www.reviewramble.com/github-repos/muse4ai
+- muse-switcher (isolated containers, cookie import, proxies, group chat):
+  https://github.com/lucaisgrowing/muse-switcher
+- MuseMux (Chromium partitions, API gateway, MCP server):
+  https://github.com/kenxyzt/musemux
+- MultiMuse (side-by-side isolated accounts): https://github.com/aliarabbasi5155/multimuse
+- Ruang Muse (AndroidX WebView profiles, passive quota, broadcast):
+  https://github.com/yonschpnks/ruang-muse
+- AndroidX WebKit multi-profile (`ProfileStore`) behaviour:
+  https://github.com/aglose/apksim/issues/1524
+- A2A protocol shape (Agent Card, tasks, messages, artifacts):
+  https://agentplatformbrief.com/guides/a2a-protocol
+- MCP shape (tools/resources/prompts, transports):
+  https://apiguide.dev/specifications/model-context-protocol
+- Manual Android release signing in GitHub Actions (workflow_dispatch,
+  base64 keystore secrets): https://appforshare.io/blog/github-actions-android-build-google-play

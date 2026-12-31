@@ -8,6 +8,8 @@ const ROOTS = [
 	'scripts',
 	'package.json',
 	'vite.config.ts',
+	'capacitor.config.ts',
+	'mobile',
 	'biome.json',
 	'bunfig.toml',
 	'lefthook.yml',

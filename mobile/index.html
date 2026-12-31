@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+		<meta name="theme-color" content="#0f766e">
+		<title>Musang Online</title>
+		<link rel="stylesheet" href="shell.css">
+	</head>
+	<body>
+		<main>
+			<div class="logo" aria-hidden="true"></div>
+			<h1>Musang Online</h1>
+			<p class="tagline">Muse you musti liat, Muse watcher.</p>
+
+			<section id="membuka" hidden>
+				<p>Membuka instance <strong id="host-tersimpan"></strong>…</p>
+				<button id="ganti" type="button" class="sekunder">Ganti instance</button>
+			</section>
+
+			<form id="form" hidden>
+				<label for="url">URL instance Musang kamu</label>
+				<input
+					id="url"
+					name="url"
+					type="url"
+					inputmode="url"
+					autocomplete="url"
+					autocapitalize="none"
+					spellcheck="false"
+					placeholder="https://musang.contoh.id"
+					required
+				>
+				<p class="bantuan">
+					Alamat server Musang yang kamu host sendiri. Hanya masukkan instance yang kamu percaya —
+					aplikasi ini akan membuka dan login di sana.
+				</p>
+				<p id="galat" class="galat" role="alert" hidden></p>
+				<p id="peringatan" class="peringatan" hidden></p>
+				<button id="simpan" type="submit">Simpan &amp; buka</button>
+				<button id="tetap-buka" type="button" class="sekunder" hidden>Tetap buka</button>
+			</form>
+		</main>
+		<script type="module" src="shell.js"></script>
+	</body>
+</html>

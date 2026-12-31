@@ -364,8 +364,12 @@ convention bans, and how to run the gates) and our
 [SECURITY.md](SECURITY.md), not public issues.
 
 <p align="center">
-	<img src="docs/assets/mascot.svg" alt="Musang mascot" width="140">
+	<img src="docs/assets/mascot.svg" alt="Musang, the civet night-watchman mascot" width="180">
 </p>
+
+> Brand assets (logo, mascot, banner, social preview, screenshot, demo GIF,
+> favicon, PWA icons) are generated deterministically from one vector source:
+> run `bun run aset:buat` (Python 3 + Pillow) after changing the mascot.
 
 ## Disclaimer
 

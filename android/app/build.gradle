@@ -1,0 +1,77 @@
+apply plugin: 'com.android.application'
+
+// Versi & signing diisi lewat environment oleh workflow release manual
+// (.github/workflows/release-apk.yml) atau build lokal pemilik repo.
+// Tanpa env signing, build release tidak tertandatangani (unsigned) dan
+// workflow menggantinya dengan build debug yang bisa diinstal.
+// Keystore TIDAK PERNAH ada di repo; lihat docs/release-apk.md.
+def musangVersionCode = (System.getenv('MUSANG_VERSION_CODE') ?: '1').toInteger()
+def musangVersionName = System.getenv('MUSANG_VERSION_NAME') ?: '0.1.0'
+def musangKeystorePath = System.getenv('MUSANG_ANDROID_KEYSTORE_PATH')
+def musangSigning = musangKeystorePath != null && file(musangKeystorePath).exists()
+
+android {
+    namespace = "id.aksesekolah.musang"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "id.aksesekolah.musang"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode musangVersionCode
+        versionName musangVersionName
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (musangSigning) {
+            release {
+                storeFile file(musangKeystorePath)
+                storePassword System.getenv('MUSANG_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('MUSANG_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('MUSANG_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (musangSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

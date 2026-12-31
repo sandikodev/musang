@@ -57,3 +57,15 @@ export*.csv
 .vercel/
 .netlify/
 __pycache__/
+
+# Android / APK (Capacitor): keystore & artefak build tidak pernah ter-commit.
+*.jks
+*.keystore
+keystore.properties
+*.apk
+*.aab
+android/local.properties
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/
