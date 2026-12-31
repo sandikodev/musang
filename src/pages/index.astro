@@ -99,7 +99,12 @@ const fiturStatus = [
           ))
         }
       </div>
-      <div class="mt-10 overflow-x-auto rounded-3xl ring-1 ring-night-700">
+      <div
+        class="mt-10 overflow-x-auto rounded-3xl ring-1 ring-night-700"
+        tabindex="0"
+        role="region"
+        aria-label="Tabel status fitur Musang Online (dapat digeser horizontal)"
+      >
         <table class="w-full min-w-[34rem] border-collapse text-left text-[0.95rem]">
           <caption class="bg-night-800 px-5 py-3 text-left font-bold">
             Status fitur Musang Online
@@ -134,7 +139,12 @@ const fiturStatus = [
       accent="enam platform"
       intro="Windows, macOS, Linux AppImage, Android, iOS, dan Web self-hosted. Aplikasi native adalah shell pemilih instance Tauri — server tetap kamu self-host dulu. Release resmi hanya atas permintaan eksplisit maintainer; trial build manual di GitHub Actions untuk pengujian, dengan batas signing apa adanya."
     />
-    <div class="mt-10 overflow-x-auto rounded-3xl ring-1 ring-night-700">
+    <div
+      class="mt-10 overflow-x-auto rounded-3xl ring-1 ring-night-700"
+      tabindex="0"
+      role="region"
+      aria-label="Tabel platform Musang Online (dapat digeser horizontal)"
+    >
       <table class="w-full min-w-[36rem] border-collapse text-left text-[0.95rem]">
         <caption class="bg-night-900 px-5 py-3 text-left font-bold">
           Platform Musang Online dan catatan jujurnya
@@ -192,7 +202,7 @@ const fiturStatus = [
         id="komunitas"
         title="Wadah komunitas"
         accent="pengguna Muse"
-        intro="Musang Online bukan cuma aplikasi — ini rumah komunitasnya. Berbagi workflow, prompt, dan hasil karya di GitHub Discussions per topik, dan kumpulkan pengetahuan bersama di Wiki."
+        intro="Musang Online bukan cuma aplikasi — ini rumah komunitasnya. Berbagi workflow, prompt, dan hasil karya di GitHub Discussions (tautan per topik adalah pencarian diskusi), dan kumpulkan pengetahuan bersama di Wiki."
       />
       <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {
@@ -214,7 +224,7 @@ const fiturStatus = [
                   href={discussionsFor(topic.data.shortTitle)}
                   class="inline-flex min-h-11 items-center font-semibold text-leaf-300 underline underline-offset-4 hover:text-cream-50"
                 >
-                  Discussions: {topic.data.shortTitle}
+                  Cari diskusi topik {topic.data.shortTitle}
                 </a>
               </div>
             </article>

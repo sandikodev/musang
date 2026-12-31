@@ -85,11 +85,19 @@ body {
   scroll-margin-top: 6rem;
 }
 
-/* Fokus keyboard jelas di semua elemen interaktif. */
+/* Fokus keyboard jelas di semua elemen interaktif: dua lapis (amber +
+   cincin ink) agar terlihat di latar gelap maupun terang. */
 :focus-visible {
   outline: 3px solid var(--brand-amber);
   outline-offset: 3px;
   border-radius: 0.375rem;
+  box-shadow: 0 0 0 6px var(--brand-ink);
+}
+
+/* Di pita CTA leaf terang, amber kurang kontras: outline ink + cincin cream. */
+.cta-band :focus-visible {
+  outline-color: var(--brand-ink);
+  box-shadow: 0 0 0 6px var(--brand-white);
 }
 
 ::selection {

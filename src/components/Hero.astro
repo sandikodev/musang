@@ -3,18 +3,40 @@ import { base, links } from "../lib/site";
 
 const steps = [
   {
-    title: "1. Self-host servermu",
+    title: "Self-host servermu",
     body: "Docker quickstart atau lokal dengan Bun, di mesin atau VPS kecil milikmu.",
   },
   {
-    title: "2. Pairing akun satu per satu",
+    title: "Pairing akun satu per satu",
     body: "Undang pengguna (invite-only), tambah profil Muse, buat token pairing per profil.",
   },
   {
-    title: "3. Pantau dari mana saja",
+    title: "Pantau dari mana saja",
     body: "Sisa kuota, reset, dan peringatan menipis/kritis/basi dalam satu dashboard.",
   },
 ];
+
+// Mock dashboard HTML/CSS murni (tanpa gambar berat): nama, angka, dan
+// status di bawah ini data contoh (ilustrasi), bukan data akun nyata.
+const sampleAccounts = [
+  { name: "Akun kerja", percent: 82, status: "Aman", note: "reset dalam 2 hari", tone: "aman" },
+  { name: "Akun riset", percent: 34, status: "Menipis", note: "reset besok", tone: "menipis" },
+  { name: "Akun kreator", percent: 9, status: "Kritis", note: "reset dalam 5 jam", tone: "kritis" },
+  { name: "Akun cadangan", percent: null, status: "Basi", note: "belum check-in", tone: "basi" },
+] as const;
+
+const toneBar = {
+  aman: "bg-status-aman",
+  menipis: "bg-status-menipis",
+  kritis: "bg-status-kritis",
+  basi: "bg-status-basi",
+} as const;
+const toneText = {
+  aman: "text-status-aman",
+  menipis: "text-status-menipis",
+  kritis: "text-status-kritis",
+  basi: "text-status-basi",
+} as const;
 ---
 
 <section class="relative overflow-hidden">
@@ -75,37 +97,83 @@ const steps = [
           alt=""
           width="640"
           height="640"
-          class="animate-floaty absolute -top-10 -right-2 z-10 w-24 drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)] sm:w-32"
+          class="animate-floaty absolute -top-10 -right-2 z-10 w-20 drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)] sm:w-24"
         />
-        <div class="overflow-hidden rounded-3xl ring-1 ring-night-600">
-          <picture>
-            <source
-              media="(prefers-reduced-motion: no-preference)"
-              srcset={`${base}/brand/demo.gif`}
-              type="image/gif"
-            />
-            <img
-              src={`${base}/brand/screenshot-dashboard.png`}
-              alt="Dashboard Musang Online menampilkan sisa kuota beberapa akun Muse dalam satu daftar, dengan status aman, menipis, dan kritis"
-              width="1600"
-              height="1100"
-              fetchpriority="high"
-              class="w-full"
-            />
-          </picture>
+        <div
+          class="rounded-3xl bg-night-900 p-5 ring-1 ring-night-600 sm:p-6"
+          role="group"
+          aria-label="Ilustrasi dashboard Musang Online dengan data contoh: sisa kuota empat akun contoh berstatus aman, menipis, kritis, dan basi"
+        >
+          <div class="flex items-center gap-4">
+            <div
+              aria-hidden="true"
+              class="grid h-20 w-20 shrink-0 place-items-center rounded-full"
+              style="background: conic-gradient(var(--color-status-aman) 0 82%, var(--color-night-700) 82% 100%)"
+            >
+              <span
+                class="grid h-14 w-14 place-items-center rounded-full bg-night-900 text-sm font-extrabold text-cream-50"
+              >
+                82%
+              </span>
+            </div>
+            <div>
+              <p class="font-extrabold text-cream-50">Sisa kuota akun contoh</p>
+              <p class="mt-1 text-sm leading-relaxed text-cream-100/75">
+                Ilustrasi dashboard quota watch — bukan tangkapan layar dan bukan data akun nyata.
+              </p>
+            </div>
+          </div>
+          <ul class="mt-5 space-y-4">
+            {
+              sampleAccounts.map((account) => (
+                <li class="rounded-2xl bg-night-950/70 p-4 ring-1 ring-night-700">
+                  <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span class="font-bold text-cream-50">{account.name}</span>
+                    <span class:list={["text-sm font-bold", toneText[account.tone]]}>
+                      {account.status}
+                      {account.percent !== null ? ` · sisa ${account.percent}%` : ""}
+                    </span>
+                  </div>
+                  {account.percent !== null ? (
+                    <div
+                      class="mt-2.5 h-2.5 overflow-hidden rounded-full bg-night-700"
+                      role="progressbar"
+                      aria-label={`Sisa kuota ${account.name} (data contoh)`}
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      aria-valuenow={account.percent}
+                      aria-valuetext={`${account.percent} persen, status ${account.status.toLowerCase()}`}
+                    >
+                      <div
+                        class:list={["h-full rounded-full", toneBar[account.tone]]}
+                        style={`width: ${account.percent}%`}
+                      />
+                    </div>
+                  ) : (
+                    <p class="mt-2 text-sm text-cream-100/70">
+                      Belum ada data check-in — ditampilkan apa adanya, tanpa angka karangan.
+                    </p>
+                  )}
+                  <p class="mt-2 text-sm text-cream-100/70">{account.note}</p>
+                </li>
+              ))
+            }
+          </ul>
         </div>
         <figcaption class="mt-3 text-center text-sm text-cream-100/70">
-          Dashboard quota watch Musang Online. Nama dan angka pada demo adalah
+          Mock dashboard Musang Online. Nama, angka, dan status di atas adalah
           <strong class="text-cream-100">data contoh (ilustrasi)</strong>, bukan data akun nyata.
-          Bila perangkatmu meminta reduced motion, animasi diganti tangkapan layar statis ini.
         </figcaption>
       </figure>
     </div>
-    <ol class="mt-12 grid gap-4 sm:grid-cols-3">
+    <h2 class="mt-14 text-2xl font-extrabold tracking-tight">
+      Cara mulai dalam <span class="text-leaf-400">tiga langkah</span>
+    </h2>
+    <ol class="mt-5 grid gap-4 sm:grid-cols-3">
       {
         steps.map((step) => (
           <li class="rounded-3xl bg-night-900 p-5 ring-1 ring-night-700">
-            <h2 class="font-extrabold text-leaf-300">{step.title}</h2>
+            <h3 class="font-extrabold text-leaf-300">{step.title}</h3>
             <p class="mt-2 text-sm leading-relaxed text-cream-100/80">{step.body}</p>
           </li>
         ))

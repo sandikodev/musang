@@ -12,8 +12,8 @@ const topics = await Promise.all(
 ---
 
 <Base
-  title="Komunitas Musang Online — pengguna Muse: kreator, karier, keamanan, crypto, jualan & riset"
-  description="Komunitas pengguna Meta Muse (muse.ai) di Musang Online: kreator konten/video AI dan afiliator, job searcher dan remote working, riset keamanan defensif berizin, crypto trading/minting/TGE/airdrop (NFA, DYOR), marketplace dan riset katalog, serta aplikasi Musang itu sendiri."
+  title="Komunitas Musang Online — pengguna Muse per topik"
+  description="Komunitas pengguna Muse di Musang Online: kreator, karier remote, keamanan defensif, crypto (NFA/DYOR), jualan & riset, dan aplikasi Musang."
   path="komunitas/"
   jsonLd={breadcrumbJsonLd("Komunitas", "komunitas/")}
 >
@@ -28,7 +28,8 @@ const topics = await Promise.all(
       <a class="font-semibold text-leaf-300 underline underline-offset-4" href={links.discussions}>
         GitHub Discussions</a
       >
-      per topik di bawah ini, pengetahuan yang matang dikumpulkan di
+      — tautan per topik di bawah ini adalah pencarian diskusi bertopik itu, bukan kategori
+      terpisah — pengetahuan yang matang dikumpulkan di
       <a class="font-semibold text-leaf-300 underline underline-offset-4" href={links.wiki}>Wiki</a
       >, dan semua peserta mengikuti
       <a
@@ -70,7 +71,7 @@ const topics = await Promise.all(
               href={discussionsFor(entry.data.shortTitle)}
               class="inline-flex min-h-11 items-center font-semibold text-leaf-300 underline underline-offset-4 hover:text-cream-50"
             >
-              Diskusi topik {entry.data.shortTitle} di Discussions →
+              Cari diskusi topik {entry.data.shortTitle} di Discussions →
             </a>
             <a
               href={links.codeOfConduct}
