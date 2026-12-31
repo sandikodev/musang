@@ -59,8 +59,8 @@ const earliest = $derived(points[0] ?? null);
 				{formatPercent(earliest.usedPercent)}% → {formatPercent(latest.usedPercent)}% terpakai
 			</span>
 			<span class="sr-only">
-			Titik terakhir {formatTimestamp(latest.recordedAt)}, terpakai
-			{formatPercent(latest.usedPercent)} persen.
+				Titik terakhir {formatTimestamp(latest.recordedAt)}, terpakai
+				{formatPercent(latest.usedPercent)} persen.
 			</span>
 		</figcaption>
 	</figure>

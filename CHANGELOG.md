@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Quota history, pace, additional tokens, export: dashboard shows a
+  7/30-day SVG history chart per account from real `quota_snapshots`
+  (honest empty state under two points), a pure pace estimate in
+  `@musang/core` warns when quota is projected to exhaust before reset
+  (only with enough data), check-in payload v1 gains optional
+  `additionalUsedPercent` (migration `0004`, old payloads stay valid)
+  shown as a separate meter plus combined remaining total, and
+  `GET /api/v1/export?format=json|csv&days=30` exports history behind
+  the surface token with labels only, no full emails.
+
 - LLM gateway PAYG (ADR 0008 stage 3): `apps/gateway` loopback-only
   (public bind needs explicit opt-in) forwarding Chat Completions,
   Messages, and models streaming to the official Meta Model API with the
