@@ -184,39 +184,41 @@ async function matikanPush() {
 }
 
 const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret') ?? '') : '');
+const bagian = $derived([
+	{
+		id: 'passkey',
+		label: 'Passkey',
+		aktif: data.passkeys.length > 0,
+		status: `${data.passkeys.length} terdaftar`
+	},
+	{
+		id: 'totp',
+		label: 'TOTP',
+		aktif: data.twoFactorEnabled,
+		status: data.twoFactorEnabled ? 'Aktif' : 'Belum aktif'
+	},
+	{
+		id: 'push',
+		label: 'Notifikasi push',
+		aktif: pushAktif,
+		status: pushAktif ? 'Aktif' : 'Belum aktif'
+	}
+]);
 </script>
 
 <div class="mx-auto max-w-3xl">
 	<h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Keamanan akun</h1>
 	<p class="mt-1 text-sm text-fg-muted">{data.email}</p>
 	<nav aria-label="Bagian keamanan" class="mt-4 flex flex-wrap gap-1.5">
-		<a
-			href="#passkey"
-			class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
-		>
-			Passkey
-			<Badge
-				tone={data.passkeys.length > 0 ? 'aman' : 'netral'}
-				label="{data.passkeys.length} terdaftar"
-			/>
-		</a>
-		<a
-			href="#totp"
-			class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
-		>
-			TOTP
-			<Badge
-				tone={data.twoFactorEnabled ? 'aman' : 'netral'}
-				label={data.twoFactorEnabled ? 'Aktif' : 'Belum aktif'}
-			/>
-		</a>
-		<a
-			href="#push"
-			class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
-		>
-			Notifikasi push
-			<Badge tone={pushAktif ? 'aman' : 'netral'} label={pushAktif ? 'Aktif' : 'Belum aktif'} />
-		</a>
+		{#each bagian as item (item.id)}
+			<a
+				href="#{item.id}"
+				class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
+			>
+				{item.label}
+				<Badge tone={item.aktif ? 'aman' : 'netral'} label={item.status} />
+			</a>
+		{/each}
 	</nav>
 
 	<div aria-live="polite" class="mt-4">

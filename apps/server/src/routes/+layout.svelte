@@ -42,6 +42,34 @@ const bottomClass = (aktif: boolean) =>
 	}`;
 </script>
 
+{#snippet navLink(item: (typeof navItems)[number], variant: 'top' | 'bottom')}
+	<a
+		href={item.href}
+		aria-current={path === item.href ? 'page' : undefined}
+		class={variant === 'top' ? topClass(path === item.href) : bottomClass(path === item.href)}
+	>
+		<svg
+			aria-hidden="true"
+			viewBox="0 0 24 24"
+			class={variant === 'top' ? 'size-4' : 'size-5'}
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<path d={item.ikon} />
+		</svg>
+		{item.label}
+		{#if variant === 'bottom'}
+			<span
+				aria-hidden="true"
+				class="h-1 w-6 rounded-full {path === item.href ? 'bg-accent' : 'bg-transparent'}"
+			></span>
+		{/if}
+	</a>
+{/snippet}
+
 <a
 	href="#konten"
 	class="sr-only focus:not-sr-only focus:absolute focus:z-20 focus:m-2 focus:flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-accent focus:px-4 focus:font-semibold focus:text-on-accent"
@@ -66,25 +94,7 @@ const bottomClass = (aktif: boolean) =>
 			{#if data.user}
 				<nav aria-label="Utama" class="hidden items-center gap-1 md:flex">
 					{#each navItems as item (item.href)}
-						<a
-							href={item.href}
-							aria-current={path === item.href ? 'page' : undefined}
-							class={topClass(path === item.href)}
-						>
-							<svg
-								aria-hidden="true"
-								viewBox="0 0 24 24"
-								class="size-4"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<path d={item.ikon} />
-							</svg>
-							{item.label}
-						</a>
+						{@render navLink(item, 'top')}
 					{/each}
 				</nav>
 				<ActionForm action="/logout">
@@ -116,29 +126,7 @@ const bottomClass = (aktif: boolean) =>
 	>
 		<div class="mx-auto flex max-w-md gap-1 px-2 pt-1">
 			{#each navItems as item (item.href)}
-				<a
-					href={item.href}
-					aria-current={path === item.href ? 'page' : undefined}
-					class={bottomClass(path === item.href)}
-				>
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 24 24"
-						class="size-5"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d={item.ikon} />
-					</svg>
-					{item.label}
-					<span
-						aria-hidden="true"
-						class="h-1 w-6 rounded-full {path === item.href ? 'bg-accent' : 'bg-transparent'}"
-					></span>
-				</a>
+				{@render navLink(item, 'bottom')}
 			{/each}
 		</div>
 	</nav>
