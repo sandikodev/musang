@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Musang Online</title>
+  <rect width="64" height="64" rx="14" fill="#0f1c12" />
+  <path d="M16 24 L12 8 L28 16 Z" fill="#4a3120" />
+  <path d="M48 24 L52 8 L36 16 Z" fill="#4a3120" />
+  <ellipse cx="32" cy="34" rx="21" ry="19" fill="#8a5f36" />
+  <ellipse cx="32" cy="32" rx="21" ry="9" fill="#3c2716" />
+  <path d="M32 15 C29 21 29 25 32 29 C35 25 35 21 32 15 Z" fill="#f7ecd2" />
+  <circle cx="23" cy="32" r="4.6" fill="#fbbf24" />
+  <circle cx="41" cy="32" r="4.6" fill="#fbbf24" />
+  <circle cx="24" cy="32.5" r="2.3" fill="#1a1208" />
+  <circle cx="42" cy="32.5" r="2.3" fill="#1a1208" />
+  <ellipse cx="32" cy="44" rx="10" ry="7" fill="#f7ecd2" />
+  <path d="M28.5 41.5 Q32 39.8 35.5 41.5 Q34.8 45 32 45.2 Q29.2 45 28.5 41.5 Z" fill="#2b1a0e" />
+  <circle cx="53" cy="53" r="5" fill="#a3e635" stroke="#0f1c12" stroke-width="2" />
+</svg>

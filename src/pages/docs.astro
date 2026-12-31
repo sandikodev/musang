@@ -1,0 +1,200 @@
+---
+import Base from "../layouts/Base.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<Base
+  title="Dokumentasi Musang Online — quickstart, native builds, arsitektur"
+  description="Dokumentasi ringkas Musang Online: quickstart self-hosted dengan Docker, build native Tauri untuk Windows/macOS/Linux AppImage/Android/iOS, dan arsitektur quota watch multi-akun Muse."
+  path="docs/"
+>
+  <section class="mx-auto max-w-4xl px-5 py-16">
+    <p class="text-sm font-semibold tracking-wide text-leaf-300 uppercase">Dokumentasi</p>
+    <h1 class="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">
+      Mulai memantau, <span class="text-leaf-400">tanpa ribet</span>
+    </h1>
+    <p class="mt-5 text-lg leading-relaxed text-cream-100/85">
+      Halaman ini ringkasannya. Panduan yang terus diperbarui komunitas ada di
+      <a class="font-semibold text-leaf-300 hover:underline" href="https://github.com/sandikodev/musang/wiki">
+        Wiki Musang Online</a
+      >, dan source lengkapnya di
+      <a class="font-semibold text-leaf-300 hover:underline" href="https://github.com/sandikodev/musang">
+        repo GitHub sandikodev/musang</a
+      >.
+    </p>
+
+    <nav aria-label="Isi halaman" class="mt-8 flex flex-wrap gap-2 text-sm">
+      {
+        [
+          ["Quickstart self-host", "#quickstart"],
+          ["Native builds", "#native-builds"],
+          ["Arsitektur", "#arsitektur"],
+          ["Keamanan & privasi", "#keamanan"],
+        ].map(([label, href]) => (
+          <a
+            href={href}
+            class="rounded-full bg-night-800 px-4 py-1.5 ring-1 ring-night-600 transition hover:text-leaf-300"
+          >
+            {label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <article id="quickstart" class="mt-14 scroll-mt-24">
+      <h2 class="text-3xl font-extrabold tracking-tight">Quickstart self-host</h2>
+      <p class="mt-4 leading-relaxed text-cream-100/85">
+        Cara tercepat menjalankan Musang Online untuk dirimu sendiri adalah Docker Compose di
+        server atau komputer lokal. Datamu — termasuk sesi akun-akun Muse — tinggal di
+        infrastrukturmu sendiri.
+      </p>
+      <ol class="mt-6 list-decimal space-y-3 pl-6 leading-relaxed text-cream-100/85">
+        <li>
+          Clone repo:
+          <code class="rounded bg-night-800 px-2 py-0.5 font-mono text-sm text-leaf-300">
+            git clone https://github.com/sandikodev/musang.git
+          </code>
+        </li>
+        <li>
+          Salin berkas konfigurasi contoh menjadi <code class="font-mono text-leaf-300">.env</code>
+          dan isi secret yang diminta (jangan pernah commit berkas ini).
+        </li>
+        <li>
+          Jalankan stack:
+          <code class="rounded bg-night-800 px-2 py-0.5 font-mono text-sm text-leaf-300">
+            docker compose up -d
+          </code>
+        </li>
+        <li>Buka dashboard di browser, buat akun admin pertamamu lewat halaman setup.</li>
+        <li>
+          Tambahkan akun-akun Meta Muse (muse.ai) milikmu satu per satu, lalu biarkan musang
+          memantau kuota dan saling mengingatkan antar-akun.
+        </li>
+      </ol>
+      <p class="mt-5 leading-relaxed text-cream-100/85">
+        Alternatif deploy lain — lokal tanpa Docker (Bun), Cloudflare, dan Vercel — dijelaskan di
+        README repo dan Wiki. Toolchain project ini bersih: Bun dan Biome, satu lockfile
+        <code class="font-mono text-leaf-300">bun.lock</code>.
+      </p>
+    </article>
+
+    <article id="native-builds" class="mt-14 scroll-mt-24">
+      <h2 class="text-3xl font-extrabold tracking-tight">Native builds (Tauri)</h2>
+      <p class="mt-4 leading-relaxed text-cream-100/85">
+        Aplikasi native memakai Tauri dengan identifier
+        <code class="font-mono text-leaf-300">dev.sandiko.musang</code>, satu codebase untuk semua
+        platform:
+      </p>
+      <div class="mt-6 overflow-x-auto rounded-3xl ring-1 ring-night-700">
+        <table class="w-full min-w-[32rem] text-left text-sm">
+          <thead class="bg-night-800 text-cream-50">
+            <tr>
+              <th scope="col" class="px-5 py-3 font-bold">Platform</th>
+              <th scope="col" class="px-5 py-3 font-bold">Bentuk build</th>
+              <th scope="col" class="px-5 py-3 font-bold">Catatan</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-night-700 bg-night-900 text-cream-100/85">
+            <tr>
+              <td class="px-5 py-3 font-semibold">Windows</td>
+              <td class="px-5 py-3">Installer desktop native</td>
+              <td class="px-5 py-3">Build di Windows / CI Windows</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">macOS</td>
+              <td class="px-5 py-3">App bundle desktop native</td>
+              <td class="px-5 py-3">Build di macOS / CI macOS</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Linux</td>
+              <td class="px-5 py-3">AppImage</td>
+              <td class="px-5 py-3">Arch, Debian, Ubuntu, dan distro lain</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">Android</td>
+              <td class="px-5 py-3">APK / AAB</td>
+              <td class="px-5 py-3">Mobile-first, quota watch di saku</td>
+            </tr>
+            <tr>
+              <td class="px-5 py-3 font-semibold">iOS</td>
+              <td class="px-5 py-3">App bundle iOS</td>
+              <td class="px-5 py-3">Build dengan Xcode di macOS</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-5 leading-relaxed text-cream-100/85">
+        Tidak mau build sendiri? Jalankan atau ambil hasil
+        <a
+          class="font-semibold text-leaf-300 hover:underline"
+          href="https://github.com/sandikodev/musang/actions/workflows/trial-build.yml"
+        >
+          trial build manual di GitHub Actions</a
+        >. Trial build adalah build percobaan untuk pengujian dan kontribusi siapa pun — release
+        resmi aplikasi hanya diterbitkan atas permintaan eksplisit maintainer, bukan otomatis
+        setiap commit.
+      </p>
+    </article>
+
+    <article id="arsitektur" class="mt-14 scroll-mt-24">
+      <h2 class="text-3xl font-extrabold tracking-tight">Arsitektur</h2>
+      <ul class="mt-6 space-y-4 leading-relaxed text-cream-100/85">
+        <li>
+          <strong class="text-cream-50">Web app:</strong> SvelteKit + Svelte 5 + TypeScript strict,
+          dijalankan Bun, styling Tailwind CSS v4, validasi Valibot, lint &amp; format Biome.
+        </li>
+        <li>
+          <strong class="text-cream-50">Auth &amp; data:</strong> Better Auth untuk akun pengguna
+          aplikasi, Drizzle ORM di atas SQLite (bun:sqlite), replikasi Litestream untuk backup
+          server self-hosted.
+        </li>
+        <li>
+          <strong class="text-cream-50">Native shell:</strong> Tauri membungkus antarmuka yang sama
+          menjadi aplikasi Windows, macOS, Linux AppImage, Android, dan iOS
+          (<code class="font-mono text-leaf-300">dev.sandiko.musang</code>).
+        </li>
+        <li>
+          <strong class="text-cream-50">Quota watch:</strong> tiap akun Muse yang terhubung
+          dipantau pemakaian dan reset kuotanya; mutual alerts membuat akun-akun saling memberi
+          tahu saat ada yang menipis.
+        </li>
+        <li>
+          <strong class="text-cream-50">Roadmap:</strong> switch antar-akun yang mulus di dalam
+          aplikasi dan agent bridge untuk koordinasi / kirim pesan antar-agent Muse milikmu.
+        </li>
+        <li>
+          <strong class="text-cream-50">Deploy:</strong> Docker + Caddy untuk self-hosted penuh,
+          atau target Cloudflare / Vercel; situs dokumentasi ini sendiri Astro statis di GitHub
+          Pages.
+        </li>
+      </ul>
+    </article>
+
+    <article id="keamanan" class="mt-14 scroll-mt-24">
+      <h2 class="text-3xl font-extrabold tracking-tight">Keamanan &amp; privasi</h2>
+      <p class="mt-4 leading-relaxed text-cream-100/85">
+        Musang Online dirancang self-hosted agar kredensial dan sesi akun Muse-mu tidak perlu
+        dipercayakan ke server pihak ketiga. Jaga secret di <code class="font-mono text-leaf-300"
+          >.env</code
+        >, gunakan HTTPS (Caddy mengurusnya otomatis), dan perbarui secara berkala. Menemukan celah
+        keamanan? Laporkan secara bertanggung jawab lewat jalur di berkas SECURITY repo — jangan
+        dibuka ke publik sebelum diperbaiki.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a
+          href="https://github.com/sandikodev/musang/wiki"
+          class="rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+        >
+          Lanjut ke Wiki
+        </a>
+        <a
+          href={`${base}/komunitas/`}
+          class="rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+        >
+          Lihat komunitas
+        </a>
+      </div>
+    </article>
+  </section>
+</Base>

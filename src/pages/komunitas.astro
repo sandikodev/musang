@@ -1,0 +1,153 @@
+---
+import Base from "../layouts/Base.astro";
+
+const topics = [
+  {
+    id: "kreator",
+    emoji: "🎬",
+    title: "Kreator — konten, video AI & marketing",
+    intro:
+      "Untuk kreator, explainer, afiliator, dan marketer yang memakai Muse sebagai partner produksi.",
+    points: [
+      "Workflow konten & video AI: ide, naskah, storyboard, sampai caption dan distribusi.",
+      "Explainer: mengubah topik rumit jadi penjelasan yang enak ditonton dan dibaca.",
+      "Afiliator & marketing: riset produk, copywriting, dan otomasi kampanye yang tetap jujur.",
+      "Pamerkan hasil karya dan bagikan prompt / workflow yang bisa ditiru anggota lain.",
+    ],
+  },
+  {
+    id: "karier",
+    emoji: "💼",
+    title: "Karier — job searcher & remote working",
+    intro: "Untuk pencari kerja dan pekerja remote yang ingin Muse membantu bergerak lebih cepat.",
+    points: [
+      "Job searcher: CV, surat lamaran, persiapan wawancara, dan pelacakan lowongan.",
+      "Remote working: ringkasan meeting, manajemen tugas lintas zona waktu, dan komunikasi async.",
+      "Portofolio & personal branding untuk menembus pasar kerja global.",
+      "Berbagi lowongan remote dan pengalaman kerja dari mana saja.",
+    ],
+  },
+  {
+    id: "keamanan",
+    emoji: "🛡️",
+    title: "Keamanan — riset & edukasi defensif",
+    intro:
+      "Ruang riset keamanan yang bertanggung jawab: memahami serangan untuk membangun pertahanan.",
+    points: [
+      "Red teaming & pentesting pada sistem milik sendiri atau yang berizin untuk diuji.",
+      "Memahami jailbreaking dan prompt injection agar aplikasi AI-mu tahan banting.",
+      "Edukasi defensif: hardening, threat modeling, dan respons insiden untuk builder AI.",
+      "Selalu dalam koridor etika: izin, ruang lingkup jelas, dan disclosure yang bertanggung jawab.",
+    ],
+  },
+  {
+    id: "crypto",
+    emoji: "🪙",
+    title: "Crypto — trading, minting, TGE & airdrop",
+    intro: "Riset dan otomasi crypto berbantuan agent — dengan kepala dingin dan manajemen risiko.",
+    points: [
+      "Trading: riset pasar, backtest strategi, dan jurnal keputusan yang rapi.",
+      "Minting & TGE: memantau jadwal, menyiapkan wallet, dan checklist sebelum eksekusi.",
+      "Airdrop: melacak campaign dan tugas, mengingatkan tenggat klaim.",
+      "Keamanan wallet dan anti-scam: verifikasi kontrak dan tautan sebelum tanda tangan apa pun.",
+    ],
+  },
+  {
+    id: "jualan-riset",
+    emoji: "🛒",
+    title: "Jualan & Riset — marketplace dan katalog",
+    intro:
+      "Untuk penjual online dan periset katalog yang ingin Muse mengerjakan pekerjaan berulangnya.",
+    points: [
+      "Marketplace & toko online: listing, deskripsi produk, foto, dan layanan pelanggan.",
+      "Scraping yang sopan: menghormati robots.txt, rate limit, dan ketentuan layanan situs.",
+      "Riset katalog: perbandingan harga, tren produk, dan celah pasar.",
+      "Otomasi stok, promosi, dan laporan penjualan sederhana.",
+    ],
+  },
+];
+---
+
+<Base
+  title="Komunitas Musang Online — kreator, karier, keamanan, crypto, jualan & riset"
+  description="Komunitas pengguna Muse di Musang Online: kreator konten/video AI dan afiliator, job searcher dan remote working, riset keamanan defensif, crypto trading/minting/TGE/airdrop, marketplace dan riset katalog."
+  path="komunitas/"
+>
+  <section class="mx-auto max-w-4xl px-5 py-16">
+    <p class="text-sm font-semibold tracking-wide text-leaf-300 uppercase">Komunitas</p>
+    <h1 class="mt-3 text-4xl font-extrabold tracking-tight sm:text-5xl">
+      Satu sarang, <span class="text-leaf-400">banyak musang</span>
+    </h1>
+    <p class="mt-5 text-lg leading-relaxed text-cream-100/85">
+      Musang Online adalah wadah komunitas pengguna Meta Muse (muse.ai) sekaligus aplikasi
+      pemantau kuotanya. Diskusi hidup di
+      <a
+        class="font-semibold text-leaf-300 hover:underline"
+        href="https://github.com/sandikodev/musang/discussions"
+      >
+        GitHub Discussions</a
+      >
+      dengan kategori per topik, dan pengetahuan yang matang dikumpulkan di
+      <a class="font-semibold text-leaf-300 hover:underline" href="https://github.com/sandikodev/musang/wiki">
+        Wiki</a
+      >.
+    </p>
+
+    <nav aria-label="Topik komunitas" class="mt-8 flex flex-wrap gap-2 text-sm">
+      {
+        topics.map((t) => (
+          <a
+            href={`#${t.id}`}
+            class="rounded-full bg-night-800 px-4 py-1.5 ring-1 ring-night-600 transition hover:text-leaf-300"
+          >
+            {t.emoji} {t.title.split(" — ")[0]}
+          </a>
+        ))
+      }
+    </nav>
+
+    {
+      topics.map((t) => (
+        <article id={t.id} class="mt-14 scroll-mt-24 rounded-3xl bg-night-900 p-7 ring-1 ring-night-700">
+          <h2 class="text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <span aria-hidden="true">{t.emoji}</span> {t.title}
+          </h2>
+          <p class="mt-3 leading-relaxed text-cream-100/85">{t.intro}</p>
+          <ul class="mt-5 list-disc space-y-2.5 pl-6 leading-relaxed text-cream-100/85">
+            {t.points.map((point) => (
+              <li>{point}</li>
+            ))}
+          </ul>
+          <a
+            href="https://github.com/sandikodev/musang/discussions"
+            class="mt-6 inline-block font-semibold text-leaf-300 hover:underline"
+          >
+            Diskusikan topik ini di Discussions →
+          </a>
+        </article>
+      ))
+    }
+
+    <section class="mt-14 rounded-3xl bg-leaf-400 p-7 text-night-950">
+      <h2 class="text-2xl font-extrabold tracking-tight">Baru datang? Mulai dari sini</h2>
+      <p class="mt-3 leading-relaxed font-medium">
+        Kenalkan dirimu di Discussions, ceritakan kamu memakai Muse untuk apa, lalu jelajahi Wiki
+        untuk panduan komunitas. Musang yang baik saling memantau — dan saling membantu.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a
+          href="https://github.com/sandikodev/musang/discussions"
+          class="rounded-full bg-night-950 px-6 py-3 font-bold text-cream-50 transition hover:bg-night-800"
+        >
+          Ke GitHub Discussions
+        </a>
+        <a
+          href="https://github.com/sandikodev/musang/wiki"
+          class="rounded-full border-2 border-night-950 px-6 py-3 font-bold transition hover:bg-leaf-300"
+        >
+          Ke Wiki
+        </a>
+      </div>
+    </section>
+  </section>
+</Base>

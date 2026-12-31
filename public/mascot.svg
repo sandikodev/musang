@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-labelledby="title desc">
+  <title id="title">Maskot Musang Online</title>
+  <desc id="desc">Musang lucu bermasker gelap sedang memantau kuota di ponselnya.</desc>
+  <defs>
+    <clipPath id="head-clip">
+      <ellipse cx="160" cy="138" rx="92" ry="82" />
+    </clipPath>
+  </defs>
+  <path d="M238 262 C302 252 310 176 264 148" fill="none" stroke="#5d3a1a" stroke-width="30" stroke-linecap="round" />
+  <path d="M238 262 C302 252 310 176 264 148" fill="none" stroke="#e8d5a8" stroke-width="30" stroke-linecap="round" stroke-dasharray="10 26" opacity="0.55" />
+  <ellipse cx="160" cy="248" rx="80" ry="60" fill="#7a5230" />
+  <ellipse cx="160" cy="262" rx="48" ry="40" fill="#f7ecd2" />
+  <ellipse cx="96" cy="300" rx="30" ry="13" fill="#4a3120" />
+  <ellipse cx="224" cy="300" rx="30" ry="13" fill="#4a3120" />
+  <path d="M84 112 L68 46 Q66 32 82 40 L128 72 Z" fill="#4a3120" />
+  <path d="M236 112 L252 46 Q254 32 238 40 L192 72 Z" fill="#4a3120" />
+  <path d="M88 96 L80 58 L112 76 Z" fill="#d9a05b" />
+  <path d="M232 96 L240 58 L208 76 Z" fill="#d9a05b" />
+  <ellipse cx="160" cy="138" rx="92" ry="82" fill="#8a5f36" />
+  <g clip-path="url(#head-clip)">
+    <ellipse cx="160" cy="136" rx="96" ry="40" fill="#3c2716" />
+    <path d="M160 52 C146 84 146 104 160 126 C174 104 174 84 160 52 Z" fill="#f7ecd2" opacity="0.92" />
+    <circle cx="92" cy="196" r="7" fill="#5d3a1a" opacity="0.6" />
+    <circle cx="228" cy="196" r="7" fill="#5d3a1a" opacity="0.6" />
+    <circle cx="104" cy="210" r="5" fill="#5d3a1a" opacity="0.5" />
+    <circle cx="216" cy="210" r="5" fill="#5d3a1a" opacity="0.5" />
+  </g>
+  <circle cx="116" cy="136" r="21" fill="#fbbf24" />
+  <circle cx="204" cy="136" r="21" fill="#fbbf24" />
+  <circle cx="121" cy="138" r="10.5" fill="#1a1208" />
+  <circle cx="209" cy="138" r="10.5" fill="#1a1208" />
+  <circle cx="125" cy="132" r="4" fill="#ffffff" />
+  <circle cx="213" cy="132" r="4" fill="#ffffff" />
+  <ellipse cx="160" cy="186" rx="47" ry="33" fill="#f7ecd2" />
+  <path d="M146 172 Q160 164 174 172 Q172 186 160 188 Q148 186 146 172 Z" fill="#2b1a0e" />
+  <path d="M160 188 Q160 198 148 200 M160 188 Q160 198 172 200" fill="none" stroke="#2b1a0e" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M104 182 L66 174 M106 194 L70 196 M216 182 L254 174 M214 194 L250 196" stroke="#f7ecd2" stroke-width="3" stroke-linecap="round" opacity="0.75" />
+  <g transform="rotate(-4 160 268)">
+    <rect x="126" y="222" width="68" height="94" rx="13" fill="#0f1c12" stroke="#a3e635" stroke-width="3" />
+    <rect x="136" y="238" width="48" height="8" rx="4" fill="#2a4a31" />
+    <rect x="136" y="238" width="36" height="8" rx="4" fill="#a3e635" />
+    <rect x="136" y="256" width="48" height="8" rx="4" fill="#2a4a31" />
+    <rect x="136" y="256" width="22" height="8" rx="4" fill="#fbbf24" />
+    <rect x="136" y="274" width="48" height="8" rx="4" fill="#2a4a31" />
+    <rect x="136" y="274" width="43" height="8" rx="4" fill="#a3e635" />
+    <circle cx="160" cy="301" r="4" fill="#a3e635" />
+  </g>
+  <ellipse cx="122" cy="272" rx="17" ry="13" fill="#5d3a1a" transform="rotate(-18 122 272)" />
+  <ellipse cx="198" cy="272" rx="17" ry="13" fill="#5d3a1a" transform="rotate(18 198 272)" />
+</svg>
