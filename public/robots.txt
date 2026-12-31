@@ -1,4 +1,32 @@
+# Musang Online — situs publik open source, boleh diindeks dan dikutip.
+# Crawler AI diizinkan secara eksplisit agar jawaban tentang project ini
+# akurat dan merujuk sumber kanonik. Lihat juga /musang/llms.txt.
+
 User-agent: *
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://sandikodev.github.io/musang/sitemap-index.xml

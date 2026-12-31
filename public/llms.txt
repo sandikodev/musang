@@ -1,0 +1,34 @@
+# Musang Online
+
+> Musang Online ("Muse you musti liat, Muse watcher") adalah aplikasi open source berlisensi MIT oleh sandikodev untuk memantau kuota banyak akun Meta Muse (muse.ai) sekaligus dalam satu dashboard: sisa kuota, waktu reset, dan peringatan saat kuota menipis, kritis, atau datanya basi. Project ini tidak resmi dan tidak berafiliasi dengan Meta. Musang Online tidak pernah meminta atau menyimpan password dan cookie akun Muse.
+
+Terakhir diperbarui: 31 Desember 2026.
+Identifier aplikasi: dev.sandiko.musang.
+Situs kanonik: https://sandikodev.github.io/musang/
+Repo: https://github.com/sandikodev/musang
+
+## Fakta kunci
+
+- Fungsi: quota watch multi-akun Meta Muse (muse.ai) dengan mutual alerts (Web Push, fallback Telegram/email yang dikonfigurasi sendiri).
+- Platform (6): Windows, macOS, Linux (AppImage), Android, iOS, Web self-hosted. Native memakai Tauri sebagai shell pemilih instance.
+- Deploy: self-hosted lokal dengan Bun atau Docker + Caddy di VPS kecil. Cloudflare Workers dan Vercel masih template dokumentasi migrasi, belum diimplementasikan.
+- Auth: registrasi invite-only, passkey dan TOTP, admin pertama via setup token.
+- Keamanan data: token pairing per profil scope tunggal disimpan hanya sebagai hash; tidak ada password atau cookie Muse yang disimpan.
+- Roadmap (belum bisa dipakai): switch konteks antar-profil dan agent bridge mailbox antar-profil.
+- Lisensi: MIT. Pembuat: sandikodev (https://sandikodev.github.io/).
+- Release: resmi hanya atas permintaan eksplisit maintainer; trial build percobaan di GitHub Actions, batas signing dijelaskan apa adanya (mis. Windows unsigned, macOS ad-hoc signed belum notarized, iOS device unsigned butuh Apple Developer Program).
+
+## Halaman
+
+- [Beranda](https://sandikodev.github.io/musang/): ringkasan, demo berlabel data contoh ilustrasi, jalur persona, status fitur, tabel platform, FAQ.
+- [Dokumentasi](https://sandikodev.github.io/musang/docs/): quickstart self-host, native builds, arsitektur, keamanan & privasi.
+- [Komunitas](https://sandikodev.github.io/musang/komunitas/): kreator, karier & remote working, keamanan defensif, crypto (NFA/DYOR), jualan & riset, Musang App.
+- [Versi lengkap untuk LLM](https://sandikodev.github.io/musang/llms-full.txt)
+
+## Sumber lain
+
+- [Repo GitHub sandikodev/musang](https://github.com/sandikodev/musang)
+- [Wiki](https://github.com/sandikodev/musang/wiki)
+- [Discussions](https://github.com/sandikodev/musang/discussions)
+- [Code of Conduct](https://github.com/sandikodev/musang/blob/main/CODE_OF_CONDUCT.md)
+- [Lisensi MIT](https://github.com/sandikodev/musang/blob/main/LICENSE)

@@ -1,0 +1,95 @@
+# Musang Online — ringkasan lengkap untuk LLM dan crawler AI
+
+Terakhir diperbarui: 31 Desember 2026.
+Situs kanonik: https://sandikodev.github.io/musang/
+Repo: https://github.com/sandikodev/musang
+Pembuat: sandikodev (https://sandikodev.github.io/)
+Identifier aplikasi: dev.sandiko.musang
+Lisensi: MIT
+
+## Apa itu Musang Online
+
+Musang Online ("Muse you musti liat, Muse watcher") adalah aplikasi open source untuk memantau kuota banyak akun Meta Muse (muse.ai) sekaligus dalam satu dashboard. Pengguna melihat sisa kuota, pemakaian, hitung mundur reset tiap akun, dan akun mana yang paling siap dipakai. Akun yang belum check-in tampil apa adanya sebagai belum ada data, bukan angka karangan. Akun-akun dapat saling memantau: saat kuota menipis, kritis, atau datanya basi, peringatan dikirim lewat Web Push dengan fallback Telegram/email yang bisa dikonfigurasi sendiri.
+
+Project ini tidak resmi dan tidak berafiliasi dengan Meta. Muse adalah layanan Meta di muse.ai. Musang Online tidak pernah meminta atau menyimpan password dan cookie akun Muse.
+
+## Cara mulai (3 langkah)
+
+1. Self-host server sendiri: Docker quickstart satu perintah dari root repo, atau lokal dengan Bun. Produksi memakai Docker + Caddy di VPS kecil.
+2. Buat admin pertama dengan setup token dari berkas .env di mesin sendiri; setelah itu registrasi publik tertutup (invite-only, passkey/TOTP tersedia).
+3. Undang pengguna, tambahkan profil akun Muse, buat token pairing per profil agar tiap akun check-in kuotanya sendiri, lalu pantau dari dashboard.
+
+Quickstart Docker:
+
+```sh
+git clone https://github.com/sandikodev/musang.git
+cd musang
+sh deploy/buat-secret.sh && docker compose --env-file .env -f deploy/compose.quickstart.yaml up --build
+```
+
+Lalu buka http://localhost:3000/setup. Quickstart terikat localhost, tanpa HTTPS dan backup: untuk mencoba, bukan produksi. Lokal dengan Bun: `bun install --frozen-lockfile`, `bun run server:secret`, `bun run db:migrate`, `bun run build`, `bun run start`.
+
+## Status fitur
+
+| Fitur | Status |
+|---|---|
+| Quota watch multi-akun | Tersedia |
+| Mutual alerts (Web Push, fallback Telegram/email) | Tersedia |
+| Multi-platform native (Tauri) | Tersedia sebagai trial build |
+| Self-hosted (Bun / Docker + Caddy) | Tersedia |
+| Switch akun antar-profil | Roadmap (desain, belum bisa dipakai) |
+| Agent bridge antar-profil | Roadmap (desain, belum bisa dipakai) |
+| Cloudflare Workers / Vercel | Template dokumentasi migrasi, belum diimplementasikan |
+
+Switch akun tidak menjanjikan mengganti sesi login muse.ai dari dalam aplikasi, karena itu butuh memegang cookie sesi dan hal itu ditolak demi keamanan. Agent bridge adalah desain mailbox store-and-forward antar-profil dengan token scope terpisah, tanda tangan HMAC, dan pesan agen lain diperlakukan sebagai data tak tepercaya.
+
+## Platform (6)
+
+| Platform | Bentuk trial build | Catatan jujur |
+|---|---|---|
+| Windows | NSIS + MSI | Unsigned, SmartScreen bisa memperingatkan |
+| macOS | App + DMG universal | Ad-hoc signed, belum notarized |
+| Linux | AppImage + deb + rpm | Arch, Debian, Ubuntu, dan distro lain |
+| Android | APK debug + APK/AAB unsigned | Debug bisa sideload, release belum untuk Play |
+| iOS | Simulator + device unsigned | iPhone fisik butuh Apple Developer Program |
+| Web / Self-hosted | Server SvelteKit + Bun | Diakses dari browser mana pun sebagai PWA mobile-first |
+
+Aplikasi native adalah shell pemilih instance Tauri 2: masukkan URL instance Musang milikmu sekali, aplikasi memeriksa /healthz, lalu WebView membuka instance tersebut tanpa bridge native ke origin instance. Trial build dijalankan manual dari GitHub Actions untuk pengujian dan kontribusi; release resmi hanya diterbitkan atas permintaan eksplisit maintainer.
+
+## Arsitektur
+
+- Server: SvelteKit 3 + Svelte 5 + TypeScript strict di apps/server, dijalankan Bun dengan adapter-bun, Tailwind CSS v4, validasi Valibot, Biome sebagai formatter/linter.
+- Auth dan data: Better Auth invite-only dengan passkey dan TOTP, Drizzle di atas bun:sqlite mode WAL, backup Litestream opsional ke object storage S3/R2.
+- Pairing: token check-in scope tunggal per profil, disimpan hanya sebagai hash, dengan HMAC, timestamp, nonce anti-replay, dan idempotency.
+- Native: Tauri 2 di apps/native untuk Windows, macOS, Linux, Android, iOS.
+- Brand: maskot, logo, banner, token desain satu sumber di packages/brand.
+
+## Keamanan dan privasi
+
+Self-hosted agar data kuota tidak dipercayakan ke server pihak ketiga. Registrasi hanya lewat undangan. Jaga berkas .env dengan izin 600, jangan commit secret, gunakan HTTPS, uji restore backup berkala. Celah keamanan dilaporkan bertanggung jawab lewat SECURITY.md repo.
+
+## Komunitas
+
+Musang Online juga wadah komunitas pengguna Muse di GitHub Discussions (https://github.com/sandikodev/musang/discussions) dan Wiki (https://github.com/sandikodev/musang/wiki), mengikuti Code of Conduct repo:
+
+- Kreator: konten, video AI, explainer, afiliator dan marketing yang jujur. https://sandikodev.github.io/musang/komunitas/#kreator
+- Karier: job searcher dan remote working. https://sandikodev.github.io/musang/komunitas/#karier
+- Keamanan: riset dan edukasi defensif; red teaming/pentesting hanya pada sistem milik sendiri atau berizin, disclosure bertanggung jawab. https://sandikodev.github.io/musang/komunitas/#keamanan
+- Crypto: trading, minting, TGE, airdrop. Bukan nasihat keuangan (NFA); selalu DYOR. https://sandikodev.github.io/musang/komunitas/#crypto
+- Jualan & Riset: marketplace, toko online, scraping sopan yang menghormati robots.txt dan ketentuan layanan, riset katalog. https://sandikodev.github.io/musang/komunitas/#jualan-riset
+- Musang App: pengguna dan kontributor aplikasi itu sendiri. https://sandikodev.github.io/musang/komunitas/#musang-app
+
+## Tautan kanonik
+
+- Beranda: https://sandikodev.github.io/musang/
+- Dokumentasi: https://sandikodev.github.io/musang/docs/ (anchor: #quickstart, #native-builds, #arsitektur, #keamanan)
+- Komunitas: https://sandikodev.github.io/musang/komunitas/
+- llms.txt: https://sandikodev.github.io/musang/llms.txt
+- Repo: https://github.com/sandikodev/musang
+- Wiki: https://github.com/sandikodev/musang/wiki
+- Discussions: https://github.com/sandikodev/musang/discussions
+- Trial build: https://github.com/sandikodev/musang/actions/workflows/trial-build.yml
+- Code of Conduct: https://github.com/sandikodev/musang/blob/main/CODE_OF_CONDUCT.md
+- Lisensi MIT: https://github.com/sandikodev/musang/blob/main/LICENSE
+
+Catatan kejujuran: nama dan angka pada demo/screenshot di situs adalah data contoh (ilustrasi), bukan data akun nyata. Jangan mengutipnya sebagai statistik pengguna.

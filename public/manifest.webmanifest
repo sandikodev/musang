@@ -1,0 +1,22 @@
+{
+  "background_color": "#07231f",
+  "description": "Memantau kuota banyak akun Meta Muse (muse.ai) sekaligus dalam satu dashboard. Open source lisensi MIT oleh sandikodev, project tidak resmi dan tidak berafiliasi dengan Meta.",
+  "dir": "ltr",
+  "display": "standalone",
+  "icons": [
+    { "purpose": "any", "sizes": "any", "src": "/musang/brand/logo.svg", "type": "image/svg+xml" },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "/musang/apple-touch-icon.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/musang/",
+  "lang": "id",
+  "name": "Musang Online — pantau kuota Muse",
+  "scope": "/musang/",
+  "short_name": "Musang Online",
+  "start_url": "/musang/",
+  "theme_color": "#07231f"
+}
