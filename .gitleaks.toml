@@ -34,7 +34,7 @@ paths = [
   '''\.test\.ts$''',
 ]
 regexes = [
-  '''^env\.[A-Z0-9_]+$''',
+  '''^(process\.)?env\.[A-Z0-9_]+$''',
   '''(?i)(contoh|example|dummy|placeholder|changeme|ganti[-_]|test)''',
   '''(?i)\bci-[a-z0-9][a-z0-9\-]*\b''',
   '''\$\{[^}]+\}''',
@@ -43,6 +43,8 @@ regexes = [
 [[allowlists]]
 description = "Placeholder dokumentasi/contoh, dummy CI, dan hash lockfile"
 paths = [
+  '''(^|/)\.env\.example$''',
+  '''\.test\.ts$''',
   '''(^|/)bun\.lock$''',
   '''(^|/)static/.*\.png$''',
 ]
