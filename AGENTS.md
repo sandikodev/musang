@@ -7,7 +7,7 @@ ADRs in `docs/adr/` win — and fix the disagreement in the same change.
 
 ## What this is
 
-Musang Online — *Muse you musti liat, Muse watcher*: a self-hosted,
+Musang Online — _Muse you musti liat, Muse watcher_: a self-hosted,
 mobile-first quota watch for multiple Meta Muse (muse.ai) accounts, and
 the home of its community. Unofficial; not affiliated with Meta. Credit:
 **sandikodev**. App identifier: `dev.sandiko.musang` (permanent).
