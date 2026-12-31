@@ -18,11 +18,14 @@ deploy
 tools
 config
 
-# Native & aset brand tidak dibutuhkan image server; package.json workspace
-# tetap harus masuk agar `bun install` workspace tidak gagal.
+# Native tidak dibutuhkan image server; package.json workspace tetap harus
+# masuk agar `bun install` workspace tidak gagal. Dari aset brand hanya
+# logo.svg yang masuk: header/login server mengimpornya lewat workspace
+# dan Vite membundelnya saat build.
 apps/native/*
 !apps/native/package.json
-packages/brand/assets
+packages/brand/assets/*
+!packages/brand/assets/logo.svg
 packages/brand/scripts
 packages/brand/README.md
 
