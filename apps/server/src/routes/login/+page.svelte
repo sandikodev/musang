@@ -1,7 +1,11 @@
 <script lang="ts">
-import logoUrl from '@musang/brand/assets/logo.svg';
+import mascotUrl from '@musang/brand/assets/mascot.svg';
 import { authClient } from '#lib/auth-client';
 import ActionForm from '#lib/ui/ActionForm.svelte';
+import Alert from '#lib/ui/Alert.svelte';
+import Button from '#lib/ui/Button.svelte';
+import Card from '#lib/ui/Card.svelte';
+import Input from '#lib/ui/Input.svelte';
 import type { ActionData } from './$types';
 
 let { form }: { form: ActionData } = $props();
@@ -14,8 +18,6 @@ let totpOpen = $state(false);
 $effect(() => {
 	if (needTotp) totpOpen = true;
 });
-
-const inputClass = 'min-h-11 w-full rounded-xl border border-line bg-raised px-3 ';
 
 async function masukPasskey() {
 	sibuk = true;
@@ -35,81 +37,82 @@ async function masukPasskey() {
 }
 </script>
 
-<div class="mb-6 flex items-center gap-3">
-	<img src={logoUrl} alt="" width="56" height="56" class="size-14 rounded-2xl">
-	<div>
-		<h1 class="text-2xl font-bold">Masuk</h1>
-		<p class="text-sm text-fg-muted">Musang Online · dashboard privat, hanya untuk undangan.</p>
-	</div>
-</div>
-
-{#if form?.error}
-	<p role="alert" class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
-		{form.error}
-	</p>
-{/if}
-
-<div class="space-y-2">
-	<button
-		type="button"
-		disabled={sibuk}
-		onclick={masukPasskey}
-		class="min-h-11 w-full rounded-xl bg-accent font-semibold text-on-accent disabled:opacity-50"
-	>
-		{sibuk ? 'Memeriksa passkey…' : 'Masuk dengan passkey'}
-	</button>
-	<p class="text-center text-sm text-fg-muted">
-		Bila passkey sudah terdaftar untuk akunmu di perangkat ini.
-	</p>
-	{#if galatPasskey}
-		<p role="alert" class="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
-			{galatPasskey}
+<div class="mx-auto max-w-md">
+	<div class="mb-5 text-center">
+		<img src={mascotUrl} alt="" width="96" height="96" class="mx-auto size-24">
+		<h1 class="mt-2 text-2xl font-extrabold tracking-tight">Masuk</h1>
+		<p class="mt-1 text-sm text-fg-muted">
+			Dashboard privat Musang Online — hanya untuk yang diundang.
 		</p>
-	{/if}
-</div>
+	</div>
 
-<p class="my-5 flex items-center gap-3 text-sm text-fg-muted" aria-hidden="true">
-	<span class="h-px flex-1 bg-sunken"></span>
-	atau dengan email
-	<span class="h-px flex-1 bg-sunken"></span>
-</p>
+	<Card>
+		<div aria-live="polite">
+			{#if form?.error}
+				<Alert tone="danger" class="mb-4">{form.error}</Alert>
+			{/if}
+			{#if galatPasskey}
+				<Alert tone="danger" class="mb-4">{galatPasskey}</Alert>
+			{/if}
+		</div>
 
-<ActionForm class="space-y-4">
-	{#snippet children(pending)}
-		<label class="block">
-			<span class="mb-1 block text-sm font-medium">Email</span>
-			<input name="email" type="email" required autocomplete="email" class={inputClass}>
-		</label>
-		<label class="block">
-			<span class="mb-1 block text-sm font-medium">Kata sandi</span>
-			<input
-				name="password"
-				type="password"
-				required
-				autocomplete="current-password"
-				class={inputClass}
+		<Button disabled={sibuk} onclick={masukPasskey} class="w-full">
+			<svg
+				aria-hidden="true"
+				viewBox="0 0 24 24"
+				class="size-5"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
 			>
-		</label>
-		<details bind:open={totpOpen} class="rounded-xl ring-1 ring-line">
-			<summary class="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">
-				Punya kode TOTP? Isi di sini
-			</summary>
-			<div class="px-3 pb-3">
-				<label class="block">
-					<span class="mb-1 block text-sm font-medium">Kode TOTP dari aplikasi autentikator</span>
-					<input name="totp" inputmode="numeric" autocomplete="one-time-code" class={inputClass}>
-				</label>
-				<p class="mt-1 text-sm text-fg-muted">
-					Hanya perlu bila TOTP aktif di akunmu. Kosongkan bila tidak.
-				</p>
-			</div>
-		</details>
-		<button
-			type="submit"
-			disabled={pending}
-			class="min-h-11 w-full rounded-xl bg-accent font-semibold text-on-accent disabled:opacity-50"
-		>
-			{pending ? 'Memeriksa…' : 'Masuk dengan email'}
-		</button>
-	{/snippet}
-</ActionForm>
+				<path d="M7 11V8a5 5 0 0 1 10 0v3m-12 0h14v10H5V11Zm7 4v3" />
+			</svg>
+			{sibuk ? 'Memeriksa passkey…' : 'Masuk dengan passkey'}
+		</Button>
+		<p class="mt-2 text-center text-sm text-fg-muted">
+			Cara tercepat bila passkey sudah terdaftar untuk akunmu di perangkat ini. Belum punya? Pakai
+			email di bawah, lalu daftarkan passkey di halaman Keamanan.
+		</p>
+
+		<p class="my-5 flex items-center gap-3 text-sm text-fg-muted" aria-hidden="true">
+			<span class="h-px flex-1 bg-line"></span>
+			atau dengan email
+			<span class="h-px flex-1 bg-line"></span>
+		</p>
+
+		<ActionForm class="space-y-4">
+			{#snippet children(pending)}
+				<Input label="Email" name="email" type="email" required autocomplete="email" />
+				<Input
+					label="Kata sandi"
+					name="password"
+					type="password"
+					required
+					autocomplete="current-password"
+				/>
+				<details bind:open={totpOpen} class="rounded-xl ring-1 ring-line">
+					<summary class="flex min-h-11 cursor-pointer items-center px-3 text-sm font-medium">
+						Punya kode TOTP? Isi di sini
+					</summary>
+					<div class="px-3 pb-3">
+						<Input
+							label="Kode TOTP dari aplikasi autentikator"
+							name="totp"
+							inputmode="numeric"
+							autocomplete="one-time-code"
+							hint="Hanya perlu bila TOTP aktif di akunmu. Kosongkan bila tidak."
+						/>
+					</div>
+				</details>
+				<Button type="submit" variant="secondary" disabled={pending} class="w-full">
+					{pending ? 'Memeriksa…' : 'Masuk dengan email'}
+				</Button>
+			{/snippet}
+		</ActionForm>
+	</Card>
+	<p class="mt-4 text-center text-xs text-fg-muted">
+		Musang tidak pernah meminta kata sandi atau cookie akun Muse kamu.
+	</p>
+</div>

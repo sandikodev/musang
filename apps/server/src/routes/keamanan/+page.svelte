@@ -2,7 +2,11 @@
 import { untrack } from 'svelte';
 import { renderSVG } from 'uqr';
 import { authClient } from '#lib/auth-client';
+import Alert from '#lib/ui/Alert.svelte';
+import Badge from '#lib/ui/Badge.svelte';
+import Button from '#lib/ui/Button.svelte';
 import CopyButton from '#lib/ui/CopyButton.svelte';
+import Input from '#lib/ui/Input.svelte';
 import type { PageData } from './$types';
 
 let { data }: { data: PageData } = $props();
@@ -22,12 +26,7 @@ let totpUri = $state('');
 let backupCodes = $state<string[]>([]);
 let pushAktif = $state(untrack(() => data.pushSubscriptions.length > 0));
 
-const inputClass = 'ui-input';
-const buttonClass = 'ui-btn ui-btn-primary';
 const sectionClass = 'ui-card p-4 sm:p-5';
-const labelClass = 'mb-1 block text-sm font-medium';
-const batalClass = 'ui-btn ui-btn-secondary';
-const bahayaClass = 'ui-btn ui-btn-danger';
 
 function tampilkan(
 	hasil: { error?: { message?: string | undefined } | null | undefined },
@@ -187,264 +186,270 @@ async function matikanPush() {
 const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret') ?? '') : '');
 </script>
 
-<h1 class="mb-1 text-2xl font-bold">Keamanan akun</h1>
-<p class="mb-5 text-sm text-fg-muted">{data.email}</p>
+<div class="mx-auto max-w-3xl">
+	<h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Keamanan akun</h1>
+	<p class="mt-1 text-sm text-fg-muted">{data.email}</p>
+	<nav aria-label="Bagian keamanan" class="mt-4 flex flex-wrap gap-1.5">
+		<a
+			href="#passkey"
+			class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
+		>
+			Passkey
+			<Badge
+				tone={data.passkeys.length > 0 ? 'aman' : 'netral'}
+				label="{data.passkeys.length} terdaftar"
+			/>
+		</a>
+		<a
+			href="#totp"
+			class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
+		>
+			TOTP
+			<Badge
+				tone={data.twoFactorEnabled ? 'aman' : 'netral'}
+				label={data.twoFactorEnabled ? 'Aktif' : 'Belum aktif'}
+			/>
+		</a>
+		<a
+			href="#push"
+			class="flex min-h-11 items-center gap-2 rounded-full bg-raised px-3.5 text-sm font-medium ring-1 ring-line"
+		>
+			Notifikasi push
+			<Badge tone={pushAktif ? 'aman' : 'netral'} label={pushAktif ? 'Aktif' : 'Belum aktif'} />
+		</a>
+	</nav>
 
-{#if galat}
-	<p role="alert" class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
-		{galat}
-	</p>
-{/if}
-{#if pesan}
-	<p role="status" class="mb-4 rounded-xl bg-success/10 px-4 py-3 text-sm text-success">
-		{pesan}
-	</p>
-{/if}
-
-<div class="space-y-4">
-	<section class={sectionClass}>
-		<h2 class="font-semibold">Passkey</h2>
-		<p class="mt-1 text-sm text-fg-muted">
-			Masuk tanpa kata sandi memakai sidik jari, wajah, atau kunci keamanan.
+	{#if galat}
+		<p role="alert" class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
+			{galat}
 		</p>
-		<ul class="mt-3 space-y-2 text-sm">
-			{#each data.passkeys as passkey (passkey.id)}
-				<li class="border-t border-line pt-2">
-					<div class="flex flex-wrap items-center justify-between gap-2">
-						<span>
-							{passkey.name} · {passkey.deviceType}{passkey.backedUp ? ' · tersinkron' : ''}
-						</span>
-						{#if konfirmasiHapusPasskey !== passkey.id}
-							<button
-								type="button"
-								disabled={sibukAksi !== null}
-								onclick={() => (konfirmasiHapusPasskey = passkey.id)}
-								class="min-h-11 rounded-full px-3 text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
-							>
-								Hapus…
-							</button>
-						{/if}
-					</div>
-					{#if konfirmasiHapusPasskey === passkey.id}
-						<div class="mt-1 space-y-3 rounded-xl bg-danger/10 p-3">
-							<p class="text-sm text-danger">
-								Hapus passkey “{passkey.name}”? Perangkat itu tidak bisa lagi masuk dengan passkey
-								ini. Tindakan ini tidak bisa dibatalkan.
-							</p>
-							<div class="flex flex-wrap gap-2">
-								<button
-									type="button"
+	{/if}
+	{#if pesan}
+		<p role="status" class="mb-4 rounded-xl bg-success/10 px-4 py-3 text-sm text-success">
+			{pesan}
+		</p>
+	{/if}
+
+	<div class="mt-4 space-y-4">
+		<section id="passkey" class="{sectionClass} scroll-mt-24">
+			<h2 class="text-lg font-bold">Passkey</h2>
+			<p class="mt-1 text-sm text-fg-muted">
+				Masuk tanpa kata sandi memakai sidik jari, wajah, atau kunci keamanan.
+			</p>
+			<ul class="mt-3 space-y-2 text-sm">
+				{#each data.passkeys as passkey (passkey.id)}
+					<li class="border-t border-line pt-2">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<span>
+								{passkey.name} · {passkey.deviceType}{passkey.backedUp ? ' · tersinkron' : ''}
+							</span>
+							{#if konfirmasiHapusPasskey !== passkey.id}
+								<Button
+									variant="ghost"
+									class="text-danger"
 									disabled={sibukAksi !== null}
-									onclick={() => hapusPasskey(passkey.id)}
-									class={bahayaClass}
+									onclick={() => (konfirmasiHapusPasskey = passkey.id)}
+									>Hapus…</Button
 								>
-									{sibukAksi === 'hapus-passkey' ? 'Menghapus…' : 'Ya, hapus passkey'}
-								</button>
-								<button
-									type="button"
-									disabled={sibukAksi !== null}
-									onclick={() => (konfirmasiHapusPasskey = null)}
-									class={batalClass}
-								>
-									Batal
-								</button>
-							</div>
+							{/if}
 						</div>
-					{/if}
-				</li>
-			{:else}
-				<li class="text-fg-muted">Belum ada passkey.</li>
-			{/each}
-		</ul>
-		<div class="mt-3 space-y-3">
-			<label class="block">
-				<span class={labelClass}>Nama perangkat (opsional)</span>
-				<input bind:value={namaPasskey} placeholder="mis. HP utama" class={inputClass}>
-			</label>
-			<button
-				type="button"
-				disabled={sibukAksi !== null}
-				onclick={tambahPasskey}
-				class={buttonClass}
-			>
-				{sibukAksi === 'tambah-passkey' ? 'Menambah passkey…' : 'Tambah passkey'}
-			</button>
-		</div>
-	</section>
+						{#if konfirmasiHapusPasskey === passkey.id}
+							<div class="mt-1 space-y-3 rounded-xl bg-danger/10 p-3">
+								<p class="text-sm text-danger">
+									Hapus passkey “{passkey.name}”? Perangkat itu tidak bisa lagi masuk dengan passkey
+									ini. Tindakan ini tidak bisa dibatalkan.
+								</p>
+								<div class="flex flex-wrap gap-2">
+									<Button
+										disabled={sibukAksi !== null}
+										onclick={() => hapusPasskey(passkey.id)}
+										variant="danger"
+									>
+										{sibukAksi === 'hapus-passkey' ? 'Menghapus…' : 'Ya, hapus passkey'}
+									</Button>
+									<Button
+										disabled={sibukAksi !== null}
+										onclick={() => (konfirmasiHapusPasskey = null)}
+										variant="secondary"
+									>
+										Batal
+									</Button>
+								</div>
+							</div>
+						{/if}
+					</li>
+				{:else}
+					<li class="text-fg-muted">Belum ada passkey.</li>
+				{/each}
+			</ul>
+			<div class="mt-3 space-y-3">
+				<Input
+					label="Nama perangkat (opsional)"
+					bind:value={namaPasskey}
+					placeholder="mis. HP utama"
+				/>
+				<Button disabled={sibukAksi !== null} onclick={tambahPasskey} variant="primary">
+					{sibukAksi === 'tambah-passkey' ? 'Menambah passkey…' : 'Tambah passkey'}
+				</Button>
+			</div>
+		</section>
 
-	<section class={sectionClass}>
-		<h2 class="font-semibold">TOTP {data.twoFactorEnabled ? '(aktif)' : '(belum aktif)'}</h2>
-		<p class="mt-1 text-sm text-fg-muted">
-			Kode sekali pakai dari aplikasi autentikator. Aksi TOTP butuh kata sandi Anda.
-		</p>
-		<div class="mt-3 space-y-3">
-			<label class="block">
-				<span class={labelClass}>Kata sandi (untuk aksi TOTP)</span>
-				<input
+		<section id="totp" class="{sectionClass} scroll-mt-24">
+			<h2 class="flex flex-wrap items-center gap-2 text-lg font-bold">
+				TOTP
+				<Badge
+					tone={data.twoFactorEnabled ? 'aman' : 'netral'}
+					label={data.twoFactorEnabled ? 'Aktif' : 'Belum aktif'}
+				/>
+			</h2>
+			<p class="mt-1 text-sm text-fg-muted">
+				Kode sekali pakai dari aplikasi autentikator. Aksi TOTP butuh kata sandi Anda.
+			</p>
+			<div class="mt-3 space-y-3">
+				<Input
+					label="Kata sandi (untuk aksi TOTP)"
 					bind:value={kataSandi}
 					type="password"
 					autocomplete="current-password"
-					class={inputClass}
-				>
-			</label>
-			{#if !data.twoFactorEnabled && !totpUri}
-				<button
-					type="button"
-					disabled={sibukAksi !== null || !kataSandi}
-					onclick={mulaiTotp}
-					class={buttonClass}
-				>
-					{sibukAksi === 'mulai-totp' ? 'Menyiapkan TOTP…' : 'Mulai aktifkan TOTP'}
-				</button>
-			{/if}
-			{#if totpUri}
-				<div class="rounded-xl bg-raised p-3 bg-raised">
-					<!-- QR dibuat lokal dari URI TOTP oleh uqr; tidak ada data yang dikirim keluar. -->
-					{@html renderSVG(totpUri, { border: 2 })}
-				</div>
-				<p class="break-all text-sm">Secret manual: <code id="secret-totp">{secretTotp}</code></p>
-				<CopyButton text={secretTotp} label="Salin secret TOTP" targetId="secret-totp" />
-				<label class="block">
-					<span class={labelClass}>Kode 6 digit dari autentikator</span>
-					<input
+				/>
+				{#if !data.twoFactorEnabled && !totpUri}
+					<Button disabled={sibukAksi !== null || !kataSandi} onclick={mulaiTotp} variant="primary">
+						{sibukAksi === 'mulai-totp' ? 'Menyiapkan TOTP…' : 'Mulai aktifkan TOTP'}
+					</Button>
+				{/if}
+				{#if totpUri}
+					<div class="rounded-xl bg-raised p-3 bg-raised">
+						<!-- QR dibuat lokal dari URI TOTP oleh uqr; tidak ada data yang dikirim keluar. -->
+						{@html renderSVG(totpUri, { border: 2 })}
+					</div>
+					<p class="break-all text-sm">Secret manual: <code id="secret-totp">{secretTotp}</code></p>
+					<CopyButton text={secretTotp} label="Salin secret TOTP" targetId="secret-totp" />
+					<Input
+						label="Kode 6 digit dari autentikator"
 						bind:value={kodeTotp}
 						inputmode="numeric"
 						autocomplete="one-time-code"
-						class={inputClass}
+					/>
+					<Button
+						disabled={sibukAksi !== null || !kodeTotp}
+						onclick={verifikasiTotp}
+						variant="primary"
 					>
-				</label>
-				<button
-					type="button"
-					disabled={sibukAksi !== null || !kodeTotp}
-					onclick={verifikasiTotp}
-					class={buttonClass}
-				>
-					{sibukAksi === 'verifikasi-totp' ? 'Memverifikasi…' : 'Verifikasi dan aktifkan'}
-				</button>
-			{/if}
-			{#if backupCodes.length > 0}
-				<div class="rounded-xl bg-warning/10 p-3 text-sm text-warning">
-					<p class="font-semibold">Backup code — simpan sekarang, hanya tampil sekali:</p>
-					<ul id="backup-codes" class="mt-2 grid grid-cols-2 gap-1 font-mono">
-						{#each backupCodes as code (code)}
-							<li>{code}</li>
-						{/each}
-					</ul>
-					<div class="mt-2">
-						<CopyButton
-							text={backupCodes.join('\n')}
-							label="Salin semua backup code"
-							targetId="backup-codes"
-						/>
-					</div>
-				</div>
-			{/if}
-			{#if data.twoFactorEnabled}
-				{#if konfirmasiBackupCodes}
-					<div class="space-y-3 rounded-xl bg-warning/10 p-3">
-						<p class="text-sm text-warning">
-							Buat backup code baru? Backup code lama langsung tidak berlaku. Kode baru hanya tampil
-							sekali.
-						</p>
-						<div class="flex flex-wrap gap-2">
-							<button
-								type="button"
-								disabled={sibukAksi !== null || !kataSandi}
-								onclick={buatBackupCodes}
-								class={buttonClass}
-							>
-								{sibukAksi === 'backup-codes' ? 'Membuat kode…' : 'Ya, buat kode baru'}
-							</button>
-							<button
-								type="button"
-								disabled={sibukAksi !== null}
-								onclick={() => (konfirmasiBackupCodes = false)}
-								class={batalClass}
-							>
-								Batal
-							</button>
+						{sibukAksi === 'verifikasi-totp' ? 'Memverifikasi…' : 'Verifikasi dan aktifkan'}
+					</Button>
+				{/if}
+				{#if backupCodes.length > 0}
+					<div class="rounded-xl bg-warning/10 p-3 text-sm text-warning">
+						<p class="font-semibold">Backup code — simpan sekarang, hanya tampil sekali:</p>
+						<ul id="backup-codes" class="mt-2 grid grid-cols-2 gap-1 font-mono">
+							{#each backupCodes as code (code)}
+								<li>{code}</li>
+							{/each}
+						</ul>
+						<div class="mt-2">
+							<CopyButton
+								text={backupCodes.join('\n')}
+								label="Salin semua backup code"
+								targetId="backup-codes"
+							/>
 						</div>
-					</div>
-				{:else if konfirmasiMatikanTotp}
-					<div class="space-y-3 rounded-xl bg-danger/10 p-3">
-						<p class="text-sm text-danger">
-							Matikan TOTP? Login berikutnya tidak lagi meminta kode autentikator, jadi akun hanya
-							dilindungi kata sandi (dan passkey bila ada).
-						</p>
-						<div class="flex flex-wrap gap-2">
-							<button
-								type="button"
-								disabled={sibukAksi !== null || !kataSandi}
-								onclick={matikanTotp}
-								class={bahayaClass}
-							>
-								{sibukAksi === 'matikan-totp' ? 'Mematikan TOTP…' : 'Ya, matikan TOTP'}
-							</button>
-							<button
-								type="button"
-								disabled={sibukAksi !== null}
-								onclick={() => (konfirmasiMatikanTotp = false)}
-								class={batalClass}
-							>
-								Batal
-							</button>
-						</div>
-					</div>
-				{:else}
-					<div class="flex flex-wrap gap-2">
-						<button
-							type="button"
-							disabled={sibukAksi !== null || !kataSandi}
-							onclick={() => (konfirmasiBackupCodes = true)}
-							class={buttonClass}
-						>
-							Buat backup code baru…
-						</button>
-						<button
-							type="button"
-							disabled={sibukAksi !== null || !kataSandi}
-							onclick={() => (konfirmasiMatikanTotp = true)}
-							class="min-h-11 rounded-xl px-4 font-semibold text-danger ring-1 ring-danger disabled:opacity-50"
-						>
-							Matikan TOTP…
-						</button>
 					</div>
 				{/if}
-			{/if}
-		</div>
-	</section>
+				{#if data.twoFactorEnabled}
+					{#if konfirmasiBackupCodes}
+						<div class="space-y-3 rounded-xl bg-warning/10 p-3">
+							<p class="text-sm text-warning">
+								Buat backup code baru? Backup code lama langsung tidak berlaku. Kode baru hanya
+								tampil sekali.
+							</p>
+							<div class="flex flex-wrap gap-2">
+								<Button
+									disabled={sibukAksi !== null || !kataSandi}
+									onclick={buatBackupCodes}
+									variant="primary"
+								>
+									{sibukAksi === 'backup-codes' ? 'Membuat kode…' : 'Ya, buat kode baru'}
+								</Button>
+								<Button
+									disabled={sibukAksi !== null}
+									onclick={() => (konfirmasiBackupCodes = false)}
+									variant="secondary"
+								>
+									Batal
+								</Button>
+							</div>
+						</div>
+					{:else if konfirmasiMatikanTotp}
+						<div class="space-y-3 rounded-xl bg-danger/10 p-3">
+							<p class="text-sm text-danger">
+								Matikan TOTP? Login berikutnya tidak lagi meminta kode autentikator, jadi akun hanya
+								dilindungi kata sandi (dan passkey bila ada).
+							</p>
+							<div class="flex flex-wrap gap-2">
+								<Button
+									disabled={sibukAksi !== null || !kataSandi}
+									onclick={matikanTotp}
+									variant="danger"
+								>
+									{sibukAksi === 'matikan-totp' ? 'Mematikan TOTP…' : 'Ya, matikan TOTP'}
+								</Button>
+								<Button
+									disabled={sibukAksi !== null}
+									onclick={() => (konfirmasiMatikanTotp = false)}
+									variant="secondary"
+								>
+									Batal
+								</Button>
+							</div>
+						</div>
+					{:else}
+						<div class="flex flex-wrap gap-2">
+							<Button
+								disabled={sibukAksi !== null || !kataSandi}
+								onclick={() => (konfirmasiBackupCodes = true)}
+								variant="primary"
+							>
+								Buat backup code baru…
+							</Button>
+							<Button
+								variant="secondary"
+								class="text-danger ring-1 ring-danger"
+								disabled={sibukAksi !== null || !kataSandi}
+								onclick={() => (konfirmasiMatikanTotp = true)}
+								>Matikan TOTP…</Button
+							>
+						</div>
+					{/if}
+				{/if}
+			</div>
+		</section>
 
-	<section class={sectionClass}>
-		<h2 class="font-semibold">Notifikasi push</h2>
-		<p class="mt-1 text-sm text-fg-muted">
-			{#if data.vapidPublicKey}
-				{pushAktif
-					? 'Perangkat ini terdaftar untuk alert kuota kritis.'
-					: 'Aktifkan untuk menerima alert kuota kritis di perangkat ini.'}
-			{:else}
-				Belum dikonfigurasi admin (kunci VAPID belum diisi).
-			{/if}
-		</p>
-		<div class="mt-3">
-			{#if pushAktif}
-				<button
-					type="button"
-					disabled={sibukAksi !== null}
-					onclick={matikanPush}
-					class={buttonClass}
-				>
-					{sibukAksi === 'matikan-push' ? 'Mematikan push…' : 'Matikan push di perangkat ini'}
-				</button>
-			{:else}
-				<button
-					type="button"
-					disabled={sibukAksi !== null || !data.vapidPublicKey}
-					onclick={aktifkanPush}
-					class={buttonClass}
-				>
-					{sibukAksi === 'aktifkan-push' ? 'Mengaktifkan push…' : 'Aktifkan push'}
-				</button>
-			{/if}
-		</div>
-	</section>
+		<section id="push" class="{sectionClass} scroll-mt-24">
+			<h2 class="text-lg font-bold">Notifikasi push</h2>
+			<p class="mt-1 text-sm text-fg-muted">
+				{#if data.vapidPublicKey}
+					{pushAktif
+						? 'Perangkat ini terdaftar untuk alert kuota kritis.'
+						: 'Aktifkan untuk menerima alert kuota kritis di perangkat ini.'}
+				{:else}
+					Belum dikonfigurasi admin (kunci VAPID belum diisi).
+				{/if}
+			</p>
+			<div class="mt-3">
+				{#if pushAktif}
+					<Button disabled={sibukAksi !== null} onclick={matikanPush} variant="primary">
+						{sibukAksi === 'matikan-push' ? 'Mematikan push…' : 'Matikan push di perangkat ini'}
+					</Button>
+				{:else}
+					<Button
+						disabled={sibukAksi !== null || !data.vapidPublicKey}
+						onclick={aktifkanPush}
+						variant="primary"
+					>
+						{sibukAksi === 'aktifkan-push' ? 'Mengaktifkan push…' : 'Aktifkan push'}
+					</Button>
+				{/if}
+			</div>
+		</section>
+	</div>
 </div>
