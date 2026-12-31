@@ -1,4 +1,4 @@
-import { createPairingToken } from '../src/lib/server/application/pairing-admin';
+import { createPairingToken } from '../src/lib/server/application/invites-tokens';
 import { getDb, getSqlite } from '../src/lib/server/db';
 import { migrate } from '../src/lib/server/migrate';
 

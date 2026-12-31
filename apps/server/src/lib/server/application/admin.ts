@@ -1,10 +1,25 @@
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import * as v from 'valibot';
-import { derivePairingSecret, formatPairingToken, sha256Hex } from '#lib/domain/pairing';
 import type { Db } from '../db';
 import { env } from '../env';
 import * as schema from '../schema';
+import {
+	createInviteCore,
+	createPairingTokenCore,
+	revokePairingTokensCore
+} from './invites-tokens';
 import { addProfilesByEmail } from './profiles';
+import {
+	audit,
+	configuredAlertChannels,
+	EmailSchema,
+	ProfileAccessRoleSchema,
+	parseEmailList,
+	UserRoleSchema
+} from './shared';
+
+/** Batas daftar admin yang dimuat ke halaman (terbaru/terurut lebih dulu). */
+const ADMIN_LIST_LIMIT = 200;
 
 export interface Actor {
 	id: string;
@@ -27,33 +42,6 @@ export function requireAdmin(actor: Actor | null | undefined): Actor {
 	return actor;
 }
 
-export async function audit(
-	db: Db,
-	actorUserId: string | null,
-	action: string,
-	target: string | null,
-	detail: string | null = null
-): Promise<void> {
-	await db.insert(schema.auditLog).values({
-		id: crypto.randomUUID(),
-		actorUserId,
-		action,
-		target,
-		detail,
-		createdAt: new Date()
-	});
-}
-
-export const UserRoleSchema = v.picklist(['admin', 'member', 'viewer']);
-export const ProfileAccessRoleSchema = v.picklist(['member', 'viewer']);
-export const EmailSchema = v.pipe(v.string(), v.trim(), v.toLowerCase(), v.email());
-
-function parseEmail(raw: string): string {
-	const parsed = v.safeParse(EmailSchema, raw);
-	if (!parsed.success) throw new AdminError(`Email tidak valid: ${raw}`);
-	return parsed.output;
-}
-
 // --- Undangan -------------------------------------------------------------
 
 export type InviteStatus = 'aktif' | 'terpakai' | 'dicabut' | 'kedaluwarsa';
@@ -70,7 +58,19 @@ export function inviteStatus(
 
 export async function listInvites(db: Db, actor: Actor) {
 	requireAdmin(actor);
-	const rows = await db.select().from(schema.invites).orderBy(desc(schema.invites.createdAt));
+	const rows = await db
+		.select({
+			id: schema.invites.id,
+			email: schema.invites.email,
+			role: schema.invites.role,
+			usedAt: schema.invites.usedAt,
+			revokedAt: schema.invites.revokedAt,
+			expiresAt: schema.invites.expiresAt,
+			createdAt: schema.invites.createdAt
+		})
+		.from(schema.invites)
+		.orderBy(desc(schema.invites.createdAt))
+		.limit(ADMIN_LIST_LIMIT);
 	const now = Date.now();
 	return rows.map((row) => ({
 		id: row.id,
@@ -90,21 +90,14 @@ export async function createInviteAdmin(
 	rawRole: string
 ): Promise<{ email: string; role: string; token: string; expiresAt: number }> {
 	requireAdmin(actor);
-	const email = parseEmail(rawEmail);
-	const role = v.parse(UserRoleSchema, rawRole);
-	const token = `${crypto.randomUUID()}.${crypto.randomUUID()}`;
-	const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-	await db.insert(schema.invites).values({
-		id: crypto.randomUUID(),
-		email,
-		tokenHash: await sha256Hex(token),
-		role,
-		createdBy: actor.id,
-		expiresAt,
-		createdAt: new Date()
-	});
-	await audit(db, actor.id, 'invite-created', email, role);
-	return { email, role, token, expiresAt: expiresAt.getTime() };
+	try {
+		return await createInviteCore(db, actor.id, rawEmail, rawRole);
+	} catch (error) {
+		if (error instanceof Error && error.message.startsWith('Email tidak valid')) {
+			throw new AdminError(error.message);
+		}
+		throw error;
+	}
 }
 
 export interface BulkInviteResult {
@@ -133,7 +126,7 @@ export async function createBulkInvitesAdmin(
 ): Promise<BulkInviteResult> {
 	requireAdmin(actor);
 	const role = v.parse(UserRoleSchema, rawRole);
-	const candidates = rawInput.split(/[\s,;]+/).filter(Boolean);
+	const candidates = parseEmailList(rawInput);
 	if (candidates.length > MAX_BULK_INVITES) {
 		throw new AdminError(`Maksimal ${MAX_BULK_INVITES} email per undangan massal.`);
 	}
@@ -167,7 +160,12 @@ export async function createBulkInvitesAdmin(
 		.where(inArray(schema.user.email, emails));
 	const existingUserEmails = new Set(existingUsers.map((row) => row.email.toLowerCase()));
 	const inviteRows = await db
-		.select()
+		.select({
+			email: schema.invites.email,
+			usedAt: schema.invites.usedAt,
+			revokedAt: schema.invites.revokedAt,
+			expiresAt: schema.invites.expiresAt
+		})
 		.from(schema.invites)
 		.where(inArray(schema.invites.email, emails));
 	const now = Date.now();
@@ -212,23 +210,35 @@ export async function revokeInvite(db: Db, actor: Actor, inviteId: string): Prom
 
 export async function listPairingTokens(db: Db, actor: Actor) {
 	requireAdmin(actor);
-	const profiles = await db.select().from(schema.monitoredProfiles);
-	const emailById = new Map(profiles.map((profile) => [profile.id, profile.email]));
 	const rows = await db
-		.select()
+		.select({
+			id: schema.pairingTokens.id,
+			profileId: schema.pairingTokens.profileId,
+			profileEmail: schema.monitoredProfiles.email,
+			scope: schema.pairingTokens.scope,
+			createdAt: schema.pairingTokens.createdAt,
+			expiresAt: schema.pairingTokens.expiresAt,
+			revokedAt: schema.pairingTokens.revokedAt,
+			lastUsedAt: schema.pairingTokens.lastUsedAt
+		})
 		.from(schema.pairingTokens)
-		.orderBy(desc(schema.pairingTokens.createdAt));
+		.innerJoin(
+			schema.monitoredProfiles,
+			eq(schema.pairingTokens.profileId, schema.monitoredProfiles.id)
+		)
+		.orderBy(desc(schema.pairingTokens.createdAt))
+		.limit(ADMIN_LIST_LIMIT);
+	const now = Date.now();
 	return rows.map((row) => ({
 		id: row.id,
 		profileId: row.profileId,
-		profileEmail: emailById.get(row.profileId) ?? row.profileId,
+		profileEmail: row.profileEmail,
 		scope: row.scope,
 		createdAt: row.createdAt.getTime(),
 		expiresAt: row.expiresAt?.getTime() ?? null,
 		revokedAt: row.revokedAt?.getTime() ?? null,
 		lastUsedAt: row.lastUsedAt?.getTime() ?? null,
-		active:
-			row.revokedAt === null && (row.expiresAt === null || row.expiresAt.getTime() > Date.now())
+		active: row.revokedAt === null && (row.expiresAt === null || row.expiresAt.getTime() > now)
 	}));
 }
 
@@ -240,23 +250,13 @@ export async function createPairingTokenAdmin(
 ): Promise<{ profileEmail: string; token: string }> {
 	requireAdmin(actor);
 	const profiles = await db
-		.select()
+		.select({ id: schema.monitoredProfiles.id, email: schema.monitoredProfiles.email })
 		.from(schema.monitoredProfiles)
 		.where(eq(schema.monitoredProfiles.id, profileId))
 		.limit(1);
 	const profile = profiles[0];
 	if (!profile) throw new AdminError('Profil tidak ditemukan.', 404);
-	const tokenId = crypto.randomUUID();
-	const secret = await derivePairingSecret(env().PAIRING_MASTER_SECRET, tokenId);
-	await db.insert(schema.pairingTokens).values({
-		id: tokenId,
-		profileId: profile.id,
-		tokenHash: await sha256Hex(secret),
-		scope: 'checkin:write',
-		createdAt: new Date()
-	});
-	await audit(db, actor.id, 'pairing-token-created', profile.email);
-	return { profileEmail: profile.email, token: formatPairingToken(tokenId, secret) };
+	return createPairingTokenCore(db, actor.id, profile);
 }
 
 export async function revokePairingToken(db: Db, actor: Actor, tokenId: string): Promise<boolean> {
@@ -277,43 +277,48 @@ export async function rotatePairingToken(
 	profileId: string
 ): Promise<{ profileEmail: string; token: string; revoked: number }> {
 	requireAdmin(actor);
-	const revoked = await db
-		.update(schema.pairingTokens)
-		.set({ revokedAt: new Date() })
-		.where(
-			and(eq(schema.pairingTokens.profileId, profileId), isNull(schema.pairingTokens.revokedAt))
-		)
-		.returning({ id: schema.pairingTokens.id });
+	const revoked = await revokePairingTokensCore(db, actor.id, profileId, { audit: false });
 	const created = await createPairingTokenAdmin(db, actor, profileId);
-	await audit(db, actor.id, 'pairing-token-rotated', created.profileEmail, `${revoked.length}`);
-	return { ...created, revoked: revoked.length };
+	await audit(db, actor.id, 'pairing-token-rotated', created.profileEmail, `${revoked}`);
+	return { ...created, revoked };
 }
 
 // --- Akses per profil -------------------------------------------------------
 
 export async function listUsersAndAccess(db: Db, actor: Actor) {
 	requireAdmin(actor);
-	const users = await db.select().from(schema.user).orderBy(schema.user.email);
+	const users = await db
+		.select({
+			id: schema.user.id,
+			email: schema.user.email,
+			name: schema.user.name,
+			role: schema.user.role,
+			twoFactorEnabled: schema.user.twoFactorEnabled
+		})
+		.from(schema.user)
+		.orderBy(schema.user.email)
+		.limit(ADMIN_LIST_LIMIT);
 	const profiles = await db
-		.select()
+		.select({
+			id: schema.monitoredProfiles.id,
+			email: schema.monitoredProfiles.email,
+			label: schema.monitoredProfiles.label
+		})
 		.from(schema.monitoredProfiles)
-		.orderBy(schema.monitoredProfiles.email);
-	const access = await db.select().from(schema.profileAccess);
+		.orderBy(schema.monitoredProfiles.email)
+		.limit(ADMIN_LIST_LIMIT);
+	const access = await db
+		.select({
+			userId: schema.profileAccess.userId,
+			profileId: schema.profileAccess.profileId,
+			role: schema.profileAccess.role,
+			createdAt: schema.profileAccess.createdAt
+		})
+		.from(schema.profileAccess);
 	return {
-		users: users.map((row) => ({
-			id: row.id,
-			email: row.email,
-			name: row.name,
-			role: row.role,
-			twoFactorEnabled: row.twoFactorEnabled === true
-		})),
-		profiles: profiles.map((row) => ({ id: row.id, email: row.email, label: row.label })),
-		access: access.map((row) => ({
-			userId: row.userId,
-			profileId: row.profileId,
-			role: row.role,
-			createdAt: row.createdAt.getTime()
-		}))
+		users: users.map((row) => ({ ...row, twoFactorEnabled: row.twoFactorEnabled === true })),
+		profiles,
+		access: access.map((row) => ({ ...row, createdAt: row.createdAt.getTime() }))
 	};
 }
 
@@ -372,7 +377,10 @@ export async function addAccountsAdmin(
 	rawInput: string
 ): Promise<{ added: string[]; existing: string[]; invalid: string[] }> {
 	requireAdmin(actor);
-	const candidates = rawInput.split(/[\s,;]+/).filter(Boolean);
+	const candidates = parseEmailList(rawInput);
+	if (candidates.length > 100) {
+		throw new AdminError('Maksimal 100 email per tambah akun.');
+	}
 	const valid: string[] = [];
 	const invalid: string[] = [];
 	for (const candidate of candidates) {
@@ -392,47 +400,81 @@ export async function addAccountsAdmin(
 export async function adminOverview(db: Db, actor: Actor) {
 	requireAdmin(actor);
 	const config = env();
-	const deliveries = await db.select().from(schema.alertDeliveries);
+	const channels = configuredAlertChannels();
+	// Agregat di SQL: tabel delivery tidak pernah dimuat penuh ke memori.
+	const [byStateRows, byChannelRows, recentDeliveries, auditRows, settingRows, subscriptionRows] =
+		await Promise.all([
+			db
+				.select({ state: schema.alertDeliveries.state, value: count() })
+				.from(schema.alertDeliveries)
+				.groupBy(schema.alertDeliveries.state),
+			db
+				.select({ channel: schema.alertDeliveries.channel, value: count() })
+				.from(schema.alertDeliveries)
+				.groupBy(schema.alertDeliveries.channel),
+			db
+				.select({
+					id: schema.alertDeliveries.id,
+					channel: schema.alertDeliveries.channel,
+					state: schema.alertDeliveries.state,
+					attempts: schema.alertDeliveries.attempts,
+					lastError: schema.alertDeliveries.lastError,
+					createdAt: schema.alertDeliveries.createdAt,
+					sentAt: schema.alertDeliveries.sentAt
+				})
+				.from(schema.alertDeliveries)
+				.orderBy(desc(schema.alertDeliveries.createdAt))
+				.limit(10),
+			db
+				.select({
+					id: schema.auditLog.id,
+					action: schema.auditLog.action,
+					target: schema.auditLog.target,
+					detail: schema.auditLog.detail,
+					createdAt: schema.auditLog.createdAt
+				})
+				.from(schema.auditLog)
+				.orderBy(desc(schema.auditLog.createdAt))
+				.limit(30),
+			db
+				.select()
+				.from(schema.settings)
+				.where(
+					inArray(schema.settings.key, [
+						'last_sweep_at',
+						'last_outbox_at',
+						'last_backup_at',
+						'last_restore_test_at'
+					])
+				),
+			db.select({ value: count() }).from(schema.pushSubscriptions)
+		]);
 	const byState: Record<string, number> = {};
-	const byChannel: Record<string, number> = {};
-	for (const row of deliveries) {
-		byState[row.state] = (byState[row.state] ?? 0) + 1;
-		byChannel[row.channel] = (byChannel[row.channel] ?? 0) + 1;
+	let total = 0;
+	for (const row of byStateRows) {
+		byState[row.state] = row.value;
+		total += row.value;
 	}
-	const recentDeliveries = [...deliveries]
-		.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-		.slice(0, 10)
-		.map((row) => ({
-			id: row.id,
-			channel: row.channel,
-			state: row.state,
-			attempts: row.attempts,
-			lastError: row.lastError,
-			createdAt: row.createdAt.getTime(),
-			sentAt: row.sentAt?.getTime() ?? null
-		}));
-	const auditRows = await db
-		.select()
-		.from(schema.auditLog)
-		.orderBy(desc(schema.auditLog.createdAt))
-		.limit(30);
-	const settingRows = await db.select().from(schema.settings);
+	const byChannel: Record<string, number> = {};
+	for (const row of byChannelRows) byChannel[row.channel] = row.value;
 	const settings = new Map(settingRows.map((row) => [row.key, row.value]));
-	const subscriptions = await db.select().from(schema.pushSubscriptions);
 	return {
-		outbox: { total: deliveries.length, byState, byChannel, recent: recentDeliveries },
-		audit: auditRows.map((row) => ({
-			id: row.id,
-			action: row.action,
-			target: row.target,
-			detail: row.detail,
-			createdAt: row.createdAt.getTime()
-		})),
+		outbox: {
+			total,
+			byState,
+			byChannel,
+			recent: recentDeliveries.map((row) => ({
+				...row,
+				createdAt: row.createdAt.getTime(),
+				sentAt: row.sentAt?.getTime() ?? null
+			}))
+		},
+		audit: auditRows.map((row) => ({ ...row, createdAt: row.createdAt.getTime() })),
 		channels: {
-			push: Boolean(config.VAPID_PUBLIC_KEY && config.VAPID_PRIVATE_KEY),
-			pushSubscriptions: subscriptions.length,
-			telegram: Boolean(config.TELEGRAM_BOT_TOKEN && config.TELEGRAM_CHAT_ID),
-			email: Boolean(config.EMAIL_WEBHOOK_URL && config.EMAIL_ALERT_TO)
+			push: channels.push,
+			pushSubscriptions: subscriptionRows[0]?.value ?? 0,
+			telegram: channels.telegramChatId !== null,
+			email: channels.emailTo !== null
 		},
 		backup: {
 			litestreamConfigured: Boolean(config.LITESTREAM_REPLICA_URL),
@@ -442,11 +484,4 @@ export async function adminOverview(db: Db, actor: Actor) {
 			lastRestoreTestAt: settings.get('last_restore_test_at') ?? null
 		}
 	};
-}
-
-export async function setSetting(db: Db, key: string, value: string): Promise<void> {
-	await db
-		.insert(schema.settings)
-		.values({ key, value, updatedAt: new Date() })
-		.onConflictDoUpdate({ target: schema.settings.key, set: { value, updatedAt: new Date() } });
 }

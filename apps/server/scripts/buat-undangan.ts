@@ -1,4 +1,4 @@
-import { createInvite } from '../src/lib/server/application/pairing-admin';
+import { createInvite } from '../src/lib/server/application/invites-tokens';
 import { getDb, getSqlite } from '../src/lib/server/db';
 import { env } from '../src/lib/server/env';
 import { migrate } from '../src/lib/server/migrate';

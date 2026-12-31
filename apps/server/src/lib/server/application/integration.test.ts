@@ -7,7 +7,7 @@ import { migrate } from '../migrate';
 import { listActiveAlerts } from './alerts';
 import { handleCheckin } from './checkin';
 import { importSpaceExport, type SpaceExport } from './import-space';
-import { createInvite, createPairingToken } from './pairing-admin';
+import { createInvite, createPairingToken } from './invites-tokens';
 import { countWatchLinks, listProfiles } from './profiles';
 
 process.env.BETTER_AUTH_SECRET = 'test-secret-test-secret-test-secret-1234';
