@@ -7,8 +7,7 @@ Node, dan workflow release APK) **digantikan Tauri 2** oleh
 desktop Windows/macOS/Linux sekaligus Android/iOS; teks Capacitor di bawah
 dipertahankan sebagai catatan historis. Poin 3–5 (switcher tanpa kustodi
 sesi, agent bridge mailbox, push) diterima dan tetap berlaku.
-Riset lengkap: [`../architecture.md`](../architecture.md); ringkasan
-Indonesia: [`../arsitektur.md`](../arsitektur.md). Sumber diakses
+Riset lengkap: [`../architecture.md`](../architecture.md). Sumber diakses
 31 Desember 2026.
 
 Keputusan yang diusulkan:
@@ -28,7 +27,7 @@ Keputusan yang diusulkan:
    satu-satunya formatter/linter. CLI Capacitor resmi mensyaratkan
    Node.js 22+, jadi langkah CLI hanya berjalan di workflow release manual
    dan mesin pemilik — tidak di runtime, build aplikasi, atau CI quality
-   gate. `bun run larangan` diperluas saat implementasi agar tooling Node
+   gate. `bun run check:forbidden` diperluas saat implementasi agar tooling Node
    tidak bocor ke kode/konfigurasi aplikasi.
 3. **Switch akun tanpa kustodi sesi (menegaskan ADR 0002):** switcher
    mengganti konteks profil di dalam Musang; muse.ai dibuka di Custom

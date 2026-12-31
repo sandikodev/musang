@@ -11,24 +11,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - International open-source documentation: English-first README with banner,
   badges, demo GIF, and screenshot; Bahasa Indonesia twin (`README.id.md`);
-  architecture, configuration, pairing API, and GitHub About guides under
-  `docs/`.
+  architecture guide and ADRs under `docs/`, operational guides next to
+  their code (`deploy/README.md`, `apps/native/README.md`).
 - Community files: MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
   (Contributor Covenant 2.1), `SECURITY.md`, issue forms, and a pull
   request template.
 - **Native apps via Tauri 2** — one instance-picker shell
-  (`src-tauri/` + `native-shell/`, identifier `dev.sandiko.musang`) for
+  (`apps/native/src-tauri/` + `apps/native/shell/`, identifier `dev.sandiko.musang`) for
   Windows (NSIS/MSI), macOS (universal `.app`/DMG), Linux
   (AppImage/deb/rpm), Android (APK/AAB), and iOS (`.app`). Remote instance
   pages get no native-bridge access (`core:default` capabilities only, no
-  `remote.urls`); generated platform projects (`src-tauri/gen/`) are not
-  committed. Build guide: `docs/native-builds.md` (+ Indonesian summary).
+  `remote.urls`); generated platform projects (`apps/native/src-tauri/gen/`) are not
+  committed. Build guide: `apps/native/README.md`.
 - **Manual-only trial-build workflow** (`.github/workflows/trial-build.yml`):
   `workflow_dispatch` with a platform choice, artifacts retained 14 days,
   no tag/GitHub Release/publish. Official signed releases remain an
   explicit owner decision.
 
 ### Changed
+
+- **Monorepo structure** (ADR 0007): Bun workspaces `apps/server`,
+  `apps/native`, `packages/brand`, plus `deploy/`, `tools/`, and
+  `config/`; root shrank from 38 committed entries to only files that must
+  live there. Root scripts keep working (`dev`/`build`/`verify`) with
+  grouped English names (`server:`, `native:`, `brand:`, `db:`, `check:`).
+  Compose is now invoked as
+  `docker compose --env-file .env -f deploy/compose.yaml …` (deploy scripts
+  already do this). No application behavior, schema, or API change.
 
 - Repository renamed to `sandikodev/musang` (project name stays
   **Musang Online**, identifier `dev.sandiko.musang`); internal slugs
@@ -77,7 +86,7 @@ cookies.
   HTTPS, app with no public port, alert sweep sidecar, optional Litestream
   backup to S3/R2 with 30-day retention), guided VPS bootstrap/deploy/
   rollback/restore-drill scripts, and a one-command Cloudflare Tunnel
-  preview (`bun run preview:tunnel`).
+  preview (`bun run server:preview-tunnel`).
 - **Operations CLI** — add accounts, create/revoke pairing tokens and
   invitations, generate secrets and VAPID keys, verify/snapshot the
   database, sweep alerts — all via `bun run …` scripts.

@@ -1,13 +1,13 @@
 <p align="center">
 	<img
-		src="docs/assets/banner.png"
+		src="packages/brand/assets/banner.png"
 		alt="Musang Online — a friendly dashboard that watches over your Muse accounts"
 		width="100%"
 	>
 </p>
 
 <p align="center">
-	<img src="docs/assets/logo.svg" alt="Musang Online logo" width="96">
+	<img src="packages/brand/assets/logo.svg" alt="Musang Online logo" width="96">
 </p>
 
 <h1 align="center">Musang Online — Muse you musti liat, Muse watcher</h1>
@@ -48,7 +48,11 @@
 </p>
 
 <p align="center">
-	<img src="docs/assets/demo.gif" alt="Short demo of the Musang Online dashboard" width="720">
+	<img
+		src="packages/brand/assets/demo.gif"
+		alt="Short demo of the Musang Online dashboard"
+		width="720"
+	>
 </p>
 
 > 🦝 **Why “Musang”?** A _musang_ is a civet — Indonesia’s wide-eyed night
@@ -86,7 +90,7 @@ revocable pairing token.
 
 <p align="center">
 	<img
-		src="docs/assets/screenshot-dashboard.png"
+		src="packages/brand/assets/screenshot-dashboard.png"
 		alt="Musang Online dashboard on mobile"
 		width="420"
 	>
@@ -110,7 +114,7 @@ revocable pairing token.
 - 🤝 **Password-free pairing** — each profile gets a scoped `checkin:write`
   token. Check-ins are HMAC-SHA256-signed with a timestamp, anti-replay
   nonce, and idempotency key. Tokens can be revoked or rotated per profile.
-  See the [pairing API](docs/pairing-api.md).
+  See the [pairing API](docs/README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak).
 - 🛠️ **Admin console** (`/admin`) — add accounts by pasting a list of email
   addresses, issue/revoke invitations, manage pairing tokens and per-profile
   access, read the audit log, and see alert-channel, outbox, and backup
@@ -129,7 +133,7 @@ revocable pairing token.
 - 🧹 **One tool per job** — Bun is the only runtime, package manager, script
   runner, and test runner; Biome is the only formatter/linter. No Node.js,
   npm, yarn, pnpm, TSX/JSX, React, ESLint, or Prettier anywhere in the repo —
-  enforced by a guard script (`bun run larangan`) and CI.
+  enforced by a guard script (`bun run check:forbidden`) and CI.
 
 ## Quickstart — local, with Bun
 
@@ -140,7 +144,7 @@ You need exactly one thing installed: [Bun](https://bun.sh) 1.4.4
 git clone https://github.com/sandikodev/musang.git
 cd musang
 bun install --frozen-lockfile
-cp .env.example .env
+cp apps/server/.env.example .env
 ```
 
 Now edit `.env` for local use. Set `BETTER_AUTH_URL=http://localhost:3000`
@@ -157,7 +161,7 @@ Then migrate, build, and run:
 ```sh
 bun run db:migrate
 bun run --bun build
-bun ./build            # http://127.0.0.1:3000
+bun run start          # http://127.0.0.1:3000
 ```
 
 Open <http://127.0.0.1:3000/setup> and create the first admin with your
@@ -166,10 +170,10 @@ only arrive by invitation (see below).
 
 For development instead: `bun run dev`.
 
-> **Just want a peek from your phone?** `bun run preview:tunnel` starts the
+> **Just want a peek from your phone?** `bun run server:preview-tunnel` starts the
 > app with a separate preview database and exposes it through a Cloudflare
 > Quick Tunnel. Preview only — see
-> [docs/preview-cloudflare-tunnel.md](docs/preview-cloudflare-tunnel.md).
+> [docs/README.md](docs/README.md#preview-lewat-cloudflare-tunnel-ringkasan).
 
 ## Quickstart — Docker (self-hosted)
 
@@ -179,7 +183,7 @@ generated for you, the app binds to localhost, migrations run on start):
 ```sh
 git clone https://github.com/sandikodev/musang.git
 cd musang
-sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
+sh deploy/buat-secret.sh && docker compose --env-file .env -f deploy/compose.quickstart.yaml up --build
 ```
 
 Open <http://localhost:3000/setup> and paste the `SETUP_TOKEN` from the
@@ -191,7 +195,7 @@ Compose stack: Caddy (HTTPS) → app (Bun) + alert sweep sidecar + optional
 Litestream backup.
 
 ```sh
-cp .env.example .env   # set DOMAIN, BETTER_AUTH_URL, and the three secrets
+cp apps/server/.env.example .env   # set DOMAIN, BETTER_AUTH_URL, and the three secrets
 docker compose up -d --build
 ```
 
@@ -200,8 +204,8 @@ Then open `https://your-domain.example.com/setup` to create the first admin.
 The repository also ships a guided, non-DevOps-friendly VPS path —
 bootstrap (Docker, firewall, fail2ban), secret generation on the server,
 deploy/rollback, and a restore drill — in
-[docs/deploy-vps.md](docs/deploy-vps.md) and the operations
-[runbook](docs/runbook.md). Secrets are always generated and entered on the
+[deploy/README.md](deploy/README.md) and the operations
+[runbook](deploy/README.md#runbook-operasi). Secrets are always generated and entered on the
 server itself, never sent through chat or committed.
 
 ## Adding accounts and inviting people, one by one
@@ -211,7 +215,7 @@ whole security model:
 
 1. **Monitored profiles** — the Muse accounts being watched. An admin adds
    them in `/admin` by pasting email addresses (one per line), or from the
-   CLI: `bun run akun:tambah alice@example.com bob@example.com`. A profile
+   CLI: `bun run server:add-account alice@example.com bob@example.com`. A profile
    is just a label plus quota/status data; it holds **no credentials**.
 2. **Dashboard users** — the humans who sign in here. Each person is invited
    individually: in `/admin`, create an invitation for their email address
@@ -219,15 +223,15 @@ whole security model:
    once, expires after 24 hours, only works for that exact email address,
    and can be revoked. The invitee opens the link, sets a password, and can
    then add a passkey and TOTP under `/keamanan` (“security”). CLI
-   equivalent: `bun run undangan:buat alice@example.com member`.
+   equivalent: `bun run server:invite alice@example.com member`.
    Inviting a whole team? Paste a list of emails into the bulk-invite box
    in `/admin` — one single-use link per person, duplicates and existing
    users skipped automatically.
 
 To let an account report its own quota, issue it a pairing token in `/admin`
-(or `bun run token:buat alice@example.com`). The token is shown once; whoever
+(or `bun run server:token-create alice@example.com`). The token is shown once; whoever
 runs that account's check-in script keeps it, and the dashboard only ever
-stores a hash. Revoke anytime with `bun run token:cabut alice@example.com`
+stores a hash. Revoke anytime with `bun run server:token-revoke alice@example.com`
 or from the admin console.
 
 ## Security model: pairing without passwords
@@ -252,7 +256,7 @@ or from the admin console.
   and friends and caps request bodies at 1 MB. Secrets live in a `600`
   `.env` on the server; the UI and logs never print them.
 
-Details: [docs/pairing-api.md](docs/pairing-api.md),
+Details: [docs/README.md](docs/README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak),
 [SECURITY.md](SECURITY.md), and the
 [architecture decision records](docs/adr/0002-pairing-tanpa-kredensial.md).
 
@@ -272,28 +276,32 @@ the domain layer (quota rules, alerts, pairing HMAC) is pure and heavily
 tested; dependency direction is enforced by dependency-cruiser. Timestamps
 are stored as UTC epoch milliseconds and displayed in Asia/Jakarta.
 
-The native shell lives in `src-tauri/` (Rust core, identifier
+The native shell lives in `apps/native/src-tauri/` (Rust core, identifier
 `dev.sandiko.musang`) with its bundled instance-picker page in
-`native-shell/`; generated Android/Apple projects (`src-tauri/gen/`) are
+`apps/native/shell/`; generated Android/Apple projects (`apps/native/src-tauri/gen/`) are
 not committed and are regenerated per build. Remote instance pages get no
 native-bridge access (capabilities are `core:default` only, no
 `remote.urls`).
 
-Read more in [docs/architecture.md](docs/architecture.md) and the ADRs in
-[docs/adr/](docs/adr/0001-stack-opsi-a.md).
+The repo is a Bun-workspaces monorepo: `apps/server` (this app),
+`apps/native` (Tauri shell), `packages/brand` (assets + design tokens),
+`deploy/` (Docker/Caddy/Litestream/VPS), `tools/` and `config/` — root
+scripts (`bun run dev`, `bun run build`, `bun run verify`) delegate to the
+right workspace. Read more in [docs/architecture.md](docs/architecture.md)
+and the ADRs in [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 
 ## Deployment paths
 
-| Path                                                  | Status                                                                                                                                                             | Guide                                                                        |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Local with Bun                                        | ✅ Supported                                                                                                                                                       | Quickstart above, [docs/deployment.md](docs/deployment.md)                   |
-| Docker quickstart (localhost)                         | ✅ Supported for trying the app                                                                                                                                    | Quickstart above, [docs/deployment.md](docs/deployment.md)                   |
-| Docker Compose on your own VPS (+ Caddy + Litestream) | ✅ Supported, recommended for production                                                                                                                           | [docs/deploy-vps.md](docs/deploy-vps.md), [docs/runbook.md](docs/runbook.md) |
-| Cloudflare Tunnel preview                             | ✅ Supported for previews only                                                                                                                                     | [docs/preview-cloudflare-tunnel.md](docs/preview-cloudflare-tunnel.md)       |
-| Cloudflare Workers / Vercel hosting                   | 🗺️ Roadmap — the current build targets Bun + SQLite, so these need an adapter/database port first; a concrete portable profile is sketched in the deployment guide | [docs/deployment.md](docs/deployment.md), [Roadmap](#roadmap)                |
+| Path                                                  | Status                                                                                                                                                             | Guide                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Local with Bun                                        | ✅ Supported                                                                                                                                                       | Quickstart above, [deploy/README.md](deploy/README.md)                                     |
+| Docker quickstart (localhost)                         | ✅ Supported for trying the app                                                                                                                                    | Quickstart above, [deploy/README.md](deploy/README.md)                                     |
+| Docker Compose on your own VPS (+ Caddy + Litestream) | ✅ Supported, recommended for production                                                                                                                           | [deploy/README.md](deploy/README.md), [deploy/README.md](deploy/README.md#runbook-operasi) |
+| Cloudflare Tunnel preview                             | ✅ Supported for previews only                                                                                                                                     | [docs/README.md](docs/README.md#preview-lewat-cloudflare-tunnel-ringkasan)                 |
+| Cloudflare Workers / Vercel hosting                   | 🗺️ Roadmap — the current build targets Bun + SQLite, so these need an adapter/database port first; a concrete portable profile is sketched in the deployment guide | [deploy/README.md](deploy/README.md), [Roadmap](#roadmap)                                  |
 
 Configuration for every path is documented in
-[docs/configuration.md](docs/configuration.md).
+[deploy/README.md](deploy/README.md#konfigurasi-env).
 
 ## Native apps (Tauri 2) — trial builds
 
@@ -318,36 +326,36 @@ build it yourself:
 
 ```sh
 bun install --frozen-lockfile
-bun run tauri:dev     # desktop dev window (needs Rust stable)
-bun run tauri:build   # desktop bundle for your OS
+bun run native:dev     # desktop dev window (needs Rust stable)
+bun run native:build   # desktop bundle for your OS
 ```
 
 Android needs the SDK/NDK + JDK 17, iOS needs Xcode on macOS, and Linux
 needs WebKitGTK system packages. Full per-platform prerequisites,
 commands, signing secrets for a future release, and what "unsigned" means
-on each platform: [docs/native-builds.md](docs/native-builds.md)
-([ringkasan Indonesia](docs/native-builds.id.md)).
+on each platform: [apps/native/README.md](apps/native/README.md)
+.
 
 ## Everyday commands
 
-| Command                                           | What it does                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `bun run verify`                                  | Every gate: guard script, Biome, svelte-check, tests, dependency-cruiser, Knip, build |
-| `bun run test`                                    | `bun test` — domain, importer, pairing/HMAC, invite auth                              |
-| `bun run format`                                  | Biome check + write                                                                   |
-| `bun run akun:tambah a@example.com b@example.com` | Add monitored profiles by email list                                                  |
-| `bun run token:buat alice@example.com`            | Create a pairing token (shown once)                                                   |
-| `bun run token:cabut alice@example.com`           | Revoke all pairing tokens for a profile                                               |
-| `bun run undangan:buat alice@example.com member`  | Create a 24-hour invitation link                                                      |
-| `bun run alert:sweep`                             | Evaluate alerts and send the outbox (push/Telegram/email)                             |
-| `bun run vapid:buat`                              | Generate a VAPID key pair for Web Push                                                |
-| `bun run secret:buat`                             | Create/patch a production `.env` without printing secrets                             |
-| `bun run db:cek <file.db>`                        | Verify database integrity and count profiles                                          |
-| `bun run db:snapshot <src> <dst>`                 | Consistent SQLite snapshot (`VACUUM INTO`)                                            |
-| `bun run preview:tunnel`                          | One-command Cloudflare Tunnel preview                                                 |
-| `bun run tauri:dev` / `bun run tauri:build`       | Native desktop shell (Tauri 2) dev window / bundle — see docs/native-builds.md        |
-| `bun run tauri:android` / `bun run tauri:ios`     | Native Android / iOS build (SDK/NDK/JDK 17, resp. Xcode)                              |
-| `bun run audit`                                   | `bun audit --audit-level=high`                                                        |
+| Command                                                  | What it does                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `bun run verify`                                         | Every gate: guard script, Biome, svelte-check, tests, dependency-cruiser, Knip, build |
+| `bun run test`                                           | `bun test` — domain, importer, pairing/HMAC, invite auth                              |
+| `bun run check:format`                                   | Biome check + write                                                                   |
+| `bun run server:add-account a@example.com b@example.com` | Add monitored profiles by email list                                                  |
+| `bun run server:token-create alice@example.com`          | Create a pairing token (shown once)                                                   |
+| `bun run server:token-revoke alice@example.com`          | Revoke all pairing tokens for a profile                                               |
+| `bun run server:invite alice@example.com member`         | Create a 24-hour invitation link                                                      |
+| `bun run server:sweep`                                   | Evaluate alerts and send the outbox (push/Telegram/email)                             |
+| `bun run server:vapid`                                   | Generate a VAPID key pair for Web Push                                                |
+| `bun run server:secret`                                  | Create/patch a production `.env` without printing secrets                             |
+| `bun run db:check <file.db>`                             | Verify database integrity and count profiles                                          |
+| `bun run db:snapshot <src> <dst>`                        | Consistent SQLite snapshot (`VACUUM INTO`)                                            |
+| `bun run server:preview-tunnel`                          | One-command Cloudflare Tunnel preview                                                 |
+| `bun run native:dev` / `bun run native:build`            | Native desktop shell (Tauri 2) dev window / bundle — see apps/native/README.md        |
+| `bun run native:android` / `bun run native:ios`          | Native Android / iOS build (SDK/NDK/JDK 17, resp. Xcode)                              |
+| `bun run check:audit`                                    | `bun audit --audit-level=high`                                                        |
 
 ## Roadmap
 
@@ -377,7 +385,7 @@ with a scoped, signed, revocable token; the dashboard stores only a hash.
 
 **How does quota data get in?**
 Through signed check-ins (`POST /api/checkin`, see
-[docs/pairing-api.md](docs/pairing-api.md)) or the built-in importer for the
+[docs/README.md](docs/README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak)) or the built-in importer for the
 project's JSON export format. Nothing scrapes or logs into muse.ai.
 
 **Can anyone register on my instance?**
@@ -387,7 +395,7 @@ invite-only: single-use, 24-hour, email-bound links issued by an admin.
 **Why Bun only? Why no Node.js/npm?**
 One tool per job keeps the stack small, fast, and auditable: Bun runs,
 installs, scripts, and tests; Biome formats and lints. The ban is enforced
-by `bun run larangan` and CI, and the production image is `oven/bun`.
+by `bun run check:forbidden` and CI, and the production image is `oven/bun`.
 
 **Why is the UI in Indonesian?**
 The project started for an Indonesian team. Documentation is English-first
@@ -424,12 +432,16 @@ convention bans, and how to run the gates) and our
 [SECURITY.md](SECURITY.md), not public issues.
 
 <p align="center">
-	<img src="docs/assets/mascot.svg" alt="Musang, the civet night-watchman mascot" width="180">
+	<img
+		src="packages/brand/assets/mascot.svg"
+		alt="Musang, the civet night-watchman mascot"
+		width="180"
+	>
 </p>
 
 > Brand assets (logo, mascot, banner, social preview, screenshot, demo GIF,
 > favicon, PWA icons) are generated deterministically from one vector source:
-> run `bun run aset:buat` (Python 3 + Pillow) after changing the mascot.
+> run `bun run brand:assets` (Python 3 + Pillow) after changing the mascot.
 
 ## Disclaimer
 

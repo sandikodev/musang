@@ -1,13 +1,13 @@
 <p align="center">
 	<img
-		src="docs/assets/banner.png"
+		src="packages/brand/assets/banner.png"
 		alt="Musang Online — dashboard ramah yang menjaga akun-akun Muse Anda"
 		width="100%"
 	>
 </p>
 
 <p align="center">
-	<img src="docs/assets/logo.svg" alt="Logo Musang Online" width="96">
+	<img src="packages/brand/assets/logo.svg" alt="Logo Musang Online" width="96">
 </p>
 
 <h1 align="center">Musang Online — Muse you musti liat, Muse watcher</h1>
@@ -48,7 +48,7 @@
 </p>
 
 <p align="center">
-	<img src="docs/assets/demo.gif" alt="Demo singkat dashboard Musang Online" width="720">
+	<img src="packages/brand/assets/demo.gif" alt="Demo singkat dashboard Musang Online" width="720">
 </p>
 
 > 🦝 **Kenapa “Musang”?** Musang adalah penjaga malam bermata awas yang
@@ -81,7 +81,11 @@ maupun cookie sesi muse.ai** — tiap akun melapor dengan token pairing
 bertanda tangan yang bisa dicabut.
 
 <p align="center">
-	<img src="docs/assets/screenshot-dashboard.png" alt="Dashboard Musang Online di HP" width="420">
+	<img
+		src="packages/brand/assets/screenshot-dashboard.png"
+		alt="Dashboard Musang Online di HP"
+		width="420"
+	>
 </p>
 
 ## Fitur
@@ -102,7 +106,7 @@ bertanda tangan yang bisa dicabut.
 - 🤝 **Pairing tanpa kata sandi** — tiap profil punya token scope tunggal
   `checkin:write`. Check-in ditandatangani HMAC-SHA256 dengan timestamp,
   nonce anti-replay, dan idempotency key. Token bisa dicabut/dirotasi per
-  profil. Lihat [API pairing](docs/pairing-api.md).
+  profil. Lihat [API pairing](docs/README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak).
 - 🛠️ **Konsol admin** (`/admin`) — tambah akun cukup tempel daftar email,
   terbitkan/cabut undangan, kelola token pairing dan akses per profil,
   audit log, status kanal alert/outbox/backup. Role ditegakkan di server.
@@ -119,7 +123,7 @@ bertanda tangan yang bisa dicabut.
 - 🧹 **Satu alat untuk tiap pekerjaan** — Bun satu-satunya runtime,
   package manager, script runner, dan test runner; Biome satu-satunya
   formatter/linter. Tanpa Node.js/npm/yarn/pnpm/TSX/JSX/React/ESLint/
-  Prettier — ditegakkan `bun run larangan` dan CI.
+  Prettier — ditegakkan `bun run check:forbidden` dan CI.
 
 ## Mulai cepat — lokal dengan Bun
 
@@ -129,7 +133,7 @@ Prasyarat hanya satu: [Bun](https://bun.sh) 1.4.4.
 git clone https://github.com/sandikodev/musang.git
 cd musang
 bun install --frozen-lockfile
-cp .env.example .env
+cp apps/server/.env.example .env
 ```
 
 Ubah `.env` untuk lokal: `BETTER_AUTH_URL=http://localhost:3000`,
@@ -141,14 +145,14 @@ Ubah `.env` untuk lokal: `BETTER_AUTH_URL=http://localhost:3000`,
 bun -e "console.log(crypto.randomUUID() + crypto.randomUUID())"
 bun run db:migrate
 bun run --bun build
-bun ./build            # http://127.0.0.1:3000
+bun run start          # http://127.0.0.1:3000
 ```
 
 Buka <http://127.0.0.1:3000/setup>, buat admin pertama dengan `SETUP_TOKEN`.
 Setelah itu registrasi publik tertutup selamanya — pengguna baru hanya
 lewat undangan. Untuk pengembangan: `bun run dev`. Mau intip dari HP?
-`bun run preview:tunnel` (preview saja, lihat
-[docs/preview-cloudflare-tunnel.md](docs/preview-cloudflare-tunnel.md)).
+`bun run server:preview-tunnel` (preview saja, lihat
+[docs/README.md](docs/README.md#preview-lewat-cloudflare-tunnel-ringkasan)).
 
 ## Mulai cepat — Docker (self-hosted)
 
@@ -158,7 +162,7 @@ otomatis, aplikasi hanya di localhost, migrasi jalan saat start):
 ```sh
 git clone https://github.com/sandikodev/musang.git
 cd musang
-sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
+sh deploy/buat-secret.sh && docker compose --env-file .env -f deploy/compose.quickstart.yaml up --build
 ```
 
 Buka <http://localhost:3000/setup> dan tempel `SETUP_TOKEN` dari `.env`
@@ -167,14 +171,14 @@ yang terbuat. Quickstart ini untuk mencoba — tanpa HTTPS, sweep, backup.
 Untuk produksi di VPS kecil dengan domain yang mengarah ke sana:
 
 ```sh
-cp .env.example .env   # isi DOMAIN, BETTER_AUTH_URL, dan tiga secret
+cp apps/server/.env.example .env   # isi DOMAIN, BETTER_AUTH_URL, dan tiga secret
 docker compose up -d --build
 ```
 
 Lalu buka `https://domain-anda.example.com/setup`. Panduan VPS langkah demi
 langkah untuk non-DevOps (bootstrap, pembuatan secret di server,
 deploy/rollback, restore drill) ada di
-[docs/deploy-vps.md](docs/deploy-vps.md) dan [runbook](docs/runbook.md).
+[deploy/README.md](deploy/README.md) dan [runbook](deploy/README.md#runbook-operasi).
 Secret selalu dibuat dan dimasukkan langsung di server, tidak pernah lewat
 chat atau ter-commit.
 
@@ -184,21 +188,21 @@ Ada dua daftar berbeda, dan memisahkannya adalah inti model keamanannya:
 
 1. **Profil terpantau** — akun Muse yang diawasi. Admin menambahkannya di
    `/admin` dengan menempel daftar email, atau via CLI:
-   `bun run akun:tambah alice@example.com bob@example.com`. Profil hanya
+   `bun run server:add-account alice@example.com bob@example.com`. Profil hanya
    label + data kuota/status; **tidak menyimpan kredensial apa pun**.
 2. **Pengguna dashboard** — manusia yang login di sini. Tiap orang diundang
    sendiri-sendiri di `/admin` (email + role `admin`/`member`/`viewer`).
    Tautan sekali pakai tampil sekali, kedaluwarsa 24 jam, hanya berlaku
    untuk email itu, dan bisa dicabut. Penerima membuka tautan, membuat kata
    sandi, lalu bisa menambah passkey dan TOTP di `/keamanan`. CLI:
-   `bun run undangan:buat alice@example.com member`. Mengundang satu tim?
+   `bun run server:invite alice@example.com member`. Mengundang satu tim?
    Tempel daftar email di kotak undangan massal `/admin` — satu tautan
    sekali pakai per orang, duplikat dan pengguna lama dilewati otomatis.
 
 Agar akun bisa melapor kuotanya sendiri, terbitkan token pairing di
-`/admin` (atau `bun run token:buat alice@example.com`). Token tampil
+`/admin` (atau `bun run server:token-create alice@example.com`). Token tampil
 sekali; dashboard hanya menyimpan hash-nya. Cabut kapan pun:
-`bun run token:cabut alice@example.com`.
+`bun run server:token-revoke alice@example.com`.
 
 ## Model keamanan: pairing tanpa kata sandi
 
@@ -221,7 +225,7 @@ sekali; dashboard hanya menyimpan hash-nya. Cabut kapan pun:
   HSTS dkk. dan membatasi body 1 MB. Secret di `.env` izin `600` di server;
   UI dan log tidak pernah mencetaknya.
 
-Detail: [docs/pairing-api.md](docs/pairing-api.md),
+Detail: [docs/README.md](docs/README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak),
 [SECURITY.md](SECURITY.md),
 [ADR pairing](docs/adr/0002-pairing-tanpa-kredensial.md).
 
@@ -239,26 +243,30 @@ Valibot di semua boundary, Better Auth (invite-only, passkey + TOTP),
 Drizzle di atas `bun:sqlite`. Route tipis memanggil use-case application;
 domain (aturan kuota, alert, HMAC pairing) murni dan teruji; arah
 dependensi ditegakkan dependency-cruiser. Waktu disimpan epoch ms UTC,
-ditampilkan Asia/Jakarta. Shell native ada di `src-tauri/` (inti Rust,
+ditampilkan Asia/Jakarta. Shell native ada di `apps/native/src-tauri/` (inti Rust,
 identifier `dev.sandiko.musang`) dengan halaman pemilih instance terbundel
-di `native-shell/`; proyek Android/Apple hasil generate (`src-tauri/gen/`)
+di `apps/native/shell/`; proyek Android/Apple hasil generate (`apps/native/src-tauri/gen/`)
 tidak di-commit dan dibuat ulang tiap build. Halaman instance remote tidak
 mendapat akses bridge native (capabilities hanya `core:default`, tanpa
-`remote.urls`). Selengkapnya di
+`remote.urls`). Repo ini monorepo Bun workspaces: `apps/server` (aplikasi
+ini), `apps/native` (shell Tauri), `packages/brand` (aset + token desain),
+`deploy/` (Docker/Caddy/Litestream/VPS), `tools/` dan `config/` — script
+root (`bun run dev`, `bun run build`, `bun run verify`) mendelegasikan ke
+workspace yang tepat. Selengkapnya di
 [docs/architecture.md](docs/architecture.md) dan ADR di
 [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 
 ## Jalur deploy
 
-| Jalur                                                | Status                                                                                                                                       | Panduan                                                                      |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Lokal dengan Bun                                     | ✅ Didukung                                                                                                                                  | Mulai cepat di atas, [docs/deployment.md](docs/deployment.md)                |
-| Quickstart Docker (localhost)                        | ✅ Didukung untuk mencoba                                                                                                                    | Mulai cepat di atas, [docs/deployment.md](docs/deployment.md)                |
-| Docker Compose di VPS sendiri (+ Caddy + Litestream) | ✅ Didukung, disarankan untuk produksi                                                                                                       | [docs/deploy-vps.md](docs/deploy-vps.md), [docs/runbook.md](docs/runbook.md) |
-| Preview Cloudflare Tunnel                            | ✅ Hanya untuk preview                                                                                                                       | [docs/preview-cloudflare-tunnel.md](docs/preview-cloudflare-tunnel.md)       |
-| Hosting Cloudflare Workers / Vercel                  | 🗺️ Roadmap — build saat ini menargetkan Bun + SQLite, perlu port adapter/database dulu; profil portabelnya digambarkan di panduan deployment | [docs/deployment.md](docs/deployment.md), [Roadmap](#roadmap)                |
+| Jalur                                                | Status                                                                                                                                       | Panduan                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Lokal dengan Bun                                     | ✅ Didukung                                                                                                                                  | Mulai cepat di atas, [deploy/README.md](deploy/README.md)                                  |
+| Quickstart Docker (localhost)                        | ✅ Didukung untuk mencoba                                                                                                                    | Mulai cepat di atas, [deploy/README.md](deploy/README.md)                                  |
+| Docker Compose di VPS sendiri (+ Caddy + Litestream) | ✅ Didukung, disarankan untuk produksi                                                                                                       | [deploy/README.md](deploy/README.md), [deploy/README.md](deploy/README.md#runbook-operasi) |
+| Preview Cloudflare Tunnel                            | ✅ Hanya untuk preview                                                                                                                       | [docs/README.md](docs/README.md#preview-lewat-cloudflare-tunnel-ringkasan)                 |
+| Hosting Cloudflare Workers / Vercel                  | 🗺️ Roadmap — build saat ini menargetkan Bun + SQLite, perlu port adapter/database dulu; profil portabelnya digambarkan di panduan deployment | [deploy/README.md](deploy/README.md), [Roadmap](#roadmap)                                  |
 
-Semua konfigurasi ada di [docs/configuration.md](docs/configuration.md).
+Semua konfigurasi ada di [deploy/README.md](deploy/README.md#konfigurasi-env).
 
 ## Aplikasi native (Tauri 2) — trial build
 
@@ -282,30 +290,30 @@ build sendiri:
 
 ```sh
 bun install --frozen-lockfile
-bun run tauri:dev     # jendela desktop pengembangan (butuh Rust stable)
-bun run tauri:build   # bundle desktop sesuai OS Anda
+bun run native:dev     # jendela desktop pengembangan (butuh Rust stable)
+bun run native:build   # bundle desktop sesuai OS Anda
 ```
 
 Android butuh SDK/NDK + JDK 17, iOS butuh Xcode di macOS, Linux butuh
 paket sistem WebKitGTK. Prasyarat lengkap per platform, perintah, secret
 signing untuk release nanti, dan arti "unsigned" di tiap platform:
-[docs/native-builds.id.md](docs/native-builds.id.md)
-([versi Inggris lengkap](docs/native-builds.md)).
+[apps/native/README.md](apps/native/README.md)
+.
 
 ## Perintah sehari-hari
 
-| Perintah                                          | Fungsi                                                                           |
-| ------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `bun run verify`                                  | Semua gate: larangan, Biome, svelte-check, test, dependency-cruiser, Knip, build |
-| `bun run test`                                    | `bun test` — domain, importer, pairing/HMAC, auth undangan                       |
-| `bun run akun:tambah a@example.com b@example.com` | Tambah profil terpantau dari daftar email                                        |
-| `bun run token:buat alice@example.com`            | Buat token pairing (tampil sekali)                                               |
-| `bun run undangan:buat alice@example.com member`  | Buat tautan undangan 24 jam                                                      |
-| `bun run alert:sweep`                             | Evaluasi alert + kirim outbox                                                    |
-| `bun run preview:tunnel`                          | Preview satu perintah lewat Cloudflare Tunnel                                    |
-| `bun run tauri:dev` / `bun run tauri:build`       | Shell native desktop (Tauri 2): pengembangan / bundle — docs/native-builds.id.md |
-| `bun run tauri:android` / `bun run tauri:ios`     | Build native Android / iOS (SDK/NDK/JDK 17, resp. Xcode)                         |
-| `bun run audit`                                   | `bun audit --audit-level=high`                                                   |
+| Perintah                                                 | Fungsi                                                                                  |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `bun run verify`                                         | Semua gate: check:forbidden, Biome, svelte-check, test, dependency-cruiser, Knip, build |
+| `bun run test`                                           | `bun test` — domain, importer, pairing/HMAC, auth undangan                              |
+| `bun run server:add-account a@example.com b@example.com` | Tambah profil terpantau dari daftar email                                               |
+| `bun run server:token-create alice@example.com`          | Buat token pairing (tampil sekali)                                                      |
+| `bun run server:invite alice@example.com member`         | Buat tautan undangan 24 jam                                                             |
+| `bun run server:sweep`                                   | Evaluasi alert + kirim outbox                                                           |
+| `bun run server:preview-tunnel`                          | Preview satu perintah lewat Cloudflare Tunnel                                           |
+| `bun run native:dev` / `bun run native:build`            | Shell native desktop (Tauri 2): pengembangan / bundle — apps/native/README.md           |
+| `bun run native:android` / `bun run native:ios`          | Build native Android / iOS (SDK/NDK/JDK 17, resp. Xcode)                                |
+| `bun run check:audit`                                    | `bun audit --audit-level=high`                                                          |
 
 Daftar lengkap ada di [README.md](README.md#everyday-commands).
 
@@ -335,7 +343,7 @@ menyimpan hash.
 
 **Data kuota masuk dari mana?**
 Dari check-in bertanda tangan (`POST /api/checkin`, lihat
-[docs/pairing-api.md](docs/pairing-api.md)) atau importer bawaan untuk
+[docs/README.md](docs/README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak)) atau importer bawaan untuk
 format ekspor JSON proyek ini. Tidak ada scraping atau login ke muse.ai.
 
 **Bisakah siapa pun mendaftar di instance saya?**
@@ -344,7 +352,7 @@ tautan sekali pakai, 24 jam, terikat email, diterbitkan admin.
 
 **Kenapa hanya Bun? Kenapa tanpa Node.js/npm?**
 Satu alat untuk tiap pekerjaan membuat stack kecil, cepat, dan mudah
-diaudit. Larangannya ditegakkan `bun run larangan` dan CI; image produksi
+diaudit. Larangannya ditegakkan `bun run check:forbidden` dan CI; image produksi
 berbasis `oven/bun`.
 
 **Apa yang dibutuhkan untuk self-host?**
@@ -375,12 +383,12 @@ dan klien check-in terutama. Baca [CONTRIBUTING.md](CONTRIBUTING.md) dan
 [SECURITY.md](SECURITY.md), bukan issue publik.
 
 <p align="center">
-	<img src="docs/assets/mascot.svg" alt="Musang, maskot musang penjaga malam" width="180">
+	<img src="packages/brand/assets/mascot.svg" alt="Musang, maskot musang penjaga malam" width="180">
 </p>
 
 > Aset brand (logo, maskot, banner, social preview, screenshot, demo GIF,
 > favicon, ikon PWA) dibuat deterministik dari satu sumber vektor:
-> jalankan `bun run aset:buat` (Python 3 + Pillow) setelah mengubah maskot.
+> jalankan `bun run brand:assets` (Python 3 + Pillow) setelah mengubah maskot.
 
 ## Disclaimer
 

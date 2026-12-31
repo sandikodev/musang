@@ -6,8 +6,7 @@ without ever storing a monitored account's password or session cookie.
 
 This document describes how the pieces fit together. Decisions and their
 reasoning live in the ADRs under [`docs/adr/`](adr/0001-stack-opsi-a.md);
-deployment lives in [`deploy-vps.md`](deploy-vps.md) and
-[`runbook.md`](runbook.md).
+deployment and operations live in [`deploy/README.md`](../deploy/README.md).
 
 ## System overview
 
@@ -57,7 +56,7 @@ tag **and** digest.
 | Native shell                            | Tauri 2 (Windows/macOS/Linux/Android/iOS)         |
 
 Node.js, npm, yarn, pnpm, TSX/JSX, React, ESLint, and Prettier are banned
-repo-wide and enforced by `bun run larangan` plus CI
+repo-wide and enforced by `bun run check:forbidden` plus CI
 ([ADR 0001](adr/0001-stack-opsi-a.md)). Where a conventional library would
 drag in Node tooling, the project implements the piece directly on Bun/
 WebCrypto instead — Web Push ([ADR 0004](adr/0004-web-push-webcrypto.md)),
@@ -67,20 +66,26 @@ PWA icons, hand-written SQL migrations
 ## Code layout and dependency rules
 
 ```text
-src/routes/            thin: load/action/endpoint → application use-cases
-src/lib/domain/        pure: quota rules, alert rules, pairing HMAC
-src/lib/server/        auth, db, env, application (use-cases), Drizzle schema
-src/lib/ui/            presentational components
-src/service-worker/    caches shell/assets only, never private data
-scripts/               migrate, import, add account, token, invite, sweep, …
-src-tauri/             Tauri 2 native shell (Rust core, identifier dev.sandiko.musang)
-native-shell/          static instance-picker page bundled into native builds
-deploy/                VPS bootstrap, deploy/rollback, secrets, restore drill
-drizzle/               committed, hand-written, reviewed SQL migrations
-docs/adr/              architecture decision records
+apps/server/           SvelteKit + Bun server (workspace @musang/server)
+  src/routes/          thin: load/action/endpoint → application use-cases
+  src/lib/domain/      pure: quota rules, alert rules, pairing HMAC
+  src/lib/server/      auth, db, env, application (use-cases), Drizzle schema
+  src/lib/ui/          presentational components
+  src/service-worker/  caches shell/assets only, never private data
+  scripts/             migrate, import, add account, token, invite, sweep, …
+  drizzle/             committed, hand-written, reviewed SQL migrations
+  static/              PWA icons + manifest
+apps/native/           Tauri 2 shell (workspace @musang/native)
+  src-tauri/           Rust core, identifier dev.sandiko.musang
+  shell/               static instance-picker page bundled into native builds
+packages/brand/        brand assets + design tokens (@musang/brand, one source)
+deploy/                Dockerfile, compose, Caddyfile, Litestream, VPS scripts
+tools/                 dev/check tooling (preview tunnel, smoke, guard scripts)
+config/                knip, dependency-cruiser, gitleaks configs
+docs/                  this file + ADRs (operational guides live with their code)
 ```
 
-Dependency direction is enforced by dependency-cruiser (`bun run deps:check`):
+Dependency direction is enforced by dependency-cruiser (`bun run check:deps`):
 routes → application → domain; UI components never import server code; the
 domain layer imports nothing from the server. All timestamps are stored as
 UTC epoch milliseconds and displayed in Asia/Jakarta.
@@ -109,7 +114,7 @@ no credentials. Each profile can be issued pairing tokens (scope
 freshness (5-minute window), nonce uniqueness, and idempotency key, then
 records the quota snapshot, updates profile status/last-seen, writes an
 activity event, and re-evaluates alerts. Full contract:
-[`pairing-api.md`](pairing-api.md) and
+[the pairing API summary](README.md#pairing-api--check-in-bertanda-tangan-ringkasan-kontrak) and
 [ADR 0002](adr/0002-pairing-tanpa-kredensial.md).
 
 ### Quota states and alerts
@@ -141,8 +146,8 @@ tokens) are shown exactly once.
 
 ## Data model (sketch)
 
-SQLite tables, mirrored between hand-written migrations in `drizzle/` and
-the Drizzle schema in `src/lib/server/schema.ts`:
+SQLite tables, mirrored between hand-written migrations in `apps/server/drizzle/` and
+the Drizzle schema in `apps/server/src/lib/server/schema.ts`:
 
 - Auth (Better Auth): `user`, `session`, `account`, `verification`,
   `twoFactor`, `passkey`, plus project tables `invites`, `audit_log`,
@@ -161,7 +166,7 @@ the Drizzle schema in `src/lib/server/schema.ts`:
   cannot forge check-ins.
 - Secrets live in a `600` `.env` on the server, generated on the server,
   never printed by the UI or logs, never committed. See
-  [`configuration.md`](configuration.md) and [`../SECURITY.md`](../SECURITY.md).
+  [`deploy/README.md`](../deploy/README.md#konfigurasi-env) and [`../SECURITY.md`](../SECURITY.md).
 
 ---
 
@@ -174,11 +179,10 @@ the Drizzle schema in `src/lib/server/schema.ts`:
 > [ADR 0005](adr/0005-apk-switcher-agent-bridge.md) was accepted with its
 > native part superseded by [ADR 0006](adr/0006-tauri-2-desktop-mobile.md)
 > — **Tauri 2 replaced the originally proposed Capacitor shell**. The
-> Tauri scaffold (`src-tauri/` + `native-shell/` instance picker) and the
-> manual-only trial-build workflow exist; how to build per platform is in
-> [`native-builds.md`](native-builds.md). Account switching and the agent
-> bridge below remain a research proposal, not implemented. A Bahasa
-> Indonesia summary lives in [`arsitektur.md`](arsitektur.md). Nothing
+> Tauri scaffold (`apps/native/src-tauri/` + `apps/native/shell/` instance
+> picker) and the manual-only trial-build workflow exist; how to build per
+> platform is in [`apps/native/README.md`](../apps/native/README.md). Account switching and the agent
+> bridge below remain a research proposal, not implemented. Nothing
 > below changes the security invariants above; where a popular technique
 > would break them, this document says so explicitly instead of quietly
 > adopting it.
@@ -203,7 +207,7 @@ it is a mailbox between _profiles_, not a remote control for muse.ai.
 ```mermaid
 flowchart TB
     subgraph phone["User device (desktop or phone)"]
-        APP["Musang native app (Tauri 2 shell)<br/>bundled instance picker (native-shell/)<br/>opens the chosen self-hosted instance<br/>no native bridge for remote origins"]
+        APP["Musang native app (Tauri 2 shell)<br/>bundled instance picker (apps/native/shell/)<br/>opens the chosen self-hosted instance<br/>no native bridge for remote origins"]
         PWA["Installed PWA / browser<br/>(same server, Web Push)"]
         CT["Chrome Custom Tab<br/>muse.ai — session owned<br/>by the browser, never by Musang"]
     end
@@ -336,7 +340,7 @@ to the server over a JSON API instead — that refactor is not done yet.
 Current state: trial builds only — unsigned/ad-hoc artifacts from the
 manual-only workflow, no official download yet. Per-platform unsigned
 limits and the reserved signing secrets are in
-[`native-builds.md`](native-builds.md). The Android distribution notes
+[`apps/native/README.md`](../apps/native/README.md). The Android distribution notes
 below apply when the owner approves an official release.
 
 - **GitHub Release sideload (recommended first):** signed APK attached to a
@@ -371,10 +375,10 @@ Rust binary run via Bun (the Node.js exception Capacitor required
 disappears), and anyone can trial-build and contribute per platform. The
 accepted costs are the Rust + NDK/Gradle + Xcode maintenance matrix and
 DIY native plugins (FCM, passkey bridge, secure storage) — see ADR 0006
-and [`native-builds.md`](native-builds.md).
+and [`apps/native/README.md`](../apps/native/README.md).
 
 What shipped first is deliberately thin: a bundled instance-picker shell
-(`native-shell/` as `frontendDist`) that opens the user's own instance,
+(`apps/native/shell/` as `frontendDist`) that opens the user's own instance,
 with no native bridge exposed to remote origins. The heavier static
 client + JSON API + bearer-auth refactor from the original proposal
 remains future work, gated on the switcher/bridge phases below.
@@ -643,7 +647,7 @@ existing CI workflow (quality gates on push/PR) is untouched and must
 never gain a native build or release job.
 
 Implemented: `.github/workflows/trial-build.yml` (see
-[`native-builds.md`](native-builds.md) for the full guide):
+[`apps/native/README.md`](../apps/native/README.md) for the full guide):
 
 - **Trigger: `workflow_dispatch` only.** No `push`, no `tags`, no
   schedule. Inputs: `platform` (`all` | `desktop` | `android` | `ios`)
@@ -651,27 +655,27 @@ Implemented: `.github/workflows/trial-build.yml` (see
 - **Matrix:** Windows NSIS+MSI; macOS universal `.app`+DMG (ad-hoc
   signed); Linux AppImage+deb+rpm; Android debug APK + unsigned release
   APK/AAB; iOS simulator (debug) + device (unsigned) `.app`. Each job:
-  checkout → Bun (frozen lockfile) → Rust stable → `bun x --bun tauri …`
+  checkout → Bun (frozen lockfile) → Rust stable → `bun x --bun tauri …` from `apps/native/`
   (mobile projects regenerated via `tauri android/ios init --ci`, since
-  `src-tauri/gen/` is not committed).
+  `apps/native/src-tauri/gen/` is not committed).
 - **Artifacts only:** `permissions: contents: read`, workflow artifacts
   retained 14 days, **no tag, no GitHub Release, no store publish**, and
   no signing secrets are read.
 - **Official releases** (signed, tag + GitHub Release and/or stores) are a
   separate, explicit owner decision. Reserved signing-secret names and
   the per-platform limits of unsigned builds are documented in
-  `native-builds.md`. The application identifier `dev.sandiko.musang` is
+  `apps/native/README.md`. The application identifier `dev.sandiko.musang` is
   permanent.
 
 ## 6. Roadmap
 
-| Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                              | Exit criteria                                                                                                                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A — Native shell (done)**     | Tauri 2 shell for Windows/macOS/Linux/Android/iOS with bundled instance picker (`native-shell/`), `core:default`-only capabilities, permanent identifier `dev.sandiko.musang`, and manual-only trial-build workflow (artifacts, no release). Future within A: static client target + JSON API + bearer auth, Keystore token + biometric unlock, Custom Tab opener. | Trial artifacts build for all five platforms from one manual run; shell connects to a self-hosted instance; no Node anywhere in repo tooling; `bun.lock` still sole lockfile. Official signed release only on explicit owner request. |
-| **B — Switcher UX**             | Active-profile context across dashboard/inbox/actions; best-quota/ready sorting; per-profile "open Muse" with honest session disclosure; presence/staleness polish.                                                                                                                                                                                                | Switching profiles is one tap and every screen is unambiguous about which account it shows; no copy implies muse.ai session switching.                                                                                                |
-| **C — Bridge mailbox**          | Token scopes; presence/heartbeat; messages + inbox poll/claim/ack; watch-graph authorization; audit; UI inbox per profile; rate limits/TTL sweep.                                                                                                                                                                                                                  | Two profiles exchange signed messages end-to-end; replay/idempotency tests pass; revoked token loses access immediately.                                                                                                              |
-| **D — Task handoff**            | Task lifecycle + events; result artifacts (text/JSON); deadlines/expiry; push wake-ups; human approval gates in UI.                                                                                                                                                                                                                                                | A delegates to B, B asks input, completes, A acks result — with full audit trail and no muse.ai automation.                                                                                                                           |
-| Later (each needs own approval) | Native passkeys; FCM; Play/App Store listing; official signed releases; bridge E2EE; MCP front-end for the bridge.                                                                                                                                                                                                                                                 | Per-item ADR.                                                                                                                                                                                                                         |
+| Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                   | Exit criteria                                                                                                                                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A — Native shell (done)**     | Tauri 2 shell for Windows/macOS/Linux/Android/iOS with bundled instance picker (`apps/native/shell/`), `core:default`-only capabilities, permanent identifier `dev.sandiko.musang`, and manual-only trial-build workflow (artifacts, no release). Future within A: static client target + JSON API + bearer auth, Keystore token + biometric unlock, Custom Tab opener. | Trial artifacts build for all five platforms from one manual run; shell connects to a self-hosted instance; no Node anywhere in repo tooling; `bun.lock` still sole lockfile. Official signed release only on explicit owner request. |
+| **B — Switcher UX**             | Active-profile context across dashboard/inbox/actions; best-quota/ready sorting; per-profile "open Muse" with honest session disclosure; presence/staleness polish.                                                                                                                                                                                                     | Switching profiles is one tap and every screen is unambiguous about which account it shows; no copy implies muse.ai session switching.                                                                                                |
+| **C — Bridge mailbox**          | Token scopes; presence/heartbeat; messages + inbox poll/claim/ack; watch-graph authorization; audit; UI inbox per profile; rate limits/TTL sweep.                                                                                                                                                                                                                       | Two profiles exchange signed messages end-to-end; replay/idempotency tests pass; revoked token loses access immediately.                                                                                                              |
+| **D — Task handoff**            | Task lifecycle + events; result artifacts (text/JSON); deadlines/expiry; push wake-ups; human approval gates in UI.                                                                                                                                                                                                                                                     | A delegates to B, B asks input, completes, A acks result — with full audit trail and no muse.ai automation.                                                                                                                           |
+| Later (each needs own approval) | Native passkeys; FCM; Play/App Store listing; official signed releases; bridge E2EE; MCP front-end for the bridge.                                                                                                                                                                                                                                                      | Per-item ADR.                                                                                                                                                                                                                         |
 
 ## 7. Risks
 

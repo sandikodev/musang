@@ -12,20 +12,20 @@ are enforced by tooling, so please read them before your first PR.
 
 One tool per job, no exceptions:
 
-| Job                                                  | Tool                                                         |
-| ---------------------------------------------------- | ------------------------------------------------------------ |
-| Runtime, package manager, script runner, test runner | **Bun** 1.4.4 (only)                                         |
-| Formatter, linter, import organizer                  | **Biome** (only)                                             |
-| Framework                                            | SvelteKit 3 + Svelte 5 (runes), TypeScript strict            |
-| Styling                                              | Tailwind CSS v4                                              |
-| Validation                                           | Valibot at every boundary                                    |
-| Auth                                                 | Better Auth (invite-only, passkey + TOTP)                    |
-| Database                                             | Drizzle over `bun:sqlite` (WAL), hand-written SQL migrations |
-| Native shell (desktop + mobile)                      | Tauri 2 (`src-tauri/` Rust core + `native-shell/` picker)    |
+| Job                                                  | Tool                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| Runtime, package manager, script runner, test runner | **Bun** 1.4.4 (only)                                                       |
+| Formatter, linter, import organizer                  | **Biome** (only)                                                           |
+| Framework                                            | SvelteKit 3 + Svelte 5 (runes), TypeScript strict                          |
+| Styling                                              | Tailwind CSS v4                                                            |
+| Validation                                           | Valibot at every boundary                                                  |
+| Auth                                                 | Better Auth (invite-only, passkey + TOTP)                                  |
+| Database                                             | Drizzle over `bun:sqlite` (WAL), hand-written SQL migrations               |
+| Native shell (desktop + mobile)                      | Tauri 2 (`apps/native/src-tauri/` Rust core + `apps/native/shell/` picker) |
 
 ### Banned conventions
 
-The following must not appear anywhere in the repo — `bun run larangan`
+The following must not appear anywhere in the repo — `bun run check:forbidden`
 (the guard script; _larangan_ = “prohibitions”) and CI check for them:
 
 - Node.js, npm, npx, yarn, pnpm — including lockfiles other than `bun.lock`
@@ -43,16 +43,57 @@ If a library you want pulls in Node-only tooling (postinstall scripts,
 Web Push and the PWA icons are implemented with Bun/WebCrypto directly —
 see the ADRs in [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 
+## Repository structure
+
+Bun workspaces, one `bun.lock` at the root; root scripts delegate so
+`bun run dev` / `build` / `verify` work from the root
+([ADR 0007](docs/adr/0007-struktur-monorepo.md)):
+
+```text
+apps/server/      SvelteKit + Bun server (@musang/server): src, static,
+                  drizzle, operational scripts, .env.example
+apps/native/      Tauri 2 shell (@musang/native): src-tauri + shell
+packages/brand/   brand assets + design tokens (@musang/brand, one source)
+deploy/           Dockerfile, compose, Caddyfile, Litestream, VPS scripts
+tools/            dev/check tooling (preview tunnel, smoke, guard scripts)
+config/           knip, dependency-cruiser, gitleaks configs
+docs/             canonical architecture + ADRs + index (guides live with
+                  their code: deploy/README.md, apps/native/README.md, …)
+```
+
+There is deliberately **no `packages/core`**: the domain layer is only used
+by the server today, so extracting it would add an API surface with no
+second consumer. Extract it when a real second consumer (e.g. the native
+shell sharing domain logic) determines the boundary.
+
+What remains at the root, and why each entry must stay there:
+
+| Entry                                                                                                          | Why root                                                              |
+| -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `package.json`, `bun.lock`, `bunfig.toml`                                                                      | Bun workspace root; one lockfile for the whole repo                   |
+| `biome.json`                                                                                                   | Biome discovers its config from the working directory upward          |
+| `.gitignore`                                                                                                   | Git only reads the root one for repo-wide rules                       |
+| `.dockerignore`                                                                                                | Docker only reads it from the build-context root (the repo root)      |
+| `.editorconfig`                                                                                                | `root = true` anchor for editors                                      |
+| `.gitleaksignore`                                                                                              | gitleaks looks for it at the scan-source root                         |
+| `.github/`                                                                                                     | GitHub workflows, templates, Renovate config                          |
+| `.config/`                                                                                                     | `mise` + `lefthook` configs (both tools support `.config/` discovery) |
+| `apps/`, `packages/`, `deploy/`, `tools/`, `config/`, `docs/`                                                  | the structure above                                                   |
+| `README.md`, `README.id.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `LICENSE` | GitHub community files, expected at the root                          |
+
+Your local `.env` also lives at the root (gitignored): compose reads it via
+`--env-file .env`, and the server dev script reads `../../.env`.
+
 ## Getting set up
 
 For web work you need Bun 1.4.4 and nothing else. Native (Tauri) work
 additionally needs Rust stable plus per-platform tooling — Linux
 WebKitGTK packages, Xcode on macOS (required for iOS), Android SDK/NDK +
-JDK 17 for Android. See [docs/native-builds.md](docs/native-builds.md)
-for prerequisites and commands (`bun run tauri:dev`, `tauri:build`,
-`tauri:android`, `tauri:ios`); the application identifier
+JDK 17 for Android. See [apps/native/README.md](apps/native/README.md)
+for prerequisites and commands (`bun run native:dev`, `native:build`,
+`native:android`, `native:ios`); the application identifier
 `dev.sandiko.musang` is permanent, generated platform projects under
-`src-tauri/gen/` are never committed, and native trial builds run only
+`apps/native/src-tauri/gen/` are never committed, and native trial builds run only
 manually (`.github/workflows/trial-build.yml`) — official releases happen
 only on the owner's explicit request, so never add a push/tag/schedule
 trigger or a release/publish step to native workflows.
@@ -61,7 +102,7 @@ trigger or a release/publish step to native workflows.
 git clone https://github.com/sandikodev/musang.git
 cd musang
 bun install --frozen-lockfile
-cp .env.example .env   # local values; see docs/configuration.md
+cp apps/server/.env.example .env   # local values; see deploy/README.md
 bun run db:migrate
 bun run dev
 ```
@@ -78,20 +119,23 @@ bun run test      # bun test: domain, importer, pairing/HMAC, invite auth
 bun run verify    # every gate, exactly like CI
 ```
 
-`bun run verify` runs, in order: the guard script (`larangan`), Biome
-(`lint`), `svelte-check` (`check`), the test suite, dependency-cruiser
-(`deps:check`), Knip, and a production build. **A PR is ready when
-`bun run verify` is green.** Use `bun run format` (Biome check + write) to
+`bun run verify` runs, in order: the guard script (`check:forbidden`),
+Biome (`check:lint`), `svelte-check` (`check:types`), the test suite,
+dependency-cruiser (`check:deps`), Knip (`check:knip`), and a production
+build. Root script names are grouped English: `server:`, `native:`,
+`brand:`, `db:`, `check:` (plus the `dev`/`build`/`start`/`test`/`verify`
+aliases). **A PR is ready when
+`bun run verify` is green.** Use `bun run check:format` (Biome check + write) to
 fix formatting instead of hand-tuning style.
 
 Notes for tests:
 
 - Tests live next to the code (`*.test.ts`) and run on `bun test` — no
   Jest/Vitest, no Node test runner.
-- The domain layer (`src/lib/domain/`) is pure: quota rules, alert rules,
+- The domain layer (`apps/server/src/lib/domain/`) is pure: quota rules, alert rules,
   and pairing HMAC are tested without a database or network. Keep it that
   way; routes stay thin and call application use-cases
-  (`src/lib/server/application/`), and dependency direction
+  (`apps/server/src/lib/server/application/`), and dependency direction
   (routes → application → domain; UI never imports server code) is enforced
   by dependency-cruiser.
 - New behavior needs a test. Security-relevant behavior (pairing, invites,
@@ -99,12 +143,12 @@ Notes for tests:
 
 ## Database migrations
 
-- Hand-written SQL in `drizzle/NNNN_name.sql`, reviewed like code.
+- Hand-written SQL in `apps/server/drizzle/NNNN_name.sql`, reviewed like code.
   `drizzle-kit` is intentionally not used (it pulls in banned tooling —
   see [ADR 0003](docs/adr/0003-migrasi-manual-dan-typescript-6.md)).
 - Migrations must be backward-compatible by one step and are **never**
   edited after they have shipped; add a new one instead.
-- Keep `src/lib/server/schema.ts` (the Drizzle schema) in sync — it mirrors
+- Keep `apps/server/src/lib/server/schema.ts` (the Drizzle schema) in sync — it mirrors
   the SQL.
 
 ## Commits and pull requests

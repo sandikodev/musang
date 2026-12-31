@@ -72,7 +72,7 @@ Out of scope:
 
 If you self-host, the short version:
 
-- Generate secrets on the server (`bun run secret:buat` /
+- Generate secrets on the server (`bun run server:secret` /
   `deploy/buat-secret.sh`); `.env` stays `600`, never committed, never sent
   through chat.
 - Keep `DOMAIN`/`BETTER_AUTH_URL` stable — passkeys are bound to the domain.
