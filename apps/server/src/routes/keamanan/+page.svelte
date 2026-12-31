@@ -219,16 +219,14 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 		</a>
 	</nav>
 
-	{#if galat}
-		<p role="alert" class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
-			{galat}
-		</p>
-	{/if}
-	{#if pesan}
-		<p role="status" class="mb-4 rounded-xl bg-success/10 px-4 py-3 text-sm text-success">
-			{pesan}
-		</p>
-	{/if}
+	<div aria-live="polite" class="mt-4">
+		{#if galat}
+			<Alert tone="danger">{galat}</Alert>
+		{/if}
+		{#if pesan}
+			<Alert tone="success">{pesan}</Alert>
+		{/if}
+	</div>
 
 	<div class="mt-4 space-y-4">
 		<section id="passkey" class="{sectionClass} scroll-mt-24">
