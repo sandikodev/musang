@@ -90,6 +90,42 @@ routes → application → domain; UI components never import server code; the
 domain layer imports nothing from the server. All timestamps are stored as
 UTC epoch milliseconds and displayed in Asia/Jakarta.
 
+## Layered surfaces (ADR 0008)
+
+Musang is one core/daemon with many surfaces, never duplicated business
+logic per surface ([ADR 0008](adr/0008-arsitektur-berlapis-core-permukaan.md),
+accepted 31 December 2026). The core owns the domain — account identity,
+quota, persona registry, presence, bridge mailbox/tasks, alerts, audit —
+and every surface is a client of it:
+
+- **GUI** web/PWA and Tauri native shell for humans.
+- **CLI `musang`** (`start|stop|restart|status|logs|accounts`,
+  `gateway status`, `mcp serve`) as a separate binary for
+  terminal/Termux/desktop/server, talking to the same daemon over
+  loopback HTTP or a local socket. An APK does not by itself provide a
+  Termux command; an Android daemon lives under foreground-service and
+  battery rules, so the always-on daemon belongs on a VPS/computer and
+  the APK is its remote control.
+- **MCP server** as the control-plane any agent/harness can consume
+  (stdio first, Streamable HTTP loopback next, OAuth only if remote):
+  quota status, `best_account` as a recommendation, presence, alerts,
+  and bridge handoff tools/resources/prompts.
+- **Agent bridge/mesh** between Muse accounts that each have their own
+  identity and persona (name, role, skills, soul/style, memory scope,
+  declared capabilities, trust, presence): store-and-forward mailbox
+  with lease/ack/idempotency, watch-graph authorization, and messages
+  treated as untrusted data. The bridge never wakes an account by magic;
+  each account checks in or polls.
+- **LLM gateway** as a separate data-plane that serves models to other
+  harnesses, using only the user's own pay-as-you-go Meta Model API key.
+  Pooling muse.ai/Muse Code subscription credentials or session
+  cookies is refused.
+
+Implementation order: MCP read-only + CLI → mailbox bridge → PAYG
+gateway → provider adapters. Tokens are scoped per surface and per
+account, HMAC-signed like check-ins, and capability never rises through
+a bridge message.
+
 ## Main flows
 
 ### Sign-in and invitations

@@ -4,16 +4,16 @@
 operasional tinggal di samping kodenya supaya tidak basi; panduan pengguna
 yang panjang hidup di situs dan Wiki.
 
-| Topik                                | Di mana                                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------------- |
-| Arsitektur (kanonik, Inggris)        | [`architecture.md`](architecture.md)                                                   |
-| Keputusan arsitektur                 | [`adr/`](adr/0001-stack-opsi-a.md) — mulai dari 0001, terbaru 0007 (struktur monorepo) |
-| Deploy, konfigurasi, backup, runbook | [`../deploy/README.md`](../deploy/README.md)                                           |
-| Build native (Tauri) + trial build   | [`../apps/native/README.md`](../apps/native/README.md)                                 |
-| Aset & token brand                   | [`../packages/brand/README.md`](../packages/brand/README.md)                           |
-| Situs publik                         | <https://sandikodev.github.io/musang/>                                                 |
-| Wiki komunitas                       | <https://github.com/sandikodev/musang/wiki>                                            |
-| Diskusi                              | <https://github.com/sandikodev/musang/discussions>                                     |
+| Topik                                | Di mana                                                                                                                                |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Arsitektur (kanonik, Inggris)        | [`architecture.md`](architecture.md)                                                                                                   |
+| Keputusan arsitektur                 | [`adr/`](adr/0001-stack-opsi-a.md) — mulai dari 0001, terbaru 0008 (arsitektur berlapis: satu core/daemon, GUI/CLI/MCP/bridge/gateway) |
+| Deploy, konfigurasi, backup, runbook | [`../deploy/README.md`](../deploy/README.md)                                                                                           |
+| Build native (Tauri) + trial build   | [`../apps/native/README.md`](../apps/native/README.md)                                                                                 |
+| Aset & token brand                   | [`../packages/brand/README.md`](../packages/brand/README.md)                                                                           |
+| Situs publik                         | <https://sandikodev.github.io/musang/>                                                                                                 |
+| Wiki komunitas                       | <https://github.com/sandikodev/musang/wiki>                                                                                            |
+| Diskusi                              | <https://github.com/sandikodev/musang/discussions>                                                                                     |
 
 ## Pairing API — check-in bertanda tangan (ringkasan kontrak)
 
