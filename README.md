@@ -57,8 +57,11 @@ Untuk pengembangan: `bun run dev`.
 | `bun run token:buat email@x.id`           | Buat token pairing check-in (tampil sekali)                                      |
 | `bun run token:cabut email@x.id`          | Cabut semua token pairing profil                                                 |
 | `bun run undangan:buat email@x.id member` | Buat tautan undangan 24 jam                                                      |
-| `bun run alert:sweep`                     | Evaluasi alert + kirim outbox push/telegram/email (systemd timer)                |
+| `bun run alert:sweep`                     | Evaluasi alert + kirim outbox push/telegram/email (sidecar compose)              |
 | `bun run vapid:buat`                      | Buat pasangan kunci VAPID untuk Web Push                                         |
+| `bun run secret:buat`                     | Buat/tambal `.env` produksi tanpa mencetak secret                                |
+| `bun run db:cek <file.db>`                | Verifikasi integritas + hitung profil file database                              |
+| `bun run db:snapshot <sumber> <tujuan>`   | Snapshot konsisten SQLite (VACUUM INTO)                                          |
 | `bun run ikon:buat`                       | Buat ulang ikon PWA PNG 192/512/maskable                                         |
 | `bun run audit`                           | `bun audit --audit-level=high`                                                   |
 
@@ -80,13 +83,24 @@ src/lib/server/        auth, db, env, application (use-case), skema Drizzle
 src/lib/ui/            komponen presentasional
 src/service-worker/    cache shell/aset saja, bukan data privat
 scripts/               migrasi, impor, tambah akun, token, undangan, sweep
+deploy/                bootstrap VPS, deploy/rollback, secret, restore drill
 drizzle/               migrasi SQL ter-commit (ditulis manual, direview)
 docs/adr/              keputusan arsitektur
 ```
 
-## Deploy (belum dilakukan)
+## Deploy ke VPS (siap, belum dijalankan)
 
-Butuh VPS + domain + secret produksi dari pemilik. Lihat `docs/runbook.md`.
-Ringkas: isi `.env` produksi, `docker compose up -d --build`, arahkan DNS ke
-VPS, Caddy mengurus HTTPS, aktifkan profil `backup` untuk Litestream setelah
-bucket object storage siap dan digest image dipin.
+Semua artefak deployment sudah disiapkan dan image pihak ketiga dipin
+tag + digest: Bun 1.4.4-slim, Caddy 2.11.9-alpine, Litestream 0.5.21.
+Panduan lengkap untuk non-DevOps ada di `docs/deploy-vps.md`; ringkasnya:
+
+```sh
+sh deploy/bootstrap-vps.sh        # sekali, sebagai root di VPS baru
+sh deploy/buat-secret.sh --domain pantau.contoh.id --email admin@contoh.id
+sh deploy/deploy.sh --ekspor ekspor-space-v1.json
+sh deploy/restore-drill.sh        # setelah backup Litestream aktif
+```
+
+Yang masih dibutuhkan dari pemilik: VPS (akses SSH), domain/subdomain,
+bucket object storage untuk backup, dan keputusan kanal alert. Secret dan
+kredensial dimasukkan langsung di server, tidak lewat chat.

@@ -30,7 +30,10 @@
 		"audit": "bun audit --audit-level=high",
 		"verify": "bun run larangan && bun run lint && bun run check && bun run test && bun run deps:check && bun run knip && bun run --bun build",
 		"vapid:buat": "bun scripts/buat-vapid.ts",
-		"ikon:buat": "bun scripts/buat-ikon.ts"
+		"ikon:buat": "bun scripts/buat-ikon.ts",
+		"secret:buat": "bun scripts/buat-secret.ts",
+		"db:cek": "bun scripts/cek-db.ts",
+		"db:snapshot": "bun scripts/snapshot-db.ts"
 	},
 	"dependencies": {
 		"@better-auth/passkey": "1.7.32",

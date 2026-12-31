@@ -1,10 +1,40 @@
+# Domain diisi dari .env (DOMAIN). Caddy mengurus HTTPS otomatis (ACME)
+# selama DNS mengarah ke VPS dan port 80/443 terbuka.
 {$DOMAIN} {
 	encode zstd gzip
+
+	# Aplikasi ini tidak menerima unggahan besar; batasi body sejak di tepi.
+	request_body {
+		max_size 1MB
+	}
+
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "same-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
 	}
-	reverse_proxy app:3000
+
+	reverse_proxy app:3000 {
+		health_uri /healthz
+		health_interval 15s
+		health_timeout 3s
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 30s
+		}
+	}
+
+	# Bila aplikasi sedang down/restart, tampilkan halaman sederhana,
+	# bukan error mentah dari proxy.
+	handle_errors {
+		@maintenance expression {err.status_code} >= 502
+		handle @maintenance {
+			header Content-Type "text/html; charset=utf-8"
+			header Retry-After "30"
+			respond `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sedang pemeliharaan</title><body style="font-family:system-ui,sans-serif;margin:3rem auto;max-width:32rem;padding:0 1rem"><h1>Sedang pemeliharaan</h1><p>Pantau Akun Muse sedang tidak tersedia sesaat. Coba lagi dalam beberapa menit.</p></body></html>` 503
+		}
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
 }

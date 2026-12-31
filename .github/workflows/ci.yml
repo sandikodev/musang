@@ -31,3 +31,19 @@ jobs:
           DATABASE_PATH: ./data/ci.db
         run: bun run verify
       - run: bun audit --audit-level=high
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sintaks script deployment
+        run: sh -n deploy/bootstrap-vps.sh deploy/deploy.sh deploy/buat-secret.sh deploy/restore-drill.sh deploy/rollback.sh
+      - name: Validasi compose dan Caddyfile
+        run: |
+          cp .env.example .env
+          sed -i 's/^DOMAIN=.*/DOMAIN=pantau.contoh.id/' .env
+          cp litestream.yml.example litestream.yml
+          docker compose config -q
+          docker compose --profile backup config -q
+          docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+      - name: Build image produksi
+        run: docker compose build app

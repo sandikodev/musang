@@ -13,6 +13,9 @@ const ROOTS = [
 	'lefthook.yml',
 	'Dockerfile',
 	'compose.yaml',
+	'Caddyfile',
+	'litestream.yml.example',
+	'deploy',
 	'.github/workflows'
 ];
 const PATTERNS: { label: string; regex: RegExp }[] = [

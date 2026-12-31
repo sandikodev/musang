@@ -2,9 +2,12 @@ node_modules/
 build/
 .svelte-kit/
 data/
+backups/
 .env
 .env.*
 !.env.example
+litestream.yml
+ekspor*.json
 *.db
 *.db-wal
 *.db-shm

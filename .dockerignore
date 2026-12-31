@@ -1,7 +1,22 @@
+# Konteks build hanya kode aplikasi. Secret, data, dan ekspor tidak pernah
+# masuk image.
+.git
+.github
 node_modules
 build
 .svelte-kit
 data
+backups
+coverage
+test-results
 .env
-.git
-*.db*
+.env.*
+!.env.example
+litestream.yml
+*.db
+*.db-wal
+*.db-shm
+ekspor*.json
+*.zip
+docs
+deploy

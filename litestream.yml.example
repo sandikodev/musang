@@ -1,12 +1,27 @@
-# Salin ke litestream.yml, isi bucket + kredensial least-privilege di env.
+# Contoh konfigurasi Litestream 0.5.21 untuk S3 / Cloudflare R2.
+# Salin menjadi litestream.yml di server (jangan commit), lalu isi nilai
+# LITESTREAM_* di .env server. Kredensial dimasukkan langsung di server,
+# bukan lewat chat. Gunakan kredensial least-privilege khusus bucket ini.
+#
+# Catatan format 0.5: satu field `replica` (bukan array `replicas`), dan
+# retensi diatur di blok global `snapshot`, bukan di dalam replica.
+# Retensi 720h = 30 hari sesuai rekomendasi; snapshot harian.
+
+snapshot:
+  interval: 24h
+  retention: 720h
+
 dbs:
   - path: /data/app.db
-    replicas:
-      - type: s3
-        bucket: ${LITESTREAM_BUCKET}
-        path: pantau-akun-muse
-        endpoint: ${LITESTREAM_ENDPOINT}
-        access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
-        secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
-        retention: 720h
-        snapshot-interval: 24h
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_BUCKET}
+      path: pantau-akun-muse
+      # Region wajib eksplisit di 0.5.21. Untuk R2 pakai "auto".
+      region: ${LITESTREAM_REGION}
+      # Endpoint: kosongkan untuk AWS S3; untuk R2 isi
+      # https://<account-id>.r2.cloudflarestorage.com
+      endpoint: ${LITESTREAM_ENDPOINT}
+      access-key-id: ${LITESTREAM_ACCESS_KEY_ID}
+      secret-access-key: ${LITESTREAM_SECRET_ACCESS_KEY}
+      sync-interval: 1s
