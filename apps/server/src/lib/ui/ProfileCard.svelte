@@ -5,18 +5,24 @@ import {
 	quotaState,
 	totalRemainingPercent
 } from '@musang/core/quota';
+import type { ProfileHistory } from '#lib/server/application/history';
 import Badge from './Badge.svelte';
 import Card from './Card.svelte';
 import { dataAge, formatPercent, formatTimestamp, relativeReset, remainingPercent } from './format';
+import HistoryChart from './HistoryChart.svelte';
 
 let {
 	profile,
 	now,
-	persona = null
+	persona = null,
+	history = null,
+	historyDays = 7
 }: {
 	profile: ProfileSnapshot;
 	now: number;
 	persona?: { name: string; role: string; presence: string } | null;
+	history?: ProfileHistory | null;
+	historyDays?: number;
 } = $props();
 
 const state = $derived(quotaState(profile, now));
@@ -119,6 +125,20 @@ const barClass = $derived(
 		{#if profile.lastSeenAt !== null}
 			<p class="mt-1 text-sm text-fg-muted tabular-nums">
 				Terakhir terlihat {dataAge(profile.lastSeenAt, now)}
+			</p>
+		{/if}
+	{/if}
+
+	{#if history}
+		<HistoryChart points={history.points} days={historyDays} label={profile.label} />
+		{#if history.pace.status === 'habis-sebelum-reset' && history.pace.exhaustAt !== null}
+			<p class="mt-1 text-sm font-medium text-danger tabular-nums">
+				Pace saat ini: kuota diperkirakan habis {relativeReset(history.pace.exhaustAt, now)},
+				sebelum reset.
+			</p>
+		{:else if history.pace.status === 'aman' && history.pace.ratePerHour !== null}
+			<p class="mt-1 text-xs text-fg-muted tabular-nums">
+				Pace {formatPercent(history.pace.ratePerHour)}%/jam, aman sampai reset.
 			</p>
 		{/if}
 	{/if}

@@ -123,10 +123,23 @@ const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data
 	</Card>
 {/if}
 
-<nav aria-label="Saringan akun" class="mt-5 flex gap-1.5 overflow-x-auto pb-1">
+<nav aria-label="Jendela riwayat" class="mt-5 flex gap-1.5">
+	<Chip
+		href="/?saring={data.filter}&riwayat=7"
+		label="Riwayat 7 hari"
+		active={data.historyDays === 7}
+	/>
+	<Chip
+		href="/?saring={data.filter}&riwayat=30"
+		label="Riwayat 30 hari"
+		active={data.historyDays === 30}
+	/>
+</nav>
+
+<nav aria-label="Saringan akun" class="mt-3 flex gap-1.5 overflow-x-auto pb-1">
 	{#each filters as filter (filter.key)}
 		<Chip
-			href="/?saring={filter.key}"
+			href="/?saring={filter.key}&riwayat={data.historyDays}"
 			label={filter.label}
 			count={data.counts[filter.key]}
 			active={data.filter === filter.key}
@@ -158,7 +171,13 @@ const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data
 		{/if}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each gridProfiles as profile (profile.profileId)}
-				<ProfileCard {profile} now={data.now} persona={data.personas[profile.profileId] ?? null} />
+				<ProfileCard
+					{profile}
+					now={data.now}
+					persona={data.personas[profile.profileId] ?? null}
+					history={data.histories[profile.profileId] ?? null}
+					historyDays={data.historyDays}
+				/>
 			{/each}
 		</div>
 	</section>

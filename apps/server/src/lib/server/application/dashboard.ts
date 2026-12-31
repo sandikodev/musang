@@ -2,6 +2,7 @@ import type { ProfileSnapshot } from '@musang/core/quota';
 import type { Db } from '../db';
 import { listActiveAlerts } from './alerts';
 import { listPersonas } from './bridge';
+import { type HistoryDays, loadHistories } from './history';
 import { listProfiles, type Viewer } from './profiles';
 
 /**
@@ -48,10 +49,12 @@ export async function loadDashboard(
 	db: Db,
 	viewer: Viewer | null,
 	rawFilter: string | null,
-	now = Date.now()
+	now = Date.now(),
+	historyDays: HistoryDays = 7
 ) {
 	const filter = parseDashboardFilter(rawFilter);
-	if (!viewer) return { ...dashboardView([], [], 'semua', now), personas: {} };
+	if (!viewer)
+		return { ...dashboardView([], [], 'semua', now), personas: {}, histories: {}, historyDays };
 	const all = await listProfiles(db, viewer, now);
 	const visibleIds = all.map((profile) => profile.profileId);
 	const alerts = (await listActiveAlerts(db, visibleIds)).map((alert) => ({
@@ -68,5 +71,6 @@ export async function loadDashboard(
 				{ name: persona.name, role: persona.role, presence: persona.presence }
 			])
 	);
-	return { ...dashboardView(all, alerts, filter, now), personas };
+	const histories = await loadHistories(db, all, historyDays, now);
+	return { ...dashboardView(all, alerts, filter, now), personas, histories, historyDays };
 }
