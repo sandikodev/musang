@@ -14,8 +14,36 @@
 			<p class="tagline">Muse you musti liat, Muse watcher.</p>
 
 			<section id="membuka" hidden>
-				<p>Membuka instance <strong id="host-tersimpan"></strong>…</p>
+				<p>Instance <strong id="host-tersimpan"></strong></p>
+				<button id="buka-dashboard" type="button">Buka dashboard</button>
 				<button id="ganti" type="button" class="sekunder">Ganti instance</button>
+			</section>
+
+			<section id="kamar" aria-labelledby="kamar-judul">
+				<h2 id="kamar-judul">Kamar akun Muse</h2>
+				<p class="bantuan">
+					Tiap kamar membuka muse.ai untuk satu akun; kamu login sendiri di dalam kamar itu. Musang
+					tidak meminta atau menyimpan kata sandi dan cookie akun Muse kamu.
+				</p>
+				<p id="kamar-isolasi" class="bantuan" role="status"></p>
+				<ul id="kamar-daftar"></ul>
+				<p id="kamar-kosong" class="bantuan">Belum ada kamar. Tambah kamar pertama di bawah.</p>
+				<form id="kamar-form">
+					<label for="kamar-label">Label kamar (email atau nama akun)</label>
+					<input
+						id="kamar-label"
+						name="label"
+						type="text"
+						autocomplete="off"
+						autocapitalize="none"
+						spellcheck="false"
+						maxlength="80"
+						placeholder="akun@contoh.id"
+						required
+					>
+					<p id="kamar-galat" class="galat" role="alert" hidden></p>
+					<button type="submit">Tambah kamar &amp; login Muse</button>
+				</form>
 			</section>
 
 			<form id="form" hidden>

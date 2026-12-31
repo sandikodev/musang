@@ -36,12 +36,15 @@ async function userCount(db: Db): Promise<number> {
 
 /**
  * Invite-only ditegakkan di hook pembuatan user Better Auth:
- * - user pertama hanya boleh dibuat dengan SETUP_TOKEN yang benar;
+ * - user pertama (pemilik) dibuat lewat /setup saat nol user; SETUP_TOKEN
+ *   hanya diwajibkan bila env-nya diset (hardening opsional, ADR 0009);
  * - user berikutnya hanya dengan token undangan sekali pakai yang cocok emailnya.
  * Registrasi publik tanpa undangan selalu ditolak di server.
+ * `setupTokenOverride` hanya untuk test: null = tanpa token, string = token itu.
  */
-export function createAuth(db: Db) {
+export function createAuth(db: Db, setupTokenOverride?: string | null) {
 	const config = env();
+	const setupToken = setupTokenOverride === undefined ? config.SETUP_TOKEN : setupTokenOverride;
 	const url = new URL(config.BETTER_AUTH_URL);
 	return betterAuth({
 		database: drizzleAdapter(db, { provider: 'sqlite', schema }),
@@ -68,13 +71,15 @@ export function createAuth(db: Db) {
 						const headers = (context as { headers?: Headers } | null)?.headers;
 						const total = await userCount(db);
 						if (total === 0) {
-							const provided =
-								headers?.get('x-setup-token') ?? cookieValue(headers, SETUP_COOKIE) ?? '';
-							const ok = timingSafeEqualHex(
-								await sha256Hex(provided),
-								await sha256Hex(config.SETUP_TOKEN)
-							);
-							if (!ok) return false;
+							if (setupToken) {
+								const provided =
+									headers?.get('x-setup-token') ?? cookieValue(headers, SETUP_COOKIE) ?? '';
+								const ok = timingSafeEqualHex(
+									await sha256Hex(provided),
+									await sha256Hex(setupToken)
+								);
+								if (!ok) return false;
+							}
 							// Klaim atomik admin pertama: pendaftaran konkuren dengan
 							// token setup yang sama hanya satu yang boleh lanjut.
 							if (!(await claimSetupAdmin(db, newUser.email))) return false;

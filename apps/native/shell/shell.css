@@ -182,3 +182,48 @@ button.sekunder:hover:not(:disabled) {
 	font-weight: 500;
 	line-height: 1.45;
 }
+
+#membuka {
+	display: grid;
+	gap: 0.75rem;
+	margin-bottom: 1.5rem;
+}
+
+#kamar {
+	margin-top: 1.5rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--border);
+	text-align: left;
+	display: grid;
+	gap: 0.75rem;
+}
+
+#kamar h2 {
+	margin: 0;
+	font-size: 1.15rem;
+}
+
+#kamar-daftar {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 0.5rem;
+}
+
+#kamar-daftar li {
+	display: grid;
+	grid-template-columns: 1fr auto auto;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+#kamar-daftar span {
+	overflow-wrap: anywhere;
+	font-weight: 600;
+}
+
+#kamar-daftar button {
+	min-height: 2.75rem;
+	padding: 0.6rem 0.8rem;
+}

@@ -39,7 +39,9 @@ const EnvSchema = v.pipe(
 			v.string(),
 			v.minLength(32, 'BETTER_AUTH_SECRET minimal 32 karakter')
 		),
-		SETUP_TOKEN: v.pipe(v.string(), v.minLength(16, 'SETUP_TOKEN minimal 16 karakter')),
+		// Opsional: bila diset, /setup mewajibkannya (hardening). Bila kosong,
+		// setup hanya terbuka saat nol user lalu tertutup permanen (ADR 0009).
+		SETUP_TOKEN: v.optional(v.pipe(v.string(), v.minLength(16, 'SETUP_TOKEN minimal 16 karakter'))),
 		PAIRING_MASTER_SECRET: v.pipe(
 			v.string(),
 			v.minLength(32, 'PAIRING_MASTER_SECRET minimal 32 karakter')
@@ -99,7 +101,7 @@ export function env(): Env {
 		DATABASE_PATH: process.env.DATABASE_PATH,
 		BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
 		BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
-		SETUP_TOKEN: process.env.SETUP_TOKEN,
+		SETUP_TOKEN: process.env.SETUP_TOKEN || undefined,
 		PAIRING_MASTER_SECRET: process.env.PAIRING_MASTER_SECRET,
 		VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY || undefined,
 		VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || undefined,

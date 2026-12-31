@@ -2,12 +2,20 @@
 
 Musang Online punya satu shell native untuk **Windows, macOS, Linux,
 Android, dan iOS**, dibangun dengan [Tauri 2](https://v2.tauri.app/).
-Shell-nya pemilih instance tipis: masukkan URL instance Musang self-hosted
-sendiri sekali, aplikasi membuka instance itu. Server — dashboard, auth,
-data kuota, alert — tetap di instance-mu; aplikasi native tidak menyimpan
-kata sandi/cookie Muse dan tidak memegang data server sendiri.
+Shell-nya beranda tipis: pemilih instance Musang self-hosted plus daftar
+**kamar akun Muse** (ADR 0009). Menambah kamar membuka muse.ai di
+profil WebView kamar itu; kamu login sendiri di sana dan sesi tinggal di
+perangkat. Server — dashboard, auth, data kuota, alert — tetap di
+instance-mu; server Musang tidak pernah menerima kata sandi/cookie Muse.
 
-Keputusan dan sejarahnya: [ADR 0006](../../docs/adr/0006-tauri-2-desktop-mobile.md),
+Isolasi kamar per platform, apa adanya: Windows/macOS/iOS profil WebView
+terpisah per kamar (`profile_identifier` Tauri 2.13); Linux direktori
+data WebKitGTK terpisah per kamar; **Android belum terisolasi** — WebView
+Tauri/wry belum mengekspos profil terpisah, jadi semua kamar berbagi satu
+sesi muse.ai di perangkat dan UI shell menyatakan itu. Menghapus kamar
+menghapus profil/direktori datanya sejauh platform mendukung.
+
+Keputusan dan sejarahnya: [ADR 0009](../../docs/adr/0009-kamar-akun-login-sederhana.md) (kamar akun), [ADR 0006](../../docs/adr/0006-tauri-2-desktop-mobile.md),
 yang menggantikan bagian native [ADR 0005](../../docs/adr/0005-apk-switcher-agent-bridge.md)
 (proposal Capacitor sebelumnya, diganti Tauri 2 pada 31 Desember 2026 agar
 satu codebase mencakup desktop + mobile). Riset latar:
@@ -37,14 +45,15 @@ terpasang (tanpa update in-place), jadi tidak berubah.
 
 ## Batas keamanan
 
-Halaman pemilih terbundel jalan di origin lokal; setelah instance dipilih,
-WebView menavigasi ke instance remote itu. Capabilities Tauri
-(`src-tauri/capabilities/default.json`) hanya memberi `core:default` ke
-window lokal dan sengaja **tanpa `remote.urls`** — jadi halaman instance
-remote, server apa pun yang diketik pengguna, **tidak mendapat akses
-IPC/bridge native**. Pertahankan begitu: fitur native masa depan (secure
-storage, biometrik, notifikasi) hanya boleh diekspos ke shell terbundel,
-tidak pernah ke origin remote.
+Halaman shell terbundel jalan di origin lokal; setelah instance atau
+kamar dipilih, WebView menavigasi ke origin remote itu. Capabilities
+Tauri (`src-tauri/capabilities/default.json`) hanya memberi
+`core:default` ke window lokal dan sengaja **tanpa `remote.urls`** —
+jadi halaman instance remote dan muse.ai **tidak mendapat akses
+IPC/bridge native**. Perintah kamar Rust (`open_room`, `remove_room`,
+`room_isolation_info`) hanya membuka/menghapus profil; tidak ada
+perintah pembaca cookie. Pertahankan begitu: fitur native masa depan
+hanya boleh diekspos ke shell terbundel, tidak pernah ke origin remote.
 
 ## Prasyarat
 

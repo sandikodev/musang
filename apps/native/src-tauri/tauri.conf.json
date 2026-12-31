@@ -13,9 +13,12 @@
 				"title": "Musang Online",
 				"width": 1100
 			}
-		]
+		],
+		"withGlobalTauri": true
 	},
-	"build": { "frontendDist": "../shell" },
+	"build": {
+		"frontendDist": "../shell"
+	},
 	"bundle": {
 		"active": true,
 		"category": "Utility",

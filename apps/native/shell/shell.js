@@ -1,4 +1,5 @@
 import { normalizeInstanceUrl } from './instance-url.js';
+import { addRoom, KUNCI_KAMAR, markRoomOpened, parseRooms, removeRoom } from './rooms.js';
 
 /**
  * Shell pemilih instance untuk aplikasi native Tauri 2 (desktop
@@ -31,7 +32,7 @@ const elPeringatan = document.querySelector('#peringatan');
 const elSimpan = document.querySelector('#simpan');
 const elTetapBuka = document.querySelector('#tetap-buka');
 
-let timerBuka = null;
+const timerBuka = null;
 let urlMenungguKonfirmasi = null;
 
 function tampilkanForm(prefill = '') {
@@ -48,11 +49,11 @@ function bukaInstance(url) {
 }
 
 function jadwalkanBuka(url) {
+	// Beranda shell: dashboard instance dan kamar akun sama-sama satu
+	// ketukan, tidak ada lompat otomatis yang menyembunyikan kamar.
 	elForm.hidden = true;
 	elMembuka.hidden = false;
 	elHost.textContent = new URL(url).host;
-	// Jeda singkat supaya pengguna sempat menekan "Ganti instance".
-	timerBuka = setTimeout(() => window.location.assign(url), 1200);
 }
 
 function tampilkanGalat(pesan) {
@@ -117,6 +118,117 @@ elTetapBuka.addEventListener('click', () => {
 document.querySelector('#ganti').addEventListener('click', () => {
 	tampilkanForm(localStorage.getItem(KUNCI) ?? '');
 });
+
+document.querySelector('#buka-dashboard').addEventListener('click', () => {
+	const url = localStorage.getItem(KUNCI);
+	if (url) window.location.assign(url);
+});
+
+// --- Kamar akun Muse (ADR 0009) ---
+// Daftar kamar hanya label + id profil di localStorage origin lokal.
+// Membuka/menghapus profil kamar lewat perintah Rust yang hanya bisa
+// dipanggil origin lokal ini; muse.ai dan instance remote tidak
+// punya bridge native (tanpa remote.urls di capabilities).
+const invoke = window.__TAURI__?.core?.invoke;
+const elKamarDaftar = document.querySelector('#kamar-daftar');
+const elKamarKosong = document.querySelector('#kamar-kosong');
+const elKamarForm = document.querySelector('#kamar-form');
+const elKamarLabel = document.querySelector('#kamar-label');
+const elKamarGalat = document.querySelector('#kamar-galat');
+const elKamarIsolasi = document.querySelector('#kamar-isolasi');
+let kamar = parseRooms(localStorage.getItem(KUNCI_KAMAR));
+let konfirmasiHapusKamar = null;
+
+function simpanKamar() {
+	localStorage.setItem(KUNCI_KAMAR, JSON.stringify(kamar));
+}
+
+function renderKamar() {
+	elKamarKosong.hidden = kamar.length > 0;
+	elKamarDaftar.replaceChildren(
+		...kamar.map((room) => {
+			const li = document.createElement('li');
+			const info = document.createElement('span');
+			info.textContent = room.lastOpenedAt
+				? `${room.label} · pernah dibuka`
+				: `${room.label} · belum login`;
+			const buka = document.createElement('button');
+			buka.type = 'button';
+			buka.textContent = 'Buka kamar';
+			buka.addEventListener('click', () => bukaKamar(room));
+			const hapus = document.createElement('button');
+			hapus.type = 'button';
+			hapus.className = 'sekunder';
+			hapus.textContent = konfirmasiHapusKamar === room.id ? 'Yakin hapus data kamar?' : 'Hapus';
+			hapus.addEventListener('click', () => hapusKamar(room));
+			li.append(info, buka, hapus);
+			return li;
+		})
+	);
+}
+
+async function bukaKamar(room) {
+	elKamarGalat.hidden = true;
+	try {
+		if (invoke) {
+			await invoke('open_room', { id: room.id, label: room.label });
+		} else {
+			window.location.assign('https://muse.ai');
+		}
+		kamar = markRoomOpened(kamar, room.id);
+		simpanKamar();
+		renderKamar();
+	} catch (error) {
+		elKamarGalat.textContent = `Gagal membuka kamar: ${error}`;
+		elKamarGalat.hidden = false;
+	}
+}
+
+async function hapusKamar(room) {
+	if (konfirmasiHapusKamar !== room.id) {
+		konfirmasiHapusKamar = room.id;
+		renderKamar();
+		return;
+	}
+	konfirmasiHapusKamar = null;
+	try {
+		if (invoke) await invoke('remove_room', { id: room.id });
+	} catch {
+		// Profil mungkin sudah tidak ada; kamar tetap dihapus dari daftar.
+	}
+	kamar = removeRoom(kamar, room.id);
+	simpanKamar();
+	renderKamar();
+}
+
+elKamarForm.addEventListener('submit', async (event) => {
+	event.preventDefault();
+	elKamarGalat.hidden = true;
+	try {
+		kamar = addRoom(kamar, elKamarLabel.value);
+	} catch (error) {
+		elKamarGalat.textContent = error.message;
+		elKamarGalat.hidden = false;
+		return;
+	}
+	simpanKamar();
+	renderKamar();
+	const room = kamar[kamar.length - 1];
+	elKamarLabel.value = '';
+	await bukaKamar(room);
+});
+
+renderKamar();
+if (invoke) {
+	invoke('room_isolation_info')
+		.then((info) => {
+			elKamarIsolasi.textContent = info;
+		})
+		.catch(() => {});
+} else {
+	elKamarIsolasi.textContent =
+		'Di luar aplikasi native, kamar hanya membuka muse.ai di browser ini dengan sesi browser yang sama.';
+}
 
 const tersimpan = localStorage.getItem(KUNCI);
 if (tersimpan) {

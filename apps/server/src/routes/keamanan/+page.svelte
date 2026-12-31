@@ -20,6 +20,7 @@ let konfirmasiHapusPasskey = $state<string | null>(null);
 let konfirmasiMatikanTotp = $state(false);
 let konfirmasiBackupCodes = $state(false);
 let kataSandi = $state('');
+let kataSandiBaru = $state('');
 let kodeTotp = $state('');
 let namaPasskey = $state('');
 let totpUri = $state('');
@@ -40,6 +41,23 @@ function tampilkan(
 	galat = '';
 	pesan = sukses;
 	return true;
+}
+
+async function gantiKataSandi() {
+	sibukAksi = 'ganti-sandi';
+	try {
+		const hasil = await authClient.changePassword({
+			currentPassword: kataSandi,
+			newPassword: kataSandiBaru,
+			revokeOtherSessions: true
+		});
+		if (tampilkan(hasil, 'Kata sandi diganti. Sesi lain dikeluarkan.')) {
+			kataSandi = '';
+			kataSandiBaru = '';
+		}
+	} finally {
+		sibukAksi = null;
+	}
 }
 
 async function tambahPasskey() {
@@ -240,6 +258,35 @@ const bagian = $derived([
 	</div>
 
 	<div class="mt-4 space-y-4">
+		<section id="kata-sandi" class="{sectionClass} scroll-mt-24">
+			<h2 class="text-lg font-bold">Kata sandi</h2>
+			<p class="mt-1 text-sm text-fg-muted">
+				Jalur masuk utama Musang. Ganti di sini; sesi di perangkat lain dikeluarkan.
+			</p>
+			<div class="mt-3 grid gap-3">
+				<Input
+					label="Kata sandi saat ini"
+					type="password"
+					autocomplete="current-password"
+					bind:value={kataSandi}
+				/>
+				<Input
+					label="Kata sandi baru"
+					type="password"
+					autocomplete="new-password"
+					minlength={12}
+					hint="Minimal 12 karakter."
+					bind:value={kataSandiBaru}
+				/>
+				<Button
+					disabled={sibukAksi !== null || !kataSandi || kataSandiBaru.length < 12}
+					onclick={gantiKataSandi}
+				>
+					{sibukAksi === 'ganti-sandi' ? 'Mengganti…' : 'Ganti kata sandi'}
+				</Button>
+			</div>
+		</section>
+
 		<section id="passkey" class="{sectionClass} scroll-mt-24">
 			<h2 class="text-lg font-bold">Passkey</h2>
 			<p class="mt-1 text-sm text-fg-muted">

@@ -17,7 +17,8 @@ the home of its community. Unofficial; not affiliated with Meta. Credit:
 ```text
 apps/server/      SvelteKit 3 + Bun daemon+GUI; routes/scripts tipis,
                   use-case di src/lib/server/application (runtime = composition root)
-apps/native/      Tauri 2 desktop/mobile (src-tauri + shell instance picker)
+apps/native/      Tauri 2 desktop/mobile (src-tauri + shell instance picker
+                  + kamar akun Muse terisolasi di perangkat, ADR 0009)
 apps/cli/         `musang` CLI (status/accounts/best/health + bridge personas/inbox/send)
 apps/mcp/         MCP server stdio untuk agent/harness (status + bridge tools)
 apps/gateway/     LLM gateway loopback PAYG (Meta Model API key sendiri)
@@ -74,8 +75,9 @@ secrets and stray files, and confirm CI + Secret scan are green on GitHub
 - **Never store Muse account passwords or session cookies**, in any form,
   anywhere. Accounts report quota via scoped, hashed pairing tokens
   (HMAC + timestamp + nonce + idempotency) or manual check-in.
-- Registration is invite-only; the first admin is created via the setup
-  token. Do not add public sign-up.
+- Registration is invite-only; the first owner is created at `/setup`
+  while zero users exist (SETUP_TOKEN hardening optional when set,
+  ADR 0009). Do not add public sign-up or a shared default password.
 - Secrets live only in server-side `.env` (mode 600), created on the
   server. Never commit `.env`, `.env.preview`, databases, or exports, and
   never send secrets through chat or issues.

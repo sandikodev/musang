@@ -37,7 +37,7 @@ async function masukPasskey() {
 }
 </script>
 
-<AuthShell title="Masuk" subtitle="Dashboard privat Musang Online — hanya untuk yang diundang.">
+<AuthShell title="Masuk" subtitle="Masuk dengan email dan kata sandi pemilik instance ini.">
 	<div aria-live="polite">
 		{#if form?.error}
 			<Alert tone="danger" class="mb-4">{form.error}</Alert>
@@ -75,20 +75,20 @@ async function masukPasskey() {
 					Punya kode TOTP? Isi di sini
 				</button>
 			{/if}
-			<Button type="submit" variant="secondary" disabled={pending} class="w-full">
-				{pending ? 'Memeriksa…' : 'Masuk dengan email'}
+			<Button type="submit" disabled={pending} class="w-full">
+				{pending ? 'Memeriksa…' : 'Masuk'}
 			</Button>
 		{/snippet}
 	</ActionForm>
 
 	<p class="my-5 flex items-center gap-3 text-sm text-fg-muted" aria-hidden="true">
 		<span class="h-px flex-1 bg-line"></span>
-		atau
+		cara lain
 		<span class="h-px flex-1 bg-line"></span>
 	</p>
 
 	<div class="mt-auto md:mt-0">
-		<Button disabled={sibuk} onclick={masukPasskey} class="w-full">
+		<Button variant="secondary" disabled={sibuk} onclick={masukPasskey} class="w-full">
 			<svg
 				aria-hidden="true"
 				viewBox="0 0 24 24"
@@ -104,8 +104,8 @@ async function masukPasskey() {
 			{sibuk ? 'Memeriksa passkey…' : 'Masuk dengan passkey'}
 		</Button>
 		<p class="mt-2 text-center text-sm text-fg-muted">
-			Cara tercepat bila passkey sudah terdaftar di perangkat ini. Belum punya? Masuk dengan email,
-			lalu daftarkan di halaman Keamanan.
+			Opsi tambahan bila passkey sudah terdaftar di perangkat ini. Daftarkan di halaman Keamanan
+			setelah masuk.
 		</p>
 	</div>
 

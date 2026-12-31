@@ -4,14 +4,14 @@ import Alert from '#lib/ui/Alert.svelte';
 import AuthShell from '#lib/ui/AuthShell.svelte';
 import Button from '#lib/ui/Button.svelte';
 import Input from '#lib/ui/Input.svelte';
-import type { ActionData } from './$types';
+import type { ActionData, PageData } from './$types';
 
-let { form }: { form: ActionData } = $props();
+let { data, form }: { data: PageData; form: ActionData } = $props();
 </script>
 
 <AuthShell
-	title="Buat admin pertama"
-	subtitle="Langkah pertama menyiapkan instance Musang kamu. Halaman ini hanya aktif sebelum ada pengguna; sesudahnya pendaftaran hanya lewat undangan."
+	title="Buat pemilik Musang"
+	subtitle="Pertama kali membuka instance ini: buat akun pemilik dengan email dan kata sandi pilihanmu. Halaman ini tertutup permanen setelah pemilik dibuat; pengguna lain hanya lewat undangan."
 >
 	<div aria-live="polite">
 		{#if form?.error}
@@ -31,16 +31,18 @@ let { form }: { form: ActionData } = $props();
 				autocomplete="new-password"
 				hint="Minimal 12 karakter."
 			/>
-			<Input
-				label="Token setup"
-				name="setupToken"
-				type="password"
-				required
-				hint="Kode rahasia yang dibuat pengelola server saat instalasi."
-			/>
+			{#if data.setupTokenRequired}
+				<Input
+					label="Token setup"
+					name="setupToken"
+					type="password"
+					required
+					hint="Kode rahasia yang dibuat pengelola server saat instalasi."
+				/>
+			{/if}
 			<div class="mt-auto pt-2 md:mt-2">
 				<Button type="submit" disabled={pending} class="w-full">
-					{pending ? 'Membuat admin…' : 'Buat admin'}
+					{pending ? 'Membuat pemilik…' : 'Buat pemilik & masuk'}
 				</Button>
 			</div>
 		{/snippet}
