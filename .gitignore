@@ -58,14 +58,16 @@ export*.csv
 .netlify/
 __pycache__/
 
-# Android / APK (Capacitor): keystore & artefak build tidak pernah ter-commit.
+# Tauri (shell native desktop + Android/iOS): artefak build & proyek
+# platform hasil `tauri android init` / `tauri ios init` tidak di-commit;
+# CI menjalankan init ulang tiap build trial supaya repo tetap bersih.
+# Konsekuensi: kustomisasi native (manifest/entitlements) harus dilakukan
+# lewat tauri.conf.json atau patch di workflow, bukan edit gen/ langsung.
+src-tauri/target/
+src-tauri/gen/
+# Keystore & artefak Android tidak pernah ter-commit.
 *.jks
 *.keystore
 keystore.properties
 *.apk
 *.aab
-android/local.properties
-android/.gradle/
-android/app/build/
-android/build/
-android/capacitor-cordova-android-plugins/

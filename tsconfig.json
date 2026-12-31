@@ -24,8 +24,7 @@
 		"src/**/*.svelte",
 		"scripts/**/*.ts",
 		"vite.config.ts",
-		"capacitor.config.ts",
-		"mobile/**/*.d.ts",
+		"native-shell/**/*.d.ts",
 		"knip.config.ts",
 		"dependency-cruiser.config.mjs"
 	],

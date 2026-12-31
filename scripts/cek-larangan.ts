@@ -8,8 +8,9 @@ const ROOTS = [
 	'scripts',
 	'package.json',
 	'vite.config.ts',
-	'capacitor.config.ts',
-	'mobile',
+	'native-shell',
+	'src-tauri/tauri.conf.json',
+	'src-tauri/capabilities',
 	'biome.json',
 	'bunfig.toml',
 	'lefthook.yml',
@@ -27,7 +28,7 @@ const PATTERNS: { label: string; regex: RegExp }[] = [
 	{ label: 'module.exports', regex: /module\.exports/ },
 	{ label: 'React', regex: /from\s+['"]react['"]/ }
 ];
-const SKIP_DIRS = new Set(['node_modules', 'build', '.svelte-kit', 'data']);
+const SKIP_DIRS = new Set(['node_modules', 'build', '.svelte-kit', 'data', 'target', 'gen']);
 
 function* walk(path: string): Generator<string> {
 	const stat = statSync(path);
