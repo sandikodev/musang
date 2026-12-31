@@ -1,5 +1,10 @@
 <script lang="ts">
-import { type ProfileSnapshot, QUOTA_LABEL, quotaState } from '@musang/core/quota';
+import {
+	type ProfileSnapshot,
+	QUOTA_LABEL,
+	quotaState,
+	totalRemainingPercent
+} from '@musang/core/quota';
 import Badge from './Badge.svelte';
 import Card from './Card.svelte';
 import { dataAge, formatPercent, formatTimestamp, relativeReset, remainingPercent } from './format';
@@ -16,6 +21,10 @@ let {
 
 const state = $derived(quotaState(profile, now));
 const sisa = $derived(profile.usedPercent === null ? null : remainingPercent(profile.usedPercent));
+const sisaAdditional = $derived(
+	profile.additionalUsedPercent == null ? null : remainingPercent(profile.additionalUsedPercent)
+);
+const sisaTotal = $derived(totalRemainingPercent(profile));
 
 const barClass = $derived(
 	{
@@ -65,6 +74,35 @@ const barClass = $derived(
 		>
 			<div class="h-full rounded-full {barClass}" style="width: {sisa}%"></div>
 		</div>
+		{#if sisaAdditional !== null && profile.additionalUsedPercent != null}
+			<div class="mt-3 tabular-nums">
+				<p class="text-sm">
+					<span class="font-medium text-fg-muted">Additional tokens sisa</span>
+					<span class="font-bold">{formatPercent(sisaAdditional)}%</span>
+					<span class="text-fg-muted">
+						terpakai {formatPercent(profile.additionalUsedPercent)}%
+					</span>
+				</p>
+				<div
+					class="mt-1 h-2 overflow-hidden rounded-full bg-sunken"
+					role="progressbar"
+					aria-valuenow={Math.round(sisaAdditional)}
+					aria-valuemin="0"
+					aria-valuemax="100"
+					aria-label="Sisa additional tokens {profile.label}: {formatPercent(
+						sisaAdditional
+					)} persen"
+				>
+					<div class="h-full rounded-full bg-accent" style="width: {sisaAdditional}%"></div>
+				</div>
+				{#if sisaTotal !== null}
+					<p class="mt-1 text-sm text-fg-muted">
+						Total sisa kedua meter
+						<span class="font-semibold text-fg">{formatPercent(sisaTotal)}%</span>
+					</p>
+				{/if}
+			</div>
+		{/if}
 		<div class="mt-2 space-y-0.5 text-sm text-fg-muted tabular-nums">
 			{#if profile.resetAt !== null}
 				<p>

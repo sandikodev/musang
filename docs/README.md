@@ -56,6 +56,7 @@ yang dicatat):
 {
 	"version": 1,
 	"usedPercent": 42,
+	"additionalUsedPercent": 10,
 	"resetAt": "2027-01-01T00:00:00.000Z",
 	"status": "siap",
 	"currentTask": "Reviewing the release notes",
@@ -63,7 +64,9 @@ yang dicatat):
 }
 ```
 
-`version` wajib `1`; `usedPercent` wajib 0–100; `resetAt` ISO 8601 atau
+`version` wajib `1`; `usedPercent` wajib 0–100; `additionalUsedPercent`
+opsional 0–100 atau `null` (meter additional tokens terpisah dari kuota
+mingguan; payload lama tanpa field ini tetap sah); `resetAt` ISO 8601 atau
 `null`; `status` salah satu `siap`/`sibuk`/`istirahat`/`bermasalah`
 (default `siap`); `currentTask` ≤ 200 karakter atau `null`; `recordedAt`
 ISO 8601 (default waktu terima server).

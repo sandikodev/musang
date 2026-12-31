@@ -199,6 +199,7 @@ export const checkins = sqliteTable(
 		nonce: text('nonce').notNull(),
 		schemaVersion: integer('schema_version').notNull(),
 		usedPercent: real('used_percent').notNull(),
+		additionalUsedPercent: real('additional_used_percent'),
 		resetAt: ts('reset_at'),
 		status: text('status').notNull().default('siap'),
 		currentTask: text('current_task'),
@@ -222,6 +223,7 @@ export const quotaSnapshots = sqliteTable(
 			.references(() => monitoredProfiles.id, { onDelete: 'cascade' }),
 		checkinId: text('checkin_id').references(() => checkins.id, { onDelete: 'set null' }),
 		usedPercent: real('used_percent').notNull(),
+		additionalUsedPercent: real('additional_used_percent'),
 		resetAt: ts('reset_at'),
 		source: text('source').notNull(),
 		recordedAt: ts('recorded_at').notNull()

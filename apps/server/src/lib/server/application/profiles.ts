@@ -69,6 +69,7 @@ export async function listProfiles(
 			plan: profile.plan,
 			claimed: profile.claimedUserId !== null,
 			usedPercent: snapshot?.usedPercent ?? null,
+			additionalUsedPercent: snapshot?.additionalUsedPercent ?? null,
 			resetAt: snapshot?.resetAt?.getTime() ?? null,
 			lastSeenAt: profile.lastSeenAt?.getTime() ?? snapshot?.recordedAt.getTime() ?? null,
 			status: (profile.status as ProfileStatus) ?? 'siap',

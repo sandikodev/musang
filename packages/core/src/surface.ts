@@ -1,5 +1,5 @@
 import type { ProfileSnapshot, QuotaState } from './quota';
-import { quotaState, sortByReadiness } from './quota';
+import { quotaState, sortByReadiness, totalRemainingPercent } from './quota';
 
 /**
  * Kontrak read-only permukaan CLI/MCP (ADR 0008). Daemon mengembalikan
@@ -14,6 +14,9 @@ export interface SurfaceAccount {
 	status: ProfileSnapshot['status'];
 	quotaState: QuotaState;
 	usedPercent: number | null;
+	additionalUsedPercent: number | null;
+	additionalRemainingPercent: number | null;
+	totalRemainingPercent: number | null;
 	remainingPercent: number | null;
 	resetAt: string | null;
 	lastSeenAt: string | null;
@@ -40,6 +43,12 @@ export function summarizeSurfaceStatus(profiles: ProfileSnapshot[], now: number)
 		status: profile.status,
 		quotaState: quotaState(profile, now),
 		usedPercent: profile.usedPercent,
+		additionalUsedPercent: profile.additionalUsedPercent ?? null,
+		additionalRemainingPercent:
+			profile.additionalUsedPercent == null
+				? null
+				: Math.max(0, 100 - profile.additionalUsedPercent),
+		totalRemainingPercent: totalRemainingPercent(profile),
 		remainingPercent: profile.usedPercent === null ? null : Math.max(0, 100 - profile.usedPercent),
 		resetAt: iso(profile.resetAt),
 		lastSeenAt: iso(profile.lastSeenAt)

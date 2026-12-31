@@ -18,6 +18,8 @@ import { configuredAlertChannels } from './shared';
 export const CheckinPayloadSchema = v.object({
 	version: v.literal(1),
 	usedPercent: v.pipe(v.number(), v.minValue(0), v.maxValue(100)),
+	// Opsional sejak payload v1: meter additional tokens terpisah.
+	additionalUsedPercent: v.optional(v.nullable(v.pipe(v.number(), v.minValue(0), v.maxValue(100)))),
 	resetAt: v.optional(v.nullable(v.pipe(v.string(), v.isoTimestamp()))),
 	status: v.optional(v.picklist(['siap', 'sibuk', 'istirahat', 'bermasalah']), 'siap'),
 	currentTask: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(200)))),
@@ -141,6 +143,7 @@ export async function handleCheckin(
 					nonce: request.nonce as string,
 					schemaVersion: payload.version,
 					usedPercent: payload.usedPercent,
+					additionalUsedPercent: payload.additionalUsedPercent ?? null,
 					resetAt,
 					status: payload.status,
 					currentTask: payload.currentTask ?? null,
@@ -171,6 +174,7 @@ export async function handleCheckin(
 					profileId: profile.id,
 					checkinId,
 					usedPercent: payload.usedPercent,
+					additionalUsedPercent: payload.additionalUsedPercent ?? null,
 					resetAt,
 					source: 'webhook',
 					recordedAt

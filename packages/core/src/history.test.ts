@@ -37,19 +37,13 @@ describe('paceEstimate', () => {
 
 	test('segmen sebelum reset tidak ikut dihitung', () => {
 		// Turun 90 -> 5 adalah reset; sesudahnya naik pelan 5 -> 7 dalam 2 jam.
-		const estimate = paceEstimate(
-			[point(30, 90), point(2, 5), point(0, 7)],
-			now + 50 * HOUR,
-			now
-		);
+		const estimate = paceEstimate([point(30, 90), point(2, 5), point(0, 7)], now + 50 * HOUR, now);
 		expect(estimate.pointsUsed).toBe(2);
 		expect(estimate.status).toBe('aman');
 	});
 
 	test('sudah habis', () => {
-		expect(paceEstimate([point(1, 90), point(0, 100)], now + HOUR, now).status).toBe(
-			'sudah-habis'
-		);
+		expect(paceEstimate([point(1, 90), point(0, 100)], now + HOUR, now).status).toBe('sudah-habis');
 	});
 });
 
