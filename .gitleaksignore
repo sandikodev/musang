@@ -4,3 +4,4 @@ c5c9ba1df3cd51eba7ed65d857fb575964a951ba:scripts/deploy.test.ts:generic-api-key:
 8537263871387883f3a5988f45ae0a069b296e25:.env.example:musang-secret-assignment:14
 8537263871387883f3a5988f45ae0a069b296e25:.env.example:musang-secret-assignment:18
 8537263871387883f3a5988f45ae0a069b296e25:src/lib/server/application/fase4.test.ts:generic-api-key:353
+029e894034c5727b6789f325124666f3746436ad:apps/server/src/lib/server/auth.ts:musang-secret-assignment:47
