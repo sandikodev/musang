@@ -107,7 +107,7 @@ jobs:
           retention-days: 14
 
   android:
-    name: Android (APK debug + APK/AAB release unsigned)
+    name: Android (APK test release-profile debug-signed + AAB)
     if: inputs.platform == 'all' || inputs.platform == 'android'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -147,13 +147,41 @@ jobs:
       - name: Init proyek Android
         run: cd apps/native && bun x --bun tauri android init --ci
 
-      - name: Build APK debug (bisa diinstal untuk uji)
-        run: cd apps/native && bun x --bun tauri android build --debug --apk --target aarch64 --ci
+      # APK test ramping: profil release Rust (opt-level s + LTO + strip),
+      # R8 + shrink resources, ABI arm64-v8a saja, .so terkompresi.
+      # Ditandatangani debug keystore ephemeral standar Android (alias
+      # androiddebugkey / password android — kredensial debug publik,
+      # BUKAN keystore produksi) agar APK release-profile tetap bisa
+      # di-sideload. Latar: APK debug test.1 membengkak 118 MiB karena
+      # .so debug 111 MiB; jangan kembali ke jalur debug untuk test.
+      - name: Patch Gradle + debug keystore ephemeral
+        run: |
+          set -eu
+          bun tools/check/patch-android-test.ts
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/musang-debug.keystore" \
+            -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias androiddebugkey -storepass android -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+          cat > apps/native/src-tauri/gen/android/keystore.properties <<EOF
+          password=android
+          keyAlias=androiddebugkey
+          storeFile=$RUNNER_TEMP/musang-debug.keystore
+          EOF
 
-      # Tanpa keystore pemilik, APK/AAB release ini UNSIGNED: tidak bisa
-      # diinstal/diunggah ke Play, hanya bukti build release lolos.
-      - name: Build APK + AAB release (unsigned)
+      - name: Build APK + AAB release-profile (debug-signed, bisa diinstal)
         run: cd apps/native && bun x --bun tauri android build --apk --aab --target aarch64 --ci
+
+      # Gate ukuran: budget 25 MiB (hasil ukur ramping jauh di bawahnya;
+      # memberi ruang tumbuh wajar, tapi .so debug/ABI ganda langsung gagal).
+      - name: Verifikasi APK (ukuran, tanda tangan, identitas)
+        run: |
+          set -eu
+          apk="$(find apps/native/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
+          echo "APK: $apk"
+          bun tools/check/apk-size.ts "$apk" 25
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -5
 
       - uses: actions/upload-artifact@v4
         with:

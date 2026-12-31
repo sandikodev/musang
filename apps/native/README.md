@@ -95,8 +95,13 @@ bun x --bun tauri build --bundles appimage,deb,rpm  # Linux
 # Android (jalan pertama membuat src-tauri/gen/android)
 bun x --bun tauri android init
 bun x --bun tauri android dev
-bun run native:android -- --debug --apk --target aarch64
+# APK test ramping: patch Gradle (R8 + shrink + arm64 + .so terkompresi +
+# signing dari keystore.properties), lalu build profil release.
+# keystore.properties menunjuk debug keystore lokalmu untuk sideload test;
+# jangan commit file itu atau keystore apa pun.
+bun run native:android-test-patch
 bun run native:android -- --apk --aab --target aarch64
+bun run check:apk-size -- <path-apk> 25
 
 # iOS (macOS saja; jalan pertama membuat src-tauri/gen/apple)
 bun x --bun tauri ios init
@@ -114,8 +119,20 @@ Output bundle di `src-tauri/target/**/bundle/` (desktop),
 `.github/workflows/trial-build.yml` membangun semua platform di runner
 GitHub agar kontributor tanpa Mac/Windows tetap bisa memverifikasi matriks
 penuh: Windows NSIS+MSI; macOS universal `.app`+DMG ad-hoc signed; Linux
-AppImage+`.deb`+`.rpm`; Android APK debug (bisa diinstal) + APK/AAB release
-unsigned; iOS simulator `.app` (debug) + device `.app` (unsigned), di-zip.
+AppImage+`.deb`+`.rpm`; Android APK/AAB **profil release** (R8 + shrink
+resources, ABI arm64-v8a, `.so` terkompresi) ditandatangani debug keystore
+ephemeral standar Android agar bisa di-sideload untuk test; iOS simulator
+`.app` (debug) + device `.app` (unsigned), di-zip.
+
+APK Android sengaja **bukan debug build**: debug Rust membawa simbol DWARF
+tanpa strip sehingga `.so`-nya saja pernah 111 MiB (APK test.1 total
+118 MiB). Jalur test memakai profil release Cargo (`opt-level = "s"`, LTO,
+`panic = "abort"`, `strip = true`) plus patch Gradle
+`tools/check/patch-android-test.ts`, dan CI menegakkan gate ukuran APK
+**25 MiB** (`tools/check/apk-size.ts`) beserta `apksigner verify`. Debug
+keystore CI dibuat ephemeral per run dengan kredensial debug publik
+Android — bukan keystore produksi, tidak bisa dipakai Play Store, dan
+update in-place hanya dari APK bertanda tangan debug key yang sama.
 
 Aturan, atas ketetapan pemilik:
 
@@ -154,8 +171,8 @@ Arti "unsigned" per platform: Windows terinstal tapi SmartScreen
 memperingatkan; macOS ad-hoc signed, Gatekeeper memblokir jalan pertama
 (klik kanan → _Open_ untuk uji); Linux AppImage jalan di Arch/Debian/Ubuntu
 (butuh FUSE atau `--appimage-extract-and-run`), `.deb`/`.rpm` terinstal
-lokal tanpa update otomatis; Android APK debug terinstal di mana pun,
-APK/AAB release unsigned ditolak Android dan Play; iOS simulator jalan di
+lokal tanpa update otomatis; Android APK test release-profile debug-signed
+terinstal via sideload tapi ditolak Play; iOS simulator jalan di
 Simulator, `.app` device unsigned tidak bisa diinstal di iPhone/iPad.
 
 ## Troubleshooting

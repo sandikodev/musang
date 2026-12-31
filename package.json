@@ -50,6 +50,8 @@
 		"native:dev": "cd apps/native && bun run dev",
 		"native:build": "cd apps/native && bun run build",
 		"native:android": "cd apps/native && bun run android",
+		"native:android-test-patch": "bun tools/check/patch-android-test.ts",
+		"check:apk-size": "bun tools/check/apk-size.ts",
 		"native:ios": "cd apps/native && bun run ios",
 		"brand:assets": "cd packages/brand && bun run assets",
 		"brand:icons": "cd packages/brand && bun run icons",
