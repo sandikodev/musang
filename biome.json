@@ -11,8 +11,8 @@
 			"!!**/build",
 			"!!**/.svelte-kit",
 			"!!**/node_modules",
-			"!!**/src-tauri/target",
-			"!!**/src-tauri/gen",
+			"!!**/apps/native/src-tauri/target",
+			"!!**/apps/native/src-tauri/gen",
 			"!!**/data",
 			"!!**/*.db*"
 		]

@@ -1,0 +1,15 @@
+pre-commit:
+  commands:
+    biome:
+      glob: "*.{ts,svelte,css,json,html}"
+      run: bun x --bun biome check --write {staged_files}
+    larangan:
+      run: bun tools/check/cek-larangan.ts
+commit-msg:
+  commands:
+    conventional:
+      run: bun tools/check/cek-commit-msg.ts {1}
+pre-push:
+  commands:
+    verify:
+      run: bun run verify

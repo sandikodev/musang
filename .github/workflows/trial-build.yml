@@ -5,7 +5,7 @@ name: Trial Build (Tauri)
 # JANGAN tambahkan trigger push/tag/schedule di sini. Workflow ini hanya
 # menghasilkan artifact uji (retensi 14 hari): TANPA tag, TANPA GitHub
 # Release, TANPA publish ke store mana pun. Release resmi adalah keputusan
-# terpisah pemilik; lihat docs/native-builds.md.
+# terpisah pemilik; lihat apps/native/README.md.
 on:
   workflow_dispatch:
     inputs:
@@ -88,7 +88,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: "./src-tauri -> target"
+          workspaces: "./apps/native/src-tauri -> target"
           key: desktop-${{ matrix.name }}
 
       - run: bun install --frozen-lockfile
@@ -97,12 +97,12 @@ jobs:
         env:
           APPLE_SIGNING_IDENTITY: ${{ matrix.apple-signing-identity }}
           APPIMAGE_EXTRACT_AND_RUN: ${{ matrix.appimage-extract-and-run }}
-        run: bun x --bun tauri build ${{ matrix.tauri-args }}
+        run: cd apps/native && bun x --bun tauri build ${{ matrix.tauri-args }}
 
       - uses: actions/upload-artifact@v4
         with:
           name: musang-trial-desktop-${{ matrix.name }}
-          path: src-tauri/target/**/bundle/**
+          path: apps/native/src-tauri/target/**/bundle/**
           if-no-files-found: error
           retention-days: 14
 
@@ -138,27 +138,27 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: "./src-tauri -> target"
+          workspaces: "./apps/native/src-tauri -> target"
           key: android
 
       - run: bun install --frozen-lockfile
 
-      # src-tauri/gen/ tidak di-commit; proyek Android dibuat ulang di sini.
+      # apps/native/src-tauri/gen/ tidak di-commit; proyek Android dibuat ulang di sini.
       - name: Init proyek Android
-        run: bun x --bun tauri android init --ci
+        run: cd apps/native && bun x --bun tauri android init --ci
 
       - name: Build APK debug (bisa diinstal untuk uji)
-        run: bun x --bun tauri android build --debug --apk --target aarch64 --ci
+        run: cd apps/native && bun x --bun tauri android build --debug --apk --target aarch64 --ci
 
       # Tanpa keystore pemilik, APK/AAB release ini UNSIGNED: tidak bisa
       # diinstal/diunggah ke Play, hanya bukti build release lolos.
       - name: Build APK + AAB release (unsigned)
-        run: bun x --bun tauri android build --apk --aab --target aarch64 --ci
+        run: cd apps/native && bun x --bun tauri android build --apk --aab --target aarch64 --ci
 
       - uses: actions/upload-artifact@v4
         with:
           name: musang-trial-android
-          path: src-tauri/gen/android/app/build/outputs/**
+          path: apps/native/src-tauri/gen/android/app/build/outputs/**
           if-no-files-found: error
           retention-days: 14
 
@@ -180,22 +180,22 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
         with:
-          workspaces: "./src-tauri -> target"
+          workspaces: "./apps/native/src-tauri -> target"
           key: ios
 
       - run: bun install --frozen-lockfile
 
-      # src-tauri/gen/ tidak di-commit; proyek Apple dibuat ulang di sini.
+      # apps/native/src-tauri/gen/ tidak di-commit; proyek Apple dibuat ulang di sini.
       - name: Init proyek iOS
-        run: bun x --bun tauri ios init --ci
+        run: cd apps/native && bun x --bun tauri ios init --ci
 
       - name: Build simulator (debug, tanpa signing)
-        run: bun x --bun tauri ios build --target aarch64-sim --debug --no-sign --ci
+        run: cd apps/native && bun x --bun tauri ios build --target aarch64-sim --debug --no-sign --ci
 
       # Build device tanpa signing hanya bukti kompilasi: .app-nya tidak
       # bisa diinstal di iPhone/iPad sampai ada sertifikat + provisioning.
       - name: Build device (tanpa signing)
-        run: bun x --bun tauri ios build --target aarch64 --no-sign --ci
+        run: cd apps/native && bun x --bun tauri ios build --target aarch64 --no-sign --ci
 
       - name: Zip .app hasil build
         run: |
@@ -206,9 +206,9 @@ jobs:
             name="$(basename "$app" .app)-$count.app.zip"
             ditto -c -k --sequesterRsrc --keepParent "$app" "dist-ios/$name"
             count=$((count + 1))
-          done < <(find src-tauri/gen/apple/build -name '*.app' -print0)
+          done < <(find apps/native/src-tauri/gen/apple/build -name '*.app' -print0)
           if [ "$count" -eq 0 ]; then
-            echo "::error::Tidak ada .app di src-tauri/gen/apple/build"
+            echo "::error::Tidak ada .app di apps/native/src-tauri/gen/apple/build"
             exit 1
           fi
           ls -la dist-ios
@@ -218,6 +218,6 @@ jobs:
           name: musang-trial-ios
           path: |
             dist-ios/*.zip
-            src-tauri/gen/apple/build/**
+            apps/native/src-tauri/gen/apple/build/**
           if-no-files-found: error
           retention-days: 14

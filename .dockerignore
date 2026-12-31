@@ -1,19 +1,35 @@
-# Konteks build hanya kode aplikasi. Secret, data, dan ekspor tidak pernah
-# masuk image.
+# Konteks build adalah root repo (dockerfile: deploy/Dockerfile), jadi
+# .dockerignore WAJIB tinggal di root — Docker hanya membacanya dari akar
+# konteks build. Isinya: hanya kode server + token brand yang masuk image.
+# Secret, data, dan ekspor tidak pernah masuk image.
 .git
 .github
+.config
 node_modules
+**/node_modules
 build
+**/build
 .svelte-kit
+**/.svelte-kit
 coverage
 test-results
 docs
 deploy
+tools
+config
+
+# Native & aset brand tidak dibutuhkan image server; package.json workspace
+# tetap harus masuk agar `bun install` workspace tidak gagal.
+apps/native/*
+!apps/native/package.json
+packages/brand/assets
+packages/brand/scripts
+packages/brand/README.md
 
 # Secret & kredensial lokal.
 .env
 .env.*
-!.env.example
+!apps/server/.env.example
 .envrc
 .dev.vars
 .dev.vars.*
@@ -54,3 +70,4 @@ export*.csv
 .wrangler
 .vercel
 .netlify
+__pycache__

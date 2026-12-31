@@ -1,0 +1,17 @@
+{
+	"name": "@musang/native",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Tauri 2 native shell for Musang Online (dev.sandiko.musang)",
+	"scripts": {
+		"dev": "bun x --bun tauri dev",
+		"build": "bun x --bun tauri build",
+		"android": "bun x --bun tauri android build",
+		"ios": "bun x --bun tauri ios build",
+		"info": "bun x --bun tauri info"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "2.13.1"
+	}
+}

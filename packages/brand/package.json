@@ -1,0 +1,16 @@
+{
+	"name": "@musang/brand",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "Musang Online brand assets and design tokens (single source)",
+	"exports": {
+		".": "./tokens.css",
+		"./tokens.css": "./tokens.css",
+		"./assets/*": "./assets/*"
+	},
+	"scripts": {
+		"assets": "python3 scripts/buat-aset-oss.py",
+		"icons": "bun scripts/buat-ikon.ts"
+	}
+}

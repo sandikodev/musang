@@ -10,6 +10,10 @@
 set -eu
 
 cd "$(dirname "$0")/.."
+# Compose tinggal di deploy/, .env tinggal di root: --env-file wajib agar
+# interpolasi ${DOMAIN} terbaca. Semua pemanggilan compose lewat $COMPOSE.
+COMPOSE="docker compose --env-file .env -f deploy/compose.yaml"
+
 TAG="${1:-}"
 SNAPSHOT="${2:-}"
 [ -n "$TAG" ] || {
@@ -28,13 +32,13 @@ if [ -n "$SNAPSHOT" ]; then
 		exit 1
 	}
 	echo "== Verifikasi snapshot sebelum dipakai =="
-	APP_IMAGE_TAG="$TAG" docker compose run --rm --no-deps \
+	APP_IMAGE_TAG="$TAG" $COMPOSE run --rm --no-deps \
 		--volume "$PWD/backups:/backups:ro" app \
-		bun scripts/cek-db.ts "/backups/$(basename "$SNAPSHOT")"
+		bun apps/server/scripts/cek-db.ts "/backups/$(basename "$SNAPSHOT")"
 	echo "== Hentikan app+sweep, kembalikan database =="
-	docker compose stop app sweep
+	$COMPOSE stop app sweep
 	STAMP="$(date +%Y%m%d-%H%M%S)"
-	APP_IMAGE_TAG="$TAG" docker compose run --rm --no-deps \
+	APP_IMAGE_TAG="$TAG" $COMPOSE run --rm --no-deps \
 		--volume "$PWD/backups:/backups" app \
 		sh -c 'cp /data/app.db "/data/app.db.sebelum-rollback-'"$STAMP"'" 2>/dev/null || true; cp "/backups/'"$(basename "$SNAPSHOT")"'" /data/app.db; rm -f /data/app.db-wal /data/app.db-shm'
 	echo "Database lama disimpan sebagai app.db.sebelum-rollback-${STAMP} di volume."
@@ -42,8 +46,8 @@ fi
 
 sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$TAG/" .env
 echo "== Start versi $TAG =="
-APP_IMAGE_TAG="$TAG" docker compose up -d app sweep caddy
+APP_IMAGE_TAG="$TAG" $COMPOSE up -d app sweep caddy
 sleep 5
-docker compose exec -T app bun -e \
+$COMPOSE exec -T app bun -e \
 	"const r = await fetch('http://127.0.0.1:3000/healthz'); if (!r.ok) process.exit(1); console.log('healthz ok')"
 echo "Rollback selesai ke versi $TAG."

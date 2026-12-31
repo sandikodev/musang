@@ -39,11 +39,12 @@ jobs:
         run: sh -n deploy/bootstrap-vps.sh deploy/deploy.sh deploy/buat-secret.sh deploy/restore-drill.sh deploy/rollback.sh
       - name: Validasi compose dan Caddyfile
         run: |
-          cp .env.example .env
+          cp apps/server/.env.example .env
           sed -i 's/^DOMAIN=.*/DOMAIN=musang.contoh.id/' .env
-          cp litestream.yml.example litestream.yml
-          docker compose config -q
-          docker compose --profile backup config -q
-          docker compose run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
+          cp deploy/litestream.yml.example deploy/litestream.yml
+          docker compose --env-file .env -f deploy/compose.yaml config -q
+          docker compose --env-file .env -f deploy/compose.yaml --profile backup config -q
+          docker compose --env-file .env -f deploy/compose.quickstart.yaml config -q
+          docker compose --env-file .env -f deploy/compose.yaml run --rm --no-deps caddy caddy validate --config /etc/caddy/Caddyfile
       - name: Build image produksi
-        run: docker compose build app
+        run: docker compose --env-file .env -f deploy/compose.yaml build app

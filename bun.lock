@@ -4,8 +4,27 @@
   "workspaces": {
     "": {
       "name": "musang",
+      "devDependencies": {
+        "@biomejs/biome": "2.6.12",
+        "@types/bun": "1.5.0",
+        "dependency-cruiser": "18.9.1",
+        "knip": "6.59.0",
+        "typescript": "6.0.3",
+      },
+    },
+    "apps/native": {
+      "name": "@musang/native",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@tauri-apps/cli": "2.13.1",
+      },
+    },
+    "apps/server": {
+      "name": "@musang/server",
+      "version": "0.1.0",
       "dependencies": {
         "@better-auth/passkey": "1.7.32",
+        "@musang/brand": "workspace:*",
         "@sveltejs/adapter-bun": "1.0.4",
         "@sveltejs/kit": "3.7.0",
         "better-auth": "1.7.32",
@@ -15,18 +34,18 @@
         "valibot": "1.6.0",
       },
       "devDependencies": {
-        "@biomejs/biome": "2.6.12",
         "@sveltejs/vite-plugin-svelte": "7.4.0",
         "@tailwindcss/vite": "4.3.5",
-        "@tauri-apps/cli": "2.13.1",
         "@types/bun": "1.5.0",
-        "dependency-cruiser": "18.9.1",
-        "knip": "6.59.0",
         "svelte-check": "4.8.2",
         "tailwindcss": "4.3.5",
         "typescript": "6.0.3",
         "vite": "8.4.6",
       },
+    },
+    "packages/brand": {
+      "name": "@musang/brand",
+      "version": "0.1.0",
     },
   },
   "trustedDependencies": [],
@@ -92,6 +111,12 @@
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
     "@levischuck/tiny-cbor": ["@levischuck/tiny-cbor@0.2.13", "", {}, "sha512-cGi6gJbe8/gC11KLNeBSUlq6jyuPTO4xQWka+8xn3m3JROdW062nu/x156z/7N4TnhMMBKSNOOpNw7++prLr5Q=="],
+
+    "@musang/brand": ["@musang/brand@workspace:packages/brand"],
+
+    "@musang/native": ["@musang/native@workspace:apps/native"],
+
+    "@musang/server": ["@musang/server@workspace:apps/server"],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
 

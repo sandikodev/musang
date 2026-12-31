@@ -6,7 +6,8 @@ test-results/
 .DS_Store
 
 # Secret & kredensial lokal — jangan pernah ter-commit.
-# Hanya .env.example (placeholder) yang boleh masuk repo.
+# Hanya apps/server/.env.example (placeholder) yang boleh masuk repo.
+# .env asli tinggal di root repo (dibaca compose + server dev).
 .env
 .env.*
 !.env.example
@@ -63,8 +64,8 @@ __pycache__/
 # CI menjalankan init ulang tiap build trial supaya repo tetap bersih.
 # Konsekuensi: kustomisasi native (manifest/entitlements) harus dilakukan
 # lewat tauri.conf.json atau patch di workflow, bukan edit gen/ langsung.
-src-tauri/target/
-src-tauri/gen/
+apps/native/src-tauri/target/
+apps/native/src-tauri/gen/
 # Keystore & artefak Android tidak pernah ter-commit.
 *.jks
 *.keystore

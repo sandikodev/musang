@@ -14,6 +14,10 @@
 set -eu
 
 cd "$(dirname "$0")/.."
+# Compose tinggal di deploy/, .env tinggal di root: --env-file wajib agar
+# interpolasi ${DOMAIN} terbaca. Semua pemanggilan compose lewat $COMPOSE.
+COMPOSE="docker compose --env-file .env -f deploy/compose.yaml"
+
 APP_DIR="$PWD"
 ARSIP=""
 EKSPOR=""
@@ -51,7 +55,12 @@ for kunci in BETTER_AUTH_SECRET SETUP_TOKEN PAIRING_MASTER_SECRET; do
 	[ -n "$(env_nilai "$kunci")" ] || gagal "$kunci kosong di .env. Jalankan deploy/buat-secret.sh."
 done
 if [ "$AKTIFKAN_BACKUP" = "1" ]; then
-	[ -f litestream.yml ] || gagal "litestream.yml belum ada. Salin dari litestream.yml.example dan isi LITESTREAM_* di .env."
+	# Layout lama: litestream.yml di root. Salin (bukan pindah) ke deploy/
+	# agar instalasi lama tetap jalan tanpa langkah manual.
+	if [ -f litestream.yml ] && [ ! -f deploy/litestream.yml ]; then
+		cp litestream.yml deploy/litestream.yml
+	fi
+	[ -f deploy/litestream.yml ] || gagal "deploy/litestream.yml belum ada. Salin dari deploy/litestream.yml.example dan isi LITESTREAM_* di .env."
 	[ -n "$(env_nilai LITESTREAM_BUCKET)" ] || gagal "LITESTREAM_BUCKET kosong di .env."
 fi
 mkdir -p backups
@@ -68,14 +77,14 @@ if [ -n "$ARSIP" ]; then
 	esac
 	# Arsip kadang berisi satu folder pembungkus; ratakan bila begitu.
 	SUMBER="$TMP_KODE"
-	if [ ! -f "$SUMBER/compose.yaml" ]; then
+	if [ ! -f "$SUMBER/deploy/compose.yaml" ]; then
 		for calon in "$TMP_KODE"/*/; do
-			[ -f "${calon}compose.yaml" ] && SUMBER="${calon%/}" && break
+			[ -f "${calon}deploy/compose.yaml" ] && SUMBER="${calon%/}" && break
 		done
 	fi
-	[ -f "$SUMBER/compose.yaml" ] || gagal "Arsip tidak berisi compose.yaml; bukan arsip aplikasi ini."
+	[ -f "$SUMBER/deploy/compose.yaml" ] || gagal "Arsip tidak berisi deploy/compose.yaml; bukan arsip aplikasi ini."
 	rsync -a --delete \
-		--exclude .env --exclude '.env.*' --exclude litestream.yml \
+		--exclude .env --exclude '.env.*' --exclude litestream.yml --exclude deploy/litestream.yml \
 		--exclude backups/ --exclude data/ --exclude 'ekspor*.json' \
 		--exclude .git/ --exclude .impor-awal-selesai \
 		"$SUMBER/" "$APP_DIR/"
@@ -90,16 +99,16 @@ TAG_LAMA="$(env_nilai APP_IMAGE_TAG)"
 echo "Versi baru: $TAG_BARU (sebelumnya: $TAG_LAMA)"
 
 echo "== Build image =="
-APP_IMAGE_TAG="$TAG_BARU" GIT_SHA="$GIT_SHA" docker compose build app
+APP_IMAGE_TAG="$TAG_BARU" GIT_SHA="$GIT_SHA" $COMPOSE build app
 
 echo "== Snapshot database sebelum migrasi =="
 STAMP="$(date +%Y%m%d-%H%M%S)"
 SNAPSHOT=""
 if docker volume ls --format '{{.Name}}' | grep -q '_app-data$'; then # volume app-data (nama proyek apa pun) = instalasi yang sudah ada
 	SNAPSHOT="backups/pra-deploy-${STAMP}.db"
-	if APP_IMAGE_TAG="$TAG_BARU" docker compose run --rm --no-deps \
+	if APP_IMAGE_TAG="$TAG_BARU" $COMPOSE run --rm --no-deps \
 		--volume "$APP_DIR/backups:/backups" app \
-		sh -c 'test -f /data/app.db && bun scripts/snapshot-db.ts /data/app.db "/backups/'"pra-deploy-${STAMP}.db"'"'; then
+		sh -c 'test -f /data/app.db && bun apps/server/scripts/snapshot-db.ts /data/app.db "/backups/'"pra-deploy-${STAMP}.db"'"'; then
 		echo "Snapshot tersimpan: $SNAPSHOT"
 	else
 		echo "Belum ada database (instalasi pertama), snapshot dilewati."
@@ -111,23 +120,23 @@ rollback() {
 	echo "== ROLLBACK ke versi sebelumnya: $TAG_LAMA ==" >&2
 	if [ "$TAG_LAMA" = "$TAG_BARU" ] || ! docker image inspect "musang:$TAG_LAMA" >/dev/null 2>&1; then
 		echo "Tidak ada image sebelumnya untuk rollback. Container dihentikan, data utuh." >&2
-		docker compose stop app sweep || true
+		$COMPOSE stop app sweep || true
 		return
 	fi
 	if [ -n "$SNAPSHOT" ] && [ -f "$SNAPSHOT" ]; then
-		docker compose stop app sweep || true
-		APP_IMAGE_TAG="$TAG_LAMA" docker compose run --rm --no-deps \
+		$COMPOSE stop app sweep || true
+		APP_IMAGE_TAG="$TAG_LAMA" $COMPOSE run --rm --no-deps \
 			--volume "$APP_DIR/backups:/backups" app \
 			sh -c 'cp /data/app.db "/data/app.db.sebelum-rollback-'"$STAMP"'" 2>/dev/null || true; cp "/backups/'"pra-deploy-${STAMP}.db"'" /data/app.db; rm -f /data/app.db-wal /data/app.db-shm'
 		echo "Database dikembalikan dari snapshot pra-deploy."
 	fi
 	sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$TAG_LAMA/" .env
-	APP_IMAGE_TAG="$TAG_LAMA" docker compose up -d app sweep caddy
-	echo "Rollback selesai. Periksa: docker compose ps && docker compose logs app" >&2
+	APP_IMAGE_TAG="$TAG_LAMA" $COMPOSE up -d app sweep caddy
+	echo "Rollback selesai. Periksa: $COMPOSE ps && $COMPOSE logs app" >&2
 }
 
 echo "== Migrasi database =="
-if ! APP_IMAGE_TAG="$TAG_BARU" docker compose run --rm --no-deps app bun scripts/migrate.ts; then
+if ! APP_IMAGE_TAG="$TAG_BARU" $COMPOSE run --rm --no-deps app bun apps/server/scripts/migrate.ts; then
 	rollback
 	gagal "Migrasi gagal; sudah rollback."
 fi
@@ -139,9 +148,9 @@ if [ -n "$EKSPOR" ]; then
 		[ -f "$EKSPOR" ] || gagal "File ekspor tidak ditemukan: $EKSPOR"
 		EKSPOR_ABS="$(cd "$(dirname "$EKSPOR")" && pwd)/$(basename "$EKSPOR")"
 		echo "== Impor akun dari ekspor (idempoten) =="
-		APP_IMAGE_TAG="$TAG_BARU" docker compose run --rm --no-deps \
+		APP_IMAGE_TAG="$TAG_BARU" $COMPOSE run --rm --no-deps \
 			--volume "$EKSPOR_ABS:/tmp/ekspor.json:ro" app \
-			bun scripts/import-space.ts /tmp/ekspor.json
+			bun apps/server/scripts/import-space.ts /tmp/ekspor.json
 		touch .impor-awal-selesai
 	fi
 fi
@@ -150,16 +159,16 @@ echo "== Start layanan =="
 sed -i "s/^APP_IMAGE_TAG=.*/APP_IMAGE_TAG=$TAG_BARU/" .env
 sed -i "s/^GIT_SHA=.*/GIT_SHA=$GIT_SHA/" .env
 if [ "$AKTIFKAN_BACKUP" = "1" ]; then
-	docker compose --profile backup up -d
+	$COMPOSE --profile backup up -d
 else
-	docker compose up -d app sweep caddy
+	$COMPOSE up -d app sweep caddy
 fi
 
 echo "== Healthcheck =="
 SEHAT=0
 i=0
 while [ $i -lt 30 ]; do
-	if docker compose exec -T app bun -e \
+	if $COMPOSE exec -T app bun -e \
 		"const a = await fetch('http://127.0.0.1:3000/healthz'); const b = await fetch('http://127.0.0.1:3000/readyz'); if (!a.ok || !b.ok) process.exit(1)" \
 		>/dev/null 2>&1; then
 		SEHAT=1
@@ -169,7 +178,7 @@ while [ $i -lt 30 ]; do
 	sleep 2
 done
 if [ "$SEHAT" != "1" ]; then
-	docker compose logs --tail 50 app || true
+	$COMPOSE logs --tail 50 app || true
 	rollback
 	gagal "Healthcheck gagal setelah 60 detik; sudah rollback."
 fi
@@ -189,4 +198,4 @@ docker image prune -f >/dev/null 2>&1 || true
 echo ""
 echo "Deploy selesai: versi $TAG_BARU di https://${DOMAIN}"
 echo "Pertama kali? Buka https://${DOMAIN}/setup untuk membuat admin pertama."
-echo "Status: docker compose ps | Log: docker compose logs -f app"
+echo "Status: $COMPOSE ps | Log: $COMPOSE logs -f app"

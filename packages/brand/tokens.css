@@ -1,0 +1,42 @@
+/*
+ * Token desain Musang Online — SATU sumber kebenaran warna brand.
+ *
+ * Konsumen:
+ * - Server (apps/server/src/app.css) mengimpor file ini lewat workspace
+ *   `@musang/brand/tokens.css` dan memetakannya ke tema Tailwind.
+ * - Generator aset (scripts/buat-aset-oss.py) membaca palet `--brand-*`
+ *   dari file ini, jadi logo/maskot/banner tidak bisa melenceng.
+ * - Shell native (apps/native/shell/shell.css) adalah halaman statis tanpa
+ *   build step, jadi ia menyalin nilai token yang dipakainya secara manual;
+ *   bila token berubah, samakan salinan di sana.
+ *
+ * Jangan mendefinisikan ulang warna brand di tempat lain.
+ */
+:root {
+	/* Palet "penjaga malam": hijau malam pekat, karamel hangat, topeng
+	   cokelat tua, krem, mata amber menyala, aksen teal kuota. */
+	--brand-ink: #07231f;
+	--brand-ink-2: #0c3b34;
+	--brand-teal: #2dd4bf;
+	--brand-teal-dark: #0f766e;
+	--brand-fur: #b07b4f;
+	--brand-fur-light: #c89468;
+	--brand-fur-dark: #7c4f2c;
+	--brand-mask: #38220f;
+	--brand-dark: #241509;
+	--brand-cream: #f7e8cc;
+	--brand-cream-dark: #ebd3a8;
+	--brand-amber: #ffb020;
+	--brand-amber-dark: #e07b00;
+	--brand-pink: #e5a08e;
+	--brand-blush: #e88b6d;
+	--brand-white: #fff9ee;
+
+	/* Warna status kuota (dashboard + shell native). */
+	--status-aman: #15803d;
+	--status-menipis: #b45309;
+	--status-kritis: #b91c1c;
+	--status-basi: #6d28d9;
+
+	--font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif;
+}

@@ -9,7 +9,7 @@
 	],
 	"framework": "sveltekit",
 	"functions": {
-		"src/routes/**": {
+		"apps/server/src/routes/**": {
 			"maxDuration": 60
 		}
 	},

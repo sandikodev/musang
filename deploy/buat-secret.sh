@@ -8,8 +8,8 @@
 set -eu
 
 cd "$(dirname "$0")/.."
-[ -f scripts/buat-secret.ts ] || {
-	echo "BERHENTI: jalankan dari repo aplikasi (scripts/buat-secret.ts tidak ditemukan)." >&2
+[ -f apps/server/scripts/buat-secret.ts ] || {
+	echo "BERHENTI: jalankan dari repo aplikasi (apps/server/scripts/buat-secret.ts tidak ditemukan)." >&2
 	exit 1
 }
 command -v docker >/dev/null 2>&1 || {
@@ -17,12 +17,12 @@ command -v docker >/dev/null 2>&1 || {
 	exit 1
 }
 
-# Image Bun yang sama persis dengan Dockerfile (tag + digest terpin).
+# Image Bun yang sama persis dengan deploy/Dockerfile (tag + digest terpin).
 BUN_IMAGE="oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4"
 docker run --rm --network none \
 	--user "$(id -u):$(id -g)" \
 	--volume "$PWD:/app" \
 	--workdir /app \
-	"$BUN_IMAGE" bun scripts/buat-secret.ts "$@"
+	"$BUN_IMAGE" bun apps/server/scripts/buat-secret.ts "$@"
 chmod 600 .env
 echo ".env siap dengan izin 600. Periksa DOMAIN di dalamnya sebelum deploy."

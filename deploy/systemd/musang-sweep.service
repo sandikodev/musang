@@ -5,4 +5,4 @@ After=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/musang
-ExecStart=/usr/bin/docker compose exec -T app bun scripts/sweep-alerts.ts
+ExecStart=/usr/bin/docker compose --env-file .env -f deploy/compose.yaml exec -T app bun apps/server/scripts/sweep-alerts.ts

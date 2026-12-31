@@ -1,0 +1,14 @@
+@import "@musang/brand/tokens.css";
+@import "tailwindcss";
+
+@theme inline {
+	--color-aman: var(--status-aman);
+	--color-menipis: var(--status-menipis);
+	--color-kritis: var(--status-kritis);
+	--color-basi: var(--status-basi);
+	--font-sans: var(--font-sans);
+}
+
+body {
+	@apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}

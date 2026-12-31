@@ -7,6 +7,10 @@
 set -eu
 
 cd "$(dirname "$0")/.."
+# Compose tinggal di deploy/, .env tinggal di root: --env-file wajib agar
+# interpolasi ${DOMAIN} terbaca. Semua pemanggilan compose lewat $COMPOSE.
+COMPOSE="docker compose --env-file .env -f deploy/compose.yaml"
+
 SIMPAN=0
 HARAP_PROFIL=24
 while [ $# -gt 0 ]; do
@@ -23,7 +27,10 @@ gagal() {
 }
 
 command -v docker >/dev/null 2>&1 || gagal "Docker belum terpasang."
-[ -f litestream.yml ] || gagal "litestream.yml belum ada; backup belum terkonfigurasi."
+if [ -f litestream.yml ] && [ ! -f deploy/litestream.yml ]; then
+	cp litestream.yml deploy/litestream.yml
+fi
+[ -f deploy/litestream.yml ] || gagal "deploy/litestream.yml belum ada; backup belum terkonfigurasi."
 [ -f .env ] || gagal ".env belum ada."
 grep -q '^LITESTREAM_BUCKET=..*' .env || gagal "LITESTREAM_BUCKET kosong di .env."
 
@@ -32,14 +39,14 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 HASIL="backups/restore-drill-${STAMP}.db"
 
 echo "== Restore dari replica ke file sementara =="
-docker compose --profile backup run --rm --no-deps \
+$COMPOSE --profile backup run --rm --no-deps \
 	--volume "$PWD/backups:/backups" litestream \
 	restore -config /etc/litestream.yml -o "/backups/restore-drill-${STAMP}.db" /data/app.db
 
 echo "== Verifikasi hasil restore =="
-docker compose run --rm --no-deps \
+$COMPOSE run --rm --no-deps \
 	--volume "$PWD/backups:/backups:ro" app \
-	bun scripts/cek-db.ts "/backups/restore-drill-${STAMP}.db" --harap-profil "$HARAP_PROFIL"
+	bun apps/server/scripts/cek-db.ts "/backups/restore-drill-${STAMP}.db" --harap-profil "$HARAP_PROFIL"
 
 if [ "$SIMPAN" = "1" ]; then
 	echo "File hasil restore disimpan: $HASIL"
