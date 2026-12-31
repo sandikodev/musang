@@ -1,4 +1,6 @@
 <script lang="ts">
+import Button from './Button.svelte';
+
 /**
  * Tombol salin untuk secret tampil-sekali. Memakai Clipboard API;
  * bila gagal (izin/konteks tidak aman), jujur mengaku gagal dan memilih
@@ -34,13 +36,7 @@ async function salin() {
 </script>
 
 <span class="inline-flex flex-wrap items-center gap-2">
-	<button
-		type="button"
-		onclick={salin}
-		class="min-h-11 rounded-full px-3 text-sm font-semibold text-teal-800 underline-offset-4 ring-1 ring-teal-700/40 hover:underline dark:text-teal-200 dark:ring-teal-300/40"
-	>
-		{label}
-	</button>
+	<Button variant="secondary" onclick={salin} class="rounded-full text-sm">{label}</Button>
 	{#if status === 'tersalin'}
 		<span role="status" class="text-sm font-medium">Tersalin.</span>
 	{:else if status === 'gagal'}

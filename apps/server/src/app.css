@@ -1,31 +1,198 @@
 @import "@musang/brand/tokens.css";
 @import "tailwindcss";
 
+/*
+ * Token tiga lapis "Kokpit Penjaga Malam":
+ * 1. Primitif  — packages/brand/tokens.css (--brand-*, --status-*), satu sumber.
+ * 2. Semantik  — di bawah ini (--surface/--text/--border/--accent/status):
+ *    terang krem hangat, gelap ink. Komponen/route hanya memakai lapis ini
+ *    (lewat utilitas Tailwind di @theme), tidak ada warna one-off stone/teal/red.
+ * 3. Komponen  — token btn/input/card yang dirujuk class ui- dan
+ *    komponen dasar di src/lib/ui.
+ * Kontras pasangan semantik utama dijaga test lib/ui/contrast.test.ts (AA).
+ */
+:root {
+	color-scheme: light;
+	--surface: var(--brand-cream-soft);
+	--surface-raised: var(--brand-white);
+	--surface-sunken: var(--brand-cream-sunken);
+	--text: var(--brand-ink);
+	--text-muted: var(--brand-sage);
+	--border: var(--brand-line);
+	--border-strong: var(--brand-fur-dark);
+	--accent: var(--brand-teal-deep);
+	--accent-hover: var(--brand-ink-2);
+	--accent-text: var(--brand-teal-deep);
+	--on-accent: var(--brand-white);
+	--success: var(--status-aman);
+	--warning: var(--status-menipis);
+	--danger: var(--status-kritis);
+	--on-danger: var(--brand-white);
+	--stale: var(--status-basi);
+	--focus: var(--brand-teal-deep);
+
+	--btn-primary-bg: var(--accent);
+	--btn-primary-bg-hover: var(--accent-hover);
+	--btn-primary-text: var(--on-accent);
+	--btn-secondary-bg: var(--surface-raised);
+	--btn-secondary-text: var(--text);
+	--btn-secondary-border: var(--border);
+	--btn-danger-bg: var(--danger);
+	--btn-danger-text: var(--on-danger);
+	--btn-radius: 0.75rem;
+	--input-bg: var(--surface-raised);
+	--input-text: var(--text);
+	--input-border: var(--border);
+	--input-radius: 0.75rem;
+	--card-bg: var(--surface-raised);
+	--card-border: var(--border);
+	--card-radius: 1rem;
+	--card-shadow: 0 1px 2px rgb(56 34 15 / 0.08), 0 8px 24px -16px rgb(56 34 15 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		color-scheme: dark;
+		--surface: var(--brand-ink);
+		--surface-raised: var(--brand-ink-raised);
+		--surface-sunken: var(--brand-ink-sunken);
+		--text: var(--brand-cream);
+		--text-muted: var(--brand-mist);
+		--border: var(--brand-line-dark);
+		--border-strong: var(--brand-teal);
+		--accent: var(--brand-teal);
+		--accent-hover: var(--brand-cream);
+		--accent-text: var(--brand-teal);
+		--on-accent: var(--brand-ink);
+		--success: var(--status-aman-gelap);
+		--warning: var(--status-menipis-gelap);
+		--danger: var(--status-kritis-gelap);
+		--on-danger: var(--brand-dark);
+		--stale: var(--status-basi-gelap);
+		--focus: var(--brand-teal);
+		--card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+	}
+}
+
 @theme inline {
-	--color-aman: var(--status-aman);
-	--color-menipis: var(--status-menipis);
-	--color-kritis: var(--status-kritis);
-	--color-basi: var(--status-basi);
-	--color-aman-gelap: var(--status-aman-gelap);
-	--color-menipis-gelap: var(--status-menipis-gelap);
-	--color-kritis-gelap: var(--status-kritis-gelap);
-	--color-basi-gelap: var(--status-basi-gelap);
+	--color-surface: var(--surface);
+	--color-raised: var(--surface-raised);
+	--color-sunken: var(--surface-sunken);
+	--color-fg: var(--text);
+	--color-fg-muted: var(--text-muted);
+	--color-line: var(--border);
+	--color-line-strong: var(--border-strong);
+	--color-accent: var(--accent);
+	--color-accent-hover: var(--accent-hover);
+	--color-accent-ink: var(--accent-text);
+	--color-on-accent: var(--on-accent);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-danger: var(--danger);
+	--color-on-danger: var(--on-danger);
+	--color-stale: var(--stale);
 	--font-sans: var(--font-sans);
 }
 
 body {
-	@apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+	background: var(--surface);
+	color: var(--text);
+	font-family: var(--font-sans);
+	-webkit-font-smoothing: antialiased;
 }
 
 /* Fokus keyboard selalu terlihat jelas di semua elemen interaktif. */
 :focus-visible {
-	outline: 3px solid var(--brand-teal-dark);
+	outline: 3px solid var(--focus);
 	outline-offset: 2px;
 	border-radius: 4px;
 }
 
-@media (prefers-color-scheme: dark) {
-	:focus-visible {
-		outline-color: var(--brand-teal);
+::selection {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+html {
+	scroll-behavior: smooth;
+}
+
+/* Gerak hanya menjelaskan perubahan; hormati reduced-motion. */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		/* biome-ignore lint/complexity/noImportantStyles: reduced-motion harus menang atas semua gerak */
+		animation-duration: 0.01ms !important;
+		/* biome-ignore lint/complexity/noImportantStyles: reduced-motion harus menang atas semua gerak */
+		animation-iteration-count: 1 !important;
+		/* biome-ignore lint/complexity/noImportantStyles: reduced-motion harus menang atas semua gerak */
+		scroll-behavior: auto !important;
+		/* biome-ignore lint/complexity/noImportantStyles: reduced-motion harus menang atas semua gerak */
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* --- Lapis komponen: dipakai komponen dasar lib/ui, bukan route langsung --- */
+@layer components {
+	.ui-btn {
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		border-radius: var(--btn-radius);
+		padding-inline: 1rem;
+		font-weight: 600;
+		transition:
+			background-color 150ms ease,
+			color 150ms ease,
+			border-color 150ms ease;
+	}
+	.ui-btn:disabled {
+		opacity: 0.55;
+		cursor: not-allowed;
+	}
+	.ui-btn-primary {
+		background: var(--btn-primary-bg);
+		color: var(--btn-primary-text);
+	}
+	.ui-btn-primary:hover:not(:disabled) {
+		background: var(--btn-primary-bg-hover);
+	}
+	.ui-btn-secondary {
+		background: var(--btn-secondary-bg);
+		color: var(--btn-secondary-text);
+		box-shadow: inset 0 0 0 1px var(--btn-secondary-border);
+	}
+	.ui-btn-secondary:hover:not(:disabled) {
+		box-shadow: inset 0 0 0 2px var(--border-strong);
+	}
+	.ui-btn-danger {
+		background: var(--btn-danger-bg);
+		color: var(--btn-danger-text);
+	}
+	.ui-btn-ghost {
+		color: var(--accent-text);
+		text-decoration-line: underline;
+		text-underline-offset: 4px;
+	}
+	.ui-input {
+		min-height: 2.75rem;
+		width: 100%;
+		border: 1px solid var(--input-border);
+		border-radius: var(--input-radius);
+		background: var(--input-bg);
+		color: var(--input-text);
+		padding-inline: 0.75rem;
+	}
+	textarea.ui-input {
+		padding-block: 0.625rem;
+	}
+	.ui-card {
+		border: 1px solid var(--card-border);
+		border-radius: var(--card-radius);
+		background: var(--card-bg);
+		box-shadow: var(--card-shadow);
 	}
 }

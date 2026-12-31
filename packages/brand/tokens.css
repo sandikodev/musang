@@ -31,12 +31,25 @@
 	--brand-pink: #e5a08e;
 	--brand-blush: #e88b6d;
 	--brand-white: #fff9ee;
+	/* Turunan permukaan/teks untuk lapis semantik aplikasi (app.css):
+	   krem lembut latar terang, ink terangkat kartu gelap, sage/mist teks
+	   redup, garis border non-teks >= 3:1, teal pekat teks aksen terang. */
+	--brand-cream-soft: #fbf1da;
+	--brand-cream-sunken: #f3e3c2;
+	--brand-ink-raised: #09302a;
+	--brand-ink-sunken: #041713;
+	--brand-sage: #41564e;
+	--brand-mist: #c9d8c8;
+	--brand-line: #9a7a56;
+	--brand-line-dark: #4a8577;
+	--brand-teal-deep: #0b5a54;
 
 	/* Warna status kuota (dashboard + shell native). Varian -gelap adalah
 	   padanan terang untuk latar gelap: nilai dasar di latar gelap hanya
-	   3,0–3,9:1, varian ini lolos AA sebagai teks di stone-900/950. */
-	--status-aman: #15803d;
-	--status-menipis: #b45309;
+	   3,0–3,9:1, varian ini lolos AA sebagai teks di ink/ink-raised.
+	   Varian terang dipilih agar teks badge di tint 10%-nya tetap AA. */
+	--status-aman: #166534;
+	--status-menipis: #92400e;
 	--status-kritis: #b91c1c;
 	--status-basi: #6d28d9;
 	--status-aman-gelap: #4ade80;

@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import { enhance } from '$app/forms';
+import Button from './Button.svelte';
 
 /**
  * Konfirmasi dua langkah untuk aksi destruktif form action server.
@@ -14,7 +15,7 @@ let {
 	confirmLabel,
 	description,
 	class: className = '',
-	summaryClass = 'text-red-700 dark:text-red-300',
+	summaryClass = 'text-danger',
 	children
 }: {
 	action: string;
@@ -46,7 +47,7 @@ function batal() {
 	<form
 		method="POST"
 		{action}
-		class="mt-1 space-y-3 rounded-xl bg-red-50 p-3 text-left dark:bg-red-950/60"
+		class="mt-1 space-y-3 rounded-xl bg-danger/10 p-3 text-left"
 		{@attach enhance(() => {
 			pending = true;
 			return async ({ update }) => {
@@ -59,24 +60,13 @@ function batal() {
 			};
 		})}
 	>
-		<p class="text-sm text-red-900 dark:text-red-100">{description}</p>
+		<p class="text-sm text-danger">{description}</p>
 		{@render children?.()}
 		<div class="flex flex-wrap gap-2">
-			<button
-				type="submit"
-				disabled={pending}
-				class="min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white disabled:opacity-50"
-			>
+			<Button type="submit" variant="danger" disabled={pending}>
 				{pending ? 'Memproses…' : confirmLabel}
-			</button>
-			<button
-				type="button"
-				disabled={pending}
-				onclick={batal}
-				class="min-h-11 rounded-xl px-4 font-semibold ring-1 ring-stone-300 disabled:opacity-50 dark:ring-stone-600"
-			>
-				Batal
-			</button>
+			</Button>
+			<Button variant="secondary" disabled={pending} onclick={batal}>Batal</Button>
 		</div>
 	</form>
 </details>

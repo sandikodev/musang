@@ -1,1 +1,1 @@
-<p class="text-stone-500">Keluar…</p>
+<p class="text-fg-muted">Keluar…</p>

@@ -22,17 +22,12 @@ let totpUri = $state('');
 let backupCodes = $state<string[]>([]);
 let pushAktif = $state(untrack(() => data.pushSubscriptions.length > 0));
 
-const inputClass =
-	'min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 dark:border-stone-700 dark:bg-stone-900';
-const buttonClass =
-	'min-h-11 rounded-xl bg-teal-700 px-4 font-semibold text-white disabled:opacity-50';
-const sectionClass =
-	'rounded-2xl bg-white p-4 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800';
+const inputClass = 'ui-input';
+const buttonClass = 'ui-btn ui-btn-primary';
+const sectionClass = 'ui-card p-4 sm:p-5';
 const labelClass = 'mb-1 block text-sm font-medium';
-const batalClass =
-	'min-h-11 rounded-xl px-4 font-semibold ring-1 ring-stone-300 disabled:opacity-50 dark:ring-stone-600';
-const bahayaClass =
-	'min-h-11 rounded-xl bg-red-700 px-4 font-semibold text-white disabled:opacity-50';
+const batalClass = 'ui-btn ui-btn-secondary';
+const bahayaClass = 'ui-btn ui-btn-danger';
 
 function tampilkan(
 	hasil: { error?: { message?: string | undefined } | null | undefined },
@@ -193,21 +188,15 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 </script>
 
 <h1 class="mb-1 text-2xl font-bold">Keamanan akun</h1>
-<p class="mb-5 text-sm text-stone-500 dark:text-stone-400">{data.email}</p>
+<p class="mb-5 text-sm text-fg-muted">{data.email}</p>
 
 {#if galat}
-	<p
-		role="alert"
-		class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
-	>
+	<p role="alert" class="mb-4 rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">
 		{galat}
 	</p>
 {/if}
 {#if pesan}
-	<p
-		role="status"
-		class="mb-4 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900 dark:bg-teal-950 dark:text-teal-100"
-	>
+	<p role="status" class="mb-4 rounded-xl bg-success/10 px-4 py-3 text-sm text-success">
 		{pesan}
 	</p>
 {/if}
@@ -215,12 +204,12 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 <div class="space-y-4">
 	<section class={sectionClass}>
 		<h2 class="font-semibold">Passkey</h2>
-		<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
+		<p class="mt-1 text-sm text-fg-muted">
 			Masuk tanpa kata sandi memakai sidik jari, wajah, atau kunci keamanan.
 		</p>
 		<ul class="mt-3 space-y-2 text-sm">
 			{#each data.passkeys as passkey (passkey.id)}
-				<li class="border-t border-stone-100 pt-2 dark:border-stone-800">
+				<li class="border-t border-line pt-2">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<span>
 							{passkey.name} · {passkey.deviceType}{passkey.backedUp ? ' · tersinkron' : ''}
@@ -230,15 +219,15 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 								type="button"
 								disabled={sibukAksi !== null}
 								onclick={() => (konfirmasiHapusPasskey = passkey.id)}
-								class="min-h-11 rounded-full px-3 text-sm text-red-700 underline-offset-4 hover:underline disabled:opacity-50 dark:text-red-300"
+								class="min-h-11 rounded-full px-3 text-sm text-danger underline-offset-4 hover:underline disabled:opacity-50"
 							>
 								Hapus…
 							</button>
 						{/if}
 					</div>
 					{#if konfirmasiHapusPasskey === passkey.id}
-						<div class="mt-1 space-y-3 rounded-xl bg-red-50 p-3 dark:bg-red-950/60">
-							<p class="text-sm text-red-900 dark:text-red-100">
+						<div class="mt-1 space-y-3 rounded-xl bg-danger/10 p-3">
+							<p class="text-sm text-danger">
 								Hapus passkey “{passkey.name}”? Perangkat itu tidak bisa lagi masuk dengan passkey
 								ini. Tindakan ini tidak bisa dibatalkan.
 							</p>
@@ -264,7 +253,7 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 					{/if}
 				</li>
 			{:else}
-				<li class="text-stone-500 dark:text-stone-400">Belum ada passkey.</li>
+				<li class="text-fg-muted">Belum ada passkey.</li>
 			{/each}
 		</ul>
 		<div class="mt-3 space-y-3">
@@ -285,7 +274,7 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 
 	<section class={sectionClass}>
 		<h2 class="font-semibold">TOTP {data.twoFactorEnabled ? '(aktif)' : '(belum aktif)'}</h2>
-		<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
+		<p class="mt-1 text-sm text-fg-muted">
 			Kode sekali pakai dari aplikasi autentikator. Aksi TOTP butuh kata sandi Anda.
 		</p>
 		<div class="mt-3 space-y-3">
@@ -309,7 +298,7 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 				</button>
 			{/if}
 			{#if totpUri}
-				<div class="rounded-xl bg-white p-3 dark:bg-stone-100">
+				<div class="rounded-xl bg-raised p-3 bg-raised">
 					<!-- QR dibuat lokal dari URI TOTP oleh uqr; tidak ada data yang dikirim keluar. -->
 					{@html renderSVG(totpUri, { border: 2 })}
 				</div>
@@ -334,9 +323,7 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 				</button>
 			{/if}
 			{#if backupCodes.length > 0}
-				<div
-					class="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
-				>
+				<div class="rounded-xl bg-warning/10 p-3 text-sm text-warning">
 					<p class="font-semibold">Backup code — simpan sekarang, hanya tampil sekali:</p>
 					<ul id="backup-codes" class="mt-2 grid grid-cols-2 gap-1 font-mono">
 						{#each backupCodes as code (code)}
@@ -354,8 +341,8 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 			{/if}
 			{#if data.twoFactorEnabled}
 				{#if konfirmasiBackupCodes}
-					<div class="space-y-3 rounded-xl bg-amber-50 p-3 dark:bg-amber-950/60">
-						<p class="text-sm text-amber-900 dark:text-amber-100">
+					<div class="space-y-3 rounded-xl bg-warning/10 p-3">
+						<p class="text-sm text-warning">
 							Buat backup code baru? Backup code lama langsung tidak berlaku. Kode baru hanya tampil
 							sekali.
 						</p>
@@ -379,8 +366,8 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 						</div>
 					</div>
 				{:else if konfirmasiMatikanTotp}
-					<div class="space-y-3 rounded-xl bg-red-50 p-3 dark:bg-red-950/60">
-						<p class="text-sm text-red-900 dark:text-red-100">
+					<div class="space-y-3 rounded-xl bg-danger/10 p-3">
+						<p class="text-sm text-danger">
 							Matikan TOTP? Login berikutnya tidak lagi meminta kode autentikator, jadi akun hanya
 							dilindungi kata sandi (dan passkey bila ada).
 						</p>
@@ -417,7 +404,7 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 							type="button"
 							disabled={sibukAksi !== null || !kataSandi}
 							onclick={() => (konfirmasiMatikanTotp = true)}
-							class="min-h-11 rounded-xl px-4 font-semibold text-red-700 ring-1 ring-red-300 disabled:opacity-50 dark:text-red-300 dark:ring-red-800"
+							class="min-h-11 rounded-xl px-4 font-semibold text-danger ring-1 ring-danger disabled:opacity-50"
 						>
 							Matikan TOTP…
 						</button>
@@ -429,7 +416,7 @@ const secretTotp = $derived(totpUri ? (new URL(totpUri).searchParams.get('secret
 
 	<section class={sectionClass}>
 		<h2 class="font-semibold">Notifikasi push</h2>
-		<p class="mt-1 text-sm text-stone-500 dark:text-stone-400">
+		<p class="mt-1 text-sm text-fg-muted">
 			{#if data.vapidPublicKey}
 				{pushAktif
 					? 'Perangkat ini terdaftar untuk alert kuota kritis.'
