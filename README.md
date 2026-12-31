@@ -46,6 +46,19 @@ Setelah itu registrasi publik tertutup: pengguna baru hanya lewat undangan.
 
 Untuk pengembangan: `bun run dev`.
 
+## Preview lewat Cloudflare Tunnel
+
+Satu perintah untuk mencoba dari perangkat lain sebelum ada VPS:
+
+```sh
+bun run preview:tunnel
+```
+
+Memakai `.env.preview` + `data/preview.db` terpisah, membuka Quick Tunnel
+Cloudflare, dan mencetak URL preview. Panduan lengkap, tunnel bernama
+dengan domain sendiri, dan troubleshooting ada di
+`docs/preview-cloudflare-tunnel.md`.
+
 ## Perintah sehari-hari
 
 | Perintah                                  | Fungsi                                                                           |
@@ -63,6 +76,7 @@ Untuk pengembangan: `bun run dev`.
 | `bun run db:cek <file.db>`                | Verifikasi integritas + hitung profil file database                              |
 | `bun run db:snapshot <sumber> <tujuan>`   | Snapshot konsisten SQLite (VACUUM INTO)                                          |
 | `bun run ikon:buat`                       | Buat ulang ikon PWA PNG 192/512/maskable                                         |
+| `bun run preview:tunnel`                  | Preview satu perintah lewat Cloudflare Tunnel (database preview terpisah)        |
 | `bun run audit`                           | `bun audit --audit-level=high`                                                   |
 
 ## Check-in akun

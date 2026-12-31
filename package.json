@@ -33,7 +33,8 @@
 		"ikon:buat": "bun scripts/buat-ikon.ts",
 		"secret:buat": "bun scripts/buat-secret.ts",
 		"db:cek": "bun scripts/cek-db.ts",
-		"db:snapshot": "bun scripts/snapshot-db.ts"
+		"db:snapshot": "bun scripts/snapshot-db.ts",
+		"preview:tunnel": "bun scripts/preview-tunnel.ts"
 	},
 	"dependencies": {
 		"@better-auth/passkey": "1.7.32",

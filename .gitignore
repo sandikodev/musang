@@ -6,6 +6,10 @@ backups/
 .env
 .env.*
 !.env.example
+.env.preview
+data/preview.db
+data/preview.db-wal
+data/preview.db-shm
 litestream.yml
 ekspor*.json
 *.db
