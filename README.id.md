@@ -86,6 +86,10 @@ bertanda tangan yang bisa dicabut.
 
 ## Fitur
 
+- 🖥️ **Aplikasi native semua platform** — satu shell Tauri 2 untuk
+  Windows, macOS, Linux (AppImage/deb/rpm), Android, dan iOS: masukkan URL
+  instance sekali, aplikasi membuka dashboard self-hosted Anda. Trial
+  build hanya manual; lihat [Aplikasi native](#aplikasi-native-tauri-2--trial-build).
 - 📱 **Dashboard PWA mobile-first** — semua profil terpantau dalam satu
   layar, terurut kesiapan: aman, menipis (≥ 80% terpakai), kritis (≥ 95%),
   atau basi (tidak melapor 24 jam).
@@ -235,7 +239,12 @@ Valibot di semua boundary, Better Auth (invite-only, passkey + TOTP),
 Drizzle di atas `bun:sqlite`. Route tipis memanggil use-case application;
 domain (aturan kuota, alert, HMAC pairing) murni dan teruji; arah
 dependensi ditegakkan dependency-cruiser. Waktu disimpan epoch ms UTC,
-ditampilkan Asia/Jakarta. Selengkapnya di
+ditampilkan Asia/Jakarta. Shell native ada di `src-tauri/` (inti Rust,
+identifier `dev.sandiko.musang`) dengan halaman pemilih instance terbundel
+di `native-shell/`; proyek Android/Apple hasil generate (`src-tauri/gen/`)
+tidak di-commit dan dibuat ulang tiap build. Halaman instance remote tidak
+mendapat akses bridge native (capabilities hanya `core:default`, tanpa
+`remote.urls`). Selengkapnya di
 [docs/architecture.md](docs/architecture.md) dan ADR di
 [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 
@@ -251,6 +260,38 @@ ditampilkan Asia/Jakarta. Selengkapnya di
 
 Semua konfigurasi ada di [docs/configuration.md](docs/configuration.md).
 
+## Aplikasi native (Tauri 2) — trial build
+
+Satu shell native mencakup desktop dan mobile; isinya pemilih instance
+tipis di sekeliling server self-hosted Anda, bukan salinan kedua aplikasi:
+
+| Platform | Bundle                      | Status trial build                        |
+| -------- | --------------------------- | ----------------------------------------- |
+| Windows  | Installer NSIS, MSI         | Unsigned (SmartScreen memperingatkan)     |
+| macOS    | `.app` universal, DMG       | Ad-hoc, belum dinotarisasi                |
+| Linux    | AppImage, `.deb`, `.rpm`    | AppImage jalan di Arch/Debian/Ubuntu      |
+| Android  | APK (debug + release), AAB  | APK debug bisa diinstal; release unsigned |
+| iOS      | `.app` (simulator + device) | Simulator jalan; build device unsigned    |
+
+Belum ada **unduhan resmi**. Bundle native hanya dibangun di workflow
+manual _Trial Build (Tauri)_ (`.github/workflows/trial-build.yml`,
+`workflow_dispatch` oleh pemilik), yang mengunggah artifact uji retensi
+14 hari — tanpa tag, GitHub Release, atau publish apa pun. Release resmi
+bertanda tangan hanya atas permintaan eksplisit pemilik. Sementara itu,
+build sendiri:
+
+```sh
+bun install --frozen-lockfile
+bun run tauri:dev     # jendela desktop pengembangan (butuh Rust stable)
+bun run tauri:build   # bundle desktop sesuai OS Anda
+```
+
+Android butuh SDK/NDK + JDK 17, iOS butuh Xcode di macOS, Linux butuh
+paket sistem WebKitGTK. Prasyarat lengkap per platform, perintah, secret
+signing untuk release nanti, dan arti "unsigned" di tiap platform:
+[docs/native-builds.id.md](docs/native-builds.id.md)
+([versi Inggris lengkap](docs/native-builds.md)).
+
 ## Perintah sehari-hari
 
 | Perintah                                          | Fungsi                                                                           |
@@ -262,6 +303,8 @@ Semua konfigurasi ada di [docs/configuration.md](docs/configuration.md).
 | `bun run undangan:buat alice@example.com member`  | Buat tautan undangan 24 jam                                                      |
 | `bun run alert:sweep`                             | Evaluasi alert + kirim outbox                                                    |
 | `bun run preview:tunnel`                          | Preview satu perintah lewat Cloudflare Tunnel                                    |
+| `bun run tauri:dev` / `bun run tauri:build`       | Shell native desktop (Tauri 2): pengembangan / bundle — docs/native-builds.id.md |
+| `bun run tauri:android` / `bun run tauri:ios`     | Build native Android / iOS (SDK/NDK/JDK 17, resp. Xcode)                         |
 | `bun run audit`                                   | `bun audit --audit-level=high`                                                   |
 
 Daftar lengkap ada di [README.md](README.md#everyday-commands).
@@ -275,6 +318,9 @@ Daftar lengkap ada di [README.md](README.md#everyday-commands).
       dengan satu perintah.
 - [ ] Kanal alert tambahan dan preferensi notifikasi per pengguna.
 - [ ] Instance demo publik dengan data sintetis.
+- [ ] Release native resmi bertanda tangan (Windows/macOS/Linux/Android/
+      iOS) setelah pemilik menyetujui distribusi dan signing; sampai saat
+      itu trial build hanya artifact manual.
 
 ## FAQ
 

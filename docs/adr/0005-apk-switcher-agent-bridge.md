@@ -1,6 +1,12 @@
 # ADR 0005 — APK Capacitor, switcher tanpa kustodi sesi, agent bridge mailbox
 
-Status: diusulkan (menunggu persetujuan pemilik, 31 Desember 2026).
+Status: diterima dengan perubahan (keputusan pemilik, 31 Desember 2026).
+Bagian native/APK (poin 1, 2, dan 6 di bawah — Capacitor, pengecualian
+Node, dan workflow release APK) **digantikan Tauri 2** oleh
+[ADR 0006](0006-tauri-2-desktop-mobile.md) agar satu codebase mencakup
+desktop Windows/macOS/Linux sekaligus Android/iOS; teks Capacitor di bawah
+dipertahankan sebagai catatan historis. Poin 3–5 (switcher tanpa kustodi
+sesi, agent bridge mailbox, push) diterima dan tetap berlaku.
 Riset lengkap: [`../architecture.md`](../architecture.md); ringkasan
 Indonesia: [`../arsitektur.md`](../arsitektur.md). Sumber diakses
 31 Desember 2026.

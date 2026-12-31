@@ -94,6 +94,10 @@ revocable pairing token.
 
 ## Features
 
+- 🖥️ **Native apps for every platform** — one Tauri 2 shell for Windows,
+  macOS, Linux (AppImage/deb/rpm), Android, and iOS: enter your instance
+  URL once and the app opens your self-hosted dashboard. Trial builds are
+  manual-only; see [Native apps](#native-apps-tauri-2--trial-builds).
 - 📱 **Mobile-first PWA dashboard** — every monitored profile on one screen,
   sorted by readiness, with quota state at a glance: safe, running low
   (≥ 80% used), critical (≥ 95%), or stale (no report for 24 hours).
@@ -268,6 +272,13 @@ the domain layer (quota rules, alerts, pairing HMAC) is pure and heavily
 tested; dependency direction is enforced by dependency-cruiser. Timestamps
 are stored as UTC epoch milliseconds and displayed in Asia/Jakarta.
 
+The native shell lives in `src-tauri/` (Rust core, identifier
+`dev.sandiko.musang`) with its bundled instance-picker page in
+`native-shell/`; generated Android/Apple projects (`src-tauri/gen/`) are
+not committed and are regenerated per build. Remote instance pages get no
+native-bridge access (capabilities are `core:default` only, no
+`remote.urls`).
+
 Read more in [docs/architecture.md](docs/architecture.md) and the ADRs in
 [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 
@@ -283,6 +294,39 @@ Read more in [docs/architecture.md](docs/architecture.md) and the ADRs in
 
 Configuration for every path is documented in
 [docs/configuration.md](docs/configuration.md).
+
+## Native apps (Tauri 2) — trial builds
+
+One native shell covers desktop and mobile; it is a thin instance picker
+around your self-hosted server, not a second copy of the app:
+
+| Platform | Bundle                      | Trial-build status                      |
+| -------- | --------------------------- | --------------------------------------- |
+| Windows  | NSIS installer, MSI         | Unsigned (SmartScreen warns)            |
+| macOS    | Universal `.app`, DMG       | Ad-hoc signed, not notarized            |
+| Linux    | AppImage, `.deb`, `.rpm`    | AppImage runs on Arch/Debian/Ubuntu     |
+| Android  | APK (debug + release), AAB  | Debug APK installable; release unsigned |
+| iOS      | `.app` (simulator + device) | Simulator runs; device build unsigned   |
+
+There is **no official download yet**. Native bundles are built only in
+the manual-only _Trial Build (Tauri)_ workflow
+(`.github/workflows/trial-build.yml`, `workflow_dispatch` by the
+maintainer), which uploads test artifacts retained for 14 days — it
+creates no tag, no GitHub Release, and publishes nothing. An official
+signed release happens only on the owner's explicit request. Until then,
+build it yourself:
+
+```sh
+bun install --frozen-lockfile
+bun run tauri:dev     # desktop dev window (needs Rust stable)
+bun run tauri:build   # desktop bundle for your OS
+```
+
+Android needs the SDK/NDK + JDK 17, iOS needs Xcode on macOS, and Linux
+needs WebKitGTK system packages. Full per-platform prerequisites,
+commands, signing secrets for a future release, and what "unsigned" means
+on each platform: [docs/native-builds.md](docs/native-builds.md)
+([ringkasan Indonesia](docs/native-builds.id.md)).
 
 ## Everyday commands
 
@@ -301,6 +345,8 @@ Configuration for every path is documented in
 | `bun run db:cek <file.db>`                        | Verify database integrity and count profiles                                          |
 | `bun run db:snapshot <src> <dst>`                 | Consistent SQLite snapshot (`VACUUM INTO`)                                            |
 | `bun run preview:tunnel`                          | One-command Cloudflare Tunnel preview                                                 |
+| `bun run tauri:dev` / `bun run tauri:build`       | Native desktop shell (Tauri 2) dev window / bundle — see docs/native-builds.md        |
+| `bun run tauri:android` / `bun run tauri:ios`     | Native Android / iOS build (SDK/NDK/JDK 17, resp. Xcode)                              |
 | `bun run audit`                                   | `bun audit --audit-level=high`                                                        |
 
 ## Roadmap
@@ -312,6 +358,9 @@ Configuration for every path is documented in
       with one command.
 - [ ] More alert channels and per-user notification preferences.
 - [ ] Public demo instance with synthetic data.
+- [ ] Official signed native releases (Windows/macOS/Linux/Android/iOS)
+      once the owner approves distribution and signing; trial builds are
+      manual-only artifacts until then.
 
 Ideas and votes live in GitHub Discussions and issues — see
 [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -54,6 +54,7 @@ tag **and** digest.
 | Backup                                  | Litestream → S3/R2                                |
 | Edge                                    | Caddy (automatic HTTPS)                           |
 | Adapter                                 | `@sveltejs/adapter-bun`                           |
+| Native shell                            | Tauri 2 (Windows/macOS/Linux/Android/iOS)         |
 
 Node.js, npm, yarn, pnpm, TSX/JSX, React, ESLint, and Prettier are banned
 repo-wide and enforced by `bun run larangan` plus CI
@@ -72,6 +73,8 @@ src/lib/server/        auth, db, env, application (use-cases), Drizzle schema
 src/lib/ui/            presentational components
 src/service-worker/    caches shell/assets only, never private data
 scripts/               migrate, import, add account, token, invite, sweep, …
+src-tauri/             Tauri 2 native shell (Rust core, identifier dev.sandiko.musang)
+native-shell/          static instance-picker page bundled into native builds
 deploy/                VPS bootstrap, deploy/rollback, secrets, restore drill
 drizzle/               committed, hand-written, reviewed SQL migrations
 docs/adr/              architecture decision records
@@ -162,36 +165,45 @@ the Drizzle schema in `src/lib/server/schema.ts`:
 
 ---
 
-# Proposed evolution: Android APK, account switching, and agent bridge
+# Native apps (Tauri 2), account switching, and agent bridge
 
-> **Status: research proposal, not implemented.** Written 31 December 2026
-> from the sources listed at the end of this document (all accessed
-> 31 December 2026). The decision record is
-> [ADR 0005](adr/0005-apk-switcher-agent-bridge.md) (proposed, awaiting owner
-> approval). A Bahasa Indonesia summary lives in
-> [`arsitektur.md`](arsitektur.md). Nothing below changes the security
-> invariants above; where a popular technique would break them, this
-> document says so explicitly instead of quietly adopting it.
+> **Status: native shell implemented; switcher/bridge still proposal.**
+> Written 31 December 2026 from the sources listed at the end of this
+> document (all accessed 31 December 2026), then updated the same day when
+> the owner decided the native app must cover desktop **and** mobile:
+> [ADR 0005](adr/0005-apk-switcher-agent-bridge.md) was accepted with its
+> native part superseded by [ADR 0006](adr/0006-tauri-2-desktop-mobile.md)
+> — **Tauri 2 replaced the originally proposed Capacitor shell**. The
+> Tauri scaffold (`src-tauri/` + `native-shell/` instance picker) and the
+> manual-only trial-build workflow exist; how to build per platform is in
+> [`native-builds.md`](native-builds.md). Account switching and the agent
+> bridge below remain a research proposal, not implemented. A Bahasa
+> Indonesia summary lives in [`arsitektur.md`](arsitektur.md). Nothing
+> below changes the security invariants above; where a popular technique
+> would break them, this document says so explicitly instead of quietly
+> adopting it.
 
-Three requests drive this proposal:
+Three requests drive this work:
 
-1. An installable **Android APK** (with manual-only release CI/CD).
+1. Installable **native apps for Windows, macOS, Linux, Android, and iOS**
+   from one codebase (Tauri 2), with manual-only trial-build CI and
+   official releases only on explicit owner request.
 2. **Switching between Muse accounts** from inside the app.
 3. An **agent bridge** so monitored accounts can coordinate and hand tasks to
    each other.
 
-The honest headline: (1) is straightforward engineering with real trade-offs;
-(2) is only partially possible without holding muse.ai sessions, which this
-project refuses to do; (3) is fully possible on top of the existing pairing
-tokens, as long as it is a mailbox between _profiles_, not a remote control
-for muse.ai.
+The honest headline: (1) is implemented as a thin instance-picker shell
+with real signing/distribution trade-offs (below); (2) is only partially
+possible without holding muse.ai sessions, which this project refuses to
+do; (3) is fully possible on top of the existing pairing tokens, as long as
+it is a mailbox between _profiles_, not a remote control for muse.ai.
 
-## Target architecture (proposed)
+## Target architecture
 
 ```mermaid
 flowchart TB
-    subgraph phone["Android phone"]
-        APK["Musang APK (Capacitor shell)<br/>bundled static SvelteKit client<br/>server-URL picker · Keystore token<br/>biometric unlock · Custom Tab opener"]
+    subgraph phone["User device (desktop or phone)"]
+        APP["Musang native app (Tauri 2 shell)<br/>bundled instance picker (native-shell/)<br/>opens the chosen self-hosted instance<br/>no native bridge for remote origins"]
         PWA["Installed PWA / browser<br/>(same server, Web Push)"]
         CT["Chrome Custom Tab<br/>muse.ai — session owned<br/>by the browser, never by Musang"]
     end
@@ -204,23 +216,32 @@ flowchart TB
         A1["Profile A agent / check-in client<br/>pairing token, HMAC-signed"]
         A2["Profile B agent / check-in client<br/>pairing token, HMAC-signed"]
     end
-    APK -->|"HTTPS, bearer session"| API
+    APP -->|"HTTPS, instance session"| API
     PWA -->|"HTTPS, cookie session"| API
-    APK -.->|"deep link: open profile"| CT
+    APP -.->|"deep link: open profile"| CT
     A1 -->|"check-in + bridge poll/ack"| API
     A2 -->|"check-in + bridge poll/ack"| API
     API --> DB
     API --> OUT
-    OUT -.->|"push wake-up (no message body)"| APK
+    OUT -.->|"push wake-up (no message body)"| APP
     OUT -.->|"Web Push"| PWA
 ```
 
-Key properties: the server stays the single source of truth; the APK is a
-_client_ of any self-hosted instance (the user types/picks the server URL);
-muse.ai is only ever opened in the browser/Custom Tab; agents talk to
-Musang, never to each other directly and never through a muse.ai session.
+Key properties: the server stays the single source of truth; the native
+app is a _client_ of any self-hosted instance (the user types/picks the
+server URL once); muse.ai is only ever opened in the browser/Custom Tab;
+agents talk to Musang, never to each other directly and never through a
+muse.ai session. The bundled picker runs on a local origin with
+`core:default` capabilities only and no `remote.urls`, so the remote
+instance page gets no IPC/native bridge access (ADR 0006).
 
-## 1. Android APK options for a SvelteKit app
+## 1. Native app options for a SvelteKit app (decision: Tauri 2)
+
+> The comparison below is the original 31 December 2026 research, kept as
+> history. It recommended Capacitor for an Android-only APK; the owner
+> then required desktop + mobile from one codebase, which flipped the
+> decision to **Tauri 2** (ADR 0006). Read Capacitor mentions below as
+> "the replaced option", not the active path.
 
 ### The constraint that shapes everything
 
@@ -235,14 +256,16 @@ with bearer-token auth — a real refactor, not a wrapper flag. The two options
 that avoid that refactor (TWA, PWA) do so by loading the live site in the
 browser engine, which caps their native capabilities.
 
-A tempting shortcut — Capacitor `server.url` pointing at the remote site so
-the existing SSR app loads inside the WebView — is **rejected**: Capacitor's
-own maintainers document it as not intended for production (store rejection
-risk), and `allowNavigation` to a remote origin grants that origin access to
-the native bridge. For a self-hosted app where the "remote origin" is whatever
-server the user typed in, that would hand native plugins (secure storage,
-biometrics) to an arbitrary server. Bundled assets + API calls keep the trust
-boundary where it belongs.
+A tempting shortcut — pointing the shell at the remote site so the
+existing SSR app loads inside the WebView with full native-bridge access
+(the historical Capacitor `server.url` pattern) — is **rejected**: for a
+self-hosted app where the "remote origin" is whatever server the user
+typed in, that would hand native plugins (secure storage, biometrics) to
+an arbitrary server. The implemented Tauri shell therefore bundles only
+the instance picker, navigates to the chosen instance, and grants remote
+origins **no** IPC access (capabilities are `core:default` for the local
+window, with no `remote.urls`). A future bundled static client would talk
+to the server over a JSON API instead — that refactor is not done yet.
 
 ### Comparison
 
@@ -279,34 +302,42 @@ boundary where it belongs.
   **Web Push (VAPID) stays the primary, self-host-friendly channel**; FCM is
   an optional enhancement, and push payloads must never contain bridge
   message bodies — only "you have mail, open the app".
-- **Secure storage / biometrics.** The APK stores exactly one secret: the
+- **Secure storage / biometrics.** A future bundled client would store
+  exactly one secret: the
   Musang bearer session token. It belongs in Android Keystore-backed storage
-  (community secure-storage plugin), optionally gated by biometric unlock.
-  Biometrics are a local unlock convenience, not server authentication.
-  `@capacitor/preferences`/localStorage are not secure storage.
+  (OS keychain/keystore via a Tauri plugin), optionally gated by
+  biometric unlock. Biometrics are a local unlock convenience, not server
+  authentication. Plain localStorage/preferences are not secure storage.
 - **Passkeys.** Android WebView WebAuthn is off by default and, when enabled
   via AndroidX WebKit `setWebAuthenticationSupport`, only covers RP domains
   linked to the app via Digital Asset Links; the robust path is a native
   Credential Manager bridge plugin (community plugins exist, e.g. Capgo's
   passkey shim) plus each server serving `/.well-known/assetlinks.json` with
   the official app's signing fingerprint. That is doable but is its own
-  project. Phase A ships password + TOTP in the APK; passkey sign-in remains
-  available in the PWA/browser, and APK passkey support is a later,
-  separately-approved step. Custom Tabs/Auth Tab, by contrast, get full
+  project. The native shell signs in on the instance itself (password +
+  TOTP, passkey where the WebView/browser supports it); native passkey
+  support is a later, separately-approved step. Custom Tabs/Auth Tab, by contrast, get full
   browser WebAuthn — one more reason muse.ai itself is opened there, never
   in the app WebView.
-- **Auth for the static client.** Better Auth's `bearer` plugin turns the
-  session into an `Authorization: Bearer` token for cookie-less clients;
-  server must add Capacitor origins (`https://localhost` Android,
-  `capacitor://localhost` iOS) to trusted origins, allow CORS for them, and
-  expose the `set-auth-token` header. The web UI keeps cookie sessions;
-  both coexist.
+- **Auth for a future static client.** Better Auth's `bearer` plugin turns
+  the session into an `Authorization: Bearer` token for cookie-less
+  clients; the server would need to trust the Tauri local origins
+  (`tauri://localhost`, `http://tauri.localhost`), allow CORS for them,
+  and expose the `set-auth-token` header. The web UI keeps cookie
+  sessions; both would coexist. Today's shell needs none of this — it
+  opens the instance and uses its normal cookie session.
 - **Background work.** Neither shell gives trustworthy periodic background
   execution for a quota watcher; design for foreground polling + push
   wake-up + server-side sweep (which already exists), not for a phone-side
   cron.
 
 ### Signing and distribution
+
+Current state: trial builds only — unsigned/ad-hoc artifacts from the
+manual-only workflow, no official download yet. Per-platform unsigned
+limits and the reserved signing secrets are in
+[`native-builds.md`](native-builds.md). The Android distribution notes
+below apply when the owner approves an official release.
 
 - **GitHub Release sideload (recommended first):** signed APK attached to a
   manually-created release, SHA-256 checksums published, users enable
@@ -326,33 +357,31 @@ boundary where it belongs.
   sideload users cannot update in place. Back it up offline; CI gets it only
   as a base64 GitHub Secret (see §5).
 
-### Recommendation
+### Recommendation (superseded by ADR 0006)
 
-**Primary: Capacitor bundled static client**, because it is the only option
-that simultaneously (a) produces one APK usable against any self-hosted
-instance, (b) has a mature plugin ecosystem for the exact native features we
-need (Custom Tab, push, secure storage, biometrics, app links), and (c)
-keeps iOS possible later without a rewrite. Its costs are accepted openly:
-the static-client/API refactor, and a narrow, documented exception to the
-Bun-only convention — Capacitor packages are installed and locked with Bun
-(`bun.lock` stays the only lockfile; Biome still formats/lints everything),
-but the Capacitor CLI officially requires Node.js 22+, so `cap sync`-style
-steps run **only in the manual release workflow / a maintainer machine**,
-never in the app's runtime, build, or CI quality gates. If even that
-exception is unacceptable, the fallback below is the answer, not Tauri.
+**Decision: Tauri 2 for desktop + mobile.** The original research
+recommended a Capacitor bundled static client for an Android-only APK
+(mature plugins, one APK for any self-hosted instance) and said "Tauri 2:
+not now — revisit if a desktop app ever becomes a goal, where Tauri's
+calculus flips." The owner made desktop a goal the same day
+(Windows/macOS/Linux native, AppImage for Arch/Debian/Ubuntu, plus
+Android/iOS), so the calculus flipped: Capacitor has no desktop path,
+while Tauri 2 covers all five platforms from one Rust core, its CLI is a
+Rust binary run via Bun (the Node.js exception Capacitor required
+disappears), and anyone can trial-build and contribute per platform. The
+accepted costs are the Rust + NDK/Gradle + Xcode maintenance matrix and
+DIY native plugins (FCM, passkey bridge, secure storage) — see ADR 0006
+and [`native-builds.md`](native-builds.md).
 
-**Fallback / interim: TWA (hand-written Gradle project, no Bubblewrap CLI) or
-just the PWA.** A TWA for the maintainer's own domain can ship in days with
-zero refactor and perfect passkey/Web Push behaviour, and is a good way to
-validate "do users actually want an icon/APK?" before the Capacitor refactor.
-Its ceiling is structural: one domain per APK, no native features.
+What shipped first is deliberately thin: a bundled instance-picker shell
+(`native-shell/` as `frontendDist`) that opens the user's own instance,
+with no native bridge exposed to remote origins. The heavier static
+client + JSON API + bearer-auth refactor from the original proposal
+remains future work, gated on the switcher/bridge phases below.
 
-**Tauri 2: not now.** It is genuinely attractive (small APK, Rust CLI keeps
-Node out, SvelteKit SPA support is well-trodden), but for a solo-maintained
-project the mobile plugin gaps land exactly on our needs — FCM push, passkey
-bridge, secure storage are DIY Kotlin/Rust — and the Rust+NDK+Gradle matrix
-is the heaviest maintenance load of the four. Revisit if a desktop app ever
-becomes a goal, where Tauri's calculus flips.
+**Fallback / interim: the PWA** (and optionally a TWA for a single
+domain). The PWA already works everywhere with passkey + Web Push; its
+ceiling is structural — no native features, no store presence.
 
 ## 2. Switching Muse accounts: what is real, what is not
 
@@ -367,7 +396,7 @@ or hold the account's web session ourselves.
 
 This project refuses the third: **no muse.ai password or session cookie is
 accepted, stored, or transmitted** (ADR 0002) — not on the server, and, by
-the same principle, not harvested or exported by the APK. Reasons, in order:
+the same principle, not harvested or exported by the app. Reasons, in order:
 a stored session cookie is a bearer credential for the whole Meta-linked
 account (whoever copies it _is_ the account); Meta's terms prohibit
 accessing its products by automated means without prior permission and
@@ -384,7 +413,7 @@ the project's identity, with the risks above stated in the release notes.
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | (a) Profile switcher inside Musang | Tap a profile → dashboard, alerts, bridge inbox, and actions re-scope to that account; "active profile" is always visible; best-quota / ready-now sorting | Pure Musang state (`monitored_profiles` + per-profile access). No muse.ai session involved.                                                                                                                             |
 | (b) Pairing token per account      | Each account reports quota/status and (later) bridge presence by itself                                                                                   | Existing HMAC-signed check-in; token scoped, revocable, hash-only at rest.                                                                                                                                              |
-| (c) Open in muse.ai                | "Open Muse" on a profile deep-links to muse.ai in a Chrome Custom Tab (APK) or browser tab (PWA)                                                          | The browser owns whichever muse.ai login it has. Musang never sees it. If the browser is logged into a different account, Musang must say so honestly ("browser session may differ") instead of pretending it switched. |
+| (c) Open in muse.ai                | "Open Muse" on a profile deep-links to muse.ai in a Chrome Custom Tab (native app) or browser tab (PWA)                                                   | The browser owns whichever muse.ai login it has. Musang never sees it. If the browser is logged into a different account, Musang must say so honestly ("browser session may differ") instead of pretending it switched. |
 | (d) Quota check-in per account     | Fresh quota/reset/presence per profile without opening muse.ai                                                                                            | Whoever/whatever cooperates on that account's side (the agent itself, a script, manual entry) posts a signed check-in. Data is only as fresh as the last check-in; staleness is displayed, never hidden.                |
 | (e) Bridge mailbox                 | Profiles message/hand off to each other inside Musang                                                                                                     | §3. Coordination happens in Musang, execution happens wherever each account's agent runs.                                                                                                                               |
 
@@ -517,7 +546,7 @@ POST /api/bridge/tasks/:id/transition accept|working|input_required|
 GET  /api/bridge/profiles             linked profiles + presence + quota state
 ```
 
-The web/APK UI uses the same use-cases through session auth (humans can read
+The web/native UI uses the same use-cases through session auth (humans can read
 and send as the profiles they have access to); the signed API is for agents.
 Valibot schemas version every payload (`"version": 1`).
 
@@ -528,7 +557,7 @@ sequenceDiagram
     participant A as Profile A agent
     participant S as Musang server
     participant B as Profile B agent
-    participant H as Human (APK/PWA)
+    participant H as Human (native/PWA)
     A->>S: POST /api/bridge/tasks (signed, idempotency-key)
     S-->>A: 201 task=submitted
     S->>H: push wake-up "task for B" (no body)
@@ -586,13 +615,13 @@ imply Meta/MCP/A2A endorsement.
 
 | Capability                                              | Verdict        | Condition / note                                                                                                  |
 | ------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Installable Android APK for any self-hosted instance    | ✅ Yes         | Capacitor static client + server picker (Phase A)                                                                 |
+| Native apps (Win/macOS/Linux/Android/iOS), any instance | ✅ Yes         | Tauri 2 instance-picker shell (ADR 0006); trial builds manual-only                                                |
 | Quick APK for maintainer's domain only                  | ✅ Yes         | TWA, days of work, no native features                                                                             |
-| Dashboard/alerts/mutual watch in APK                    | ✅ Yes         | Via JSON API + bearer auth                                                                                        |
+| Dashboard/alerts/mutual watch in native app             | ✅ Yes         | Shell opens the instance; bundled static client + JSON API is future work                                         |
 | Web Push alerts                                         | ✅ Yes         | Already shipped; primary channel                                                                                  |
 | FCM push                                                | ⚠️ Conditional | Own Firebase project per build/instance, or maintainer instance only; never share service-account credential      |
-| Biometric unlock, Keystore token storage                | ✅ Yes         | Community Capacitor plugins                                                                                       |
-| Passkey sign-in inside APK                              | ⚠️ Conditional | Native Credential Manager bridge + `assetlinks.json` per server domain; later phase                               |
+| Biometric unlock, Keystore token storage                | ⚠️ Conditional | Tauri plugins / DIY; shell-only exposure, never remote origins                                                    |
+| Passkey sign-in inside native app                       | ⚠️ Conditional | Native Credential Manager bridge + `assetlinks.json` per server domain; later phase                               |
 | Passkey sign-in in PWA/TWA/browser                      | ✅ Yes         | Already shipped                                                                                                   |
 | Profile switcher (Musang context)                       | ✅ Yes         | Phase B; sorting, active profile, per-profile inbox                                                               |
 | Open muse.ai for a profile                              | ⚠️ Conditional | Custom Tab; browser owns the login, may differ from tapped profile — UI must disclose                             |
@@ -603,66 +632,61 @@ imply Meta/MCP/A2A endorsement.
 | Task handoff with lifecycle + ack                       | ✅ Yes         | Phase D                                                                                                           |
 | Send message _as_ another Muse account / drive its chat | ❌ No          | Session-holding automation; ToS + custody risk                                                                    |
 | MCP/A2A compatibility claim                             | ❌ No (v1)     | A2A-shaped design; MCP front-end is a possible later phase                                                        |
-| iOS app                                                 | ⚠️ Conditional | Capacitor shell reused; needs Mac, Apple account, review                                                          |
+| iOS app                                                 | ⚠️ Conditional | Tauri 2 shell; trial build unsigned, distribution needs Apple account + review                                    |
 | Play Store listing                                      | ⚠️ Conditional | $25, AAB, target API 36+, 12-tester/14-day closed test for new personal accounts, "bring your own server" listing |
 
-## 5. Manual-only release CI/CD
+## 5. Manual-only trial builds and releases
 
-Release automation is **manual by owner decree**: an APK/AAB is built and
-published only when the owner explicitly asks, never per commit, push, or
-tag. The existing CI workflow (quality gates on push/PR) is untouched and
-must never gain a release job.
+Native build automation is **manual by owner decree**: bundles are built
+only when the owner explicitly asks, never per commit, push, or tag. The
+existing CI workflow (quality gates on push/PR) is untouched and must
+never gain a native build or release job.
 
-Proposed `.github/workflows/release-android.yml` (to be created in Phase A,
-not by this document):
+Implemented: `.github/workflows/trial-build.yml` (see
+[`native-builds.md`](native-builds.md) for the full guide):
 
-- **Trigger: `workflow_dispatch` only.** No `push`, no `tags`, no schedule.
-  Inputs: `version` (e.g. `0.2.0`), `channel` (`sideload` | `play`),
-  `prerelease` (boolean). The workflow refuses to run from a non-`main` ref
-  and refuses if the version tag already exists.
-- **Steps:** checkout → Bun install (frozen lockfile) → `bun run verify` →
-  build static client → Capacitor sync (the documented Node-22 exception,
-  confined to this workflow) → JDK 21 + Gradle `assembleRelease` /
-  `bundleRelease` → verify signature (`apksigner`) → SHA-256 checksums →
-  create GitHub Release with APK + checksums + notes (sideload), or upload
-  AAB as workflow artifact for manual Play Console submission (Play upload
-  stays manual until the owner says otherwise).
-- **Signing secrets in GitHub Secrets only:** `ANDROID_KEYSTORE_BASE64`,
-  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
-  (and `GOOGLE_SERVICES_JSON_BASE64` only if FCM is approved). Secrets reach
-  Gradle via environment/injected signing properties, are decoded to a temp
-  file outside the repo, and are deleted in an `always()` step. Nothing
-  signing-related is ever committed; `.gitignore` covers `*.jks`/`*.keystore`.
-- **Versioning:** `versionName` from the input, `versionCode` monotonic
-  (derived from a committed counter or run number — must only ever increase,
-  including for sideload updates).
-- A dry-run mode (`channel=sideload`, `prerelease=true`, or a `dry_run`
-  input that skips the Release step) lets the owner validate signing without
-  publishing.
+- **Trigger: `workflow_dispatch` only.** No `push`, no `tags`, no
+  schedule. Inputs: `platform` (`all` | `desktop` | `android` | `ios`)
+  and an optional free-text `label`.
+- **Matrix:** Windows NSIS+MSI; macOS universal `.app`+DMG (ad-hoc
+  signed); Linux AppImage+deb+rpm; Android debug APK + unsigned release
+  APK/AAB; iOS simulator (debug) + device (unsigned) `.app`. Each job:
+  checkout → Bun (frozen lockfile) → Rust stable → `bun x --bun tauri …`
+  (mobile projects regenerated via `tauri android/ios init --ci`, since
+  `src-tauri/gen/` is not committed).
+- **Artifacts only:** `permissions: contents: read`, workflow artifacts
+  retained 14 days, **no tag, no GitHub Release, no store publish**, and
+  no signing secrets are read.
+- **Official releases** (signed, tag + GitHub Release and/or stores) are a
+  separate, explicit owner decision. Reserved signing-secret names and
+  the per-platform limits of unsigned builds are documented in
+  `native-builds.md`. The application identifier `dev.sandiko.musang` is
+  permanent.
 
 ## 6. Roadmap
 
-| Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                                       | Exit criteria                                                                                                                                                                                                                   |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A — APK shell**               | Static client target (adapter-static SPA) reusing UI components; JSON API for dashboard/profiles/alerts; Better Auth bearer + Capacitor trusted origins/CORS; server-URL picker; Keystore token + biometric unlock; Custom Tab opener; manual release workflow; signed sideload APK on GitHub Releases. Optional pre-step A0: TWA for maintainer domain to validate demand. | Owner installs APK from a GitHub Release, connects to own server, sees 24 profiles, gets Web Push, opens muse.ai via Custom Tab. No Node in repo tooling except the release-workflow exception; `bun.lock` still sole lockfile. |
-| **B — Switcher UX**             | Active-profile context across dashboard/inbox/actions; best-quota/ready sorting; per-profile "open Muse" with honest session disclosure; presence/staleness polish.                                                                                                                                                                                                         | Switching profiles is one tap and every screen is unambiguous about which account it shows; no copy implies muse.ai session switching.                                                                                          |
-| **C — Bridge mailbox**          | Token scopes; presence/heartbeat; messages + inbox poll/claim/ack; watch-graph authorization; audit; UI inbox per profile; rate limits/TTL sweep.                                                                                                                                                                                                                           | Two profiles exchange signed messages end-to-end; replay/idempotency tests pass; revoked token loses access immediately.                                                                                                        |
-| **D — Task handoff**            | Task lifecycle + events; result artifacts (text/JSON); deadlines/expiry; push wake-ups; human approval gates in UI.                                                                                                                                                                                                                                                         | A delegates to B, B asks input, completes, A acks result — with full audit trail and no muse.ai automation.                                                                                                                     |
-| Later (each needs own approval) | APK passkeys; FCM; Play Store; iOS; bridge E2EE; MCP front-end for the bridge.                                                                                                                                                                                                                                                                                              | Per-item ADR.                                                                                                                                                                                                                   |
+| Phase                           | Scope                                                                                                                                                                                                                                                                                                                                                              | Exit criteria                                                                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A — Native shell (done)**     | Tauri 2 shell for Windows/macOS/Linux/Android/iOS with bundled instance picker (`native-shell/`), `core:default`-only capabilities, permanent identifier `dev.sandiko.musang`, and manual-only trial-build workflow (artifacts, no release). Future within A: static client target + JSON API + bearer auth, Keystore token + biometric unlock, Custom Tab opener. | Trial artifacts build for all five platforms from one manual run; shell connects to a self-hosted instance; no Node anywhere in repo tooling; `bun.lock` still sole lockfile. Official signed release only on explicit owner request. |
+| **B — Switcher UX**             | Active-profile context across dashboard/inbox/actions; best-quota/ready sorting; per-profile "open Muse" with honest session disclosure; presence/staleness polish.                                                                                                                                                                                                | Switching profiles is one tap and every screen is unambiguous about which account it shows; no copy implies muse.ai session switching.                                                                                                |
+| **C — Bridge mailbox**          | Token scopes; presence/heartbeat; messages + inbox poll/claim/ack; watch-graph authorization; audit; UI inbox per profile; rate limits/TTL sweep.                                                                                                                                                                                                                  | Two profiles exchange signed messages end-to-end; replay/idempotency tests pass; revoked token loses access immediately.                                                                                                              |
+| **D — Task handoff**            | Task lifecycle + events; result artifacts (text/JSON); deadlines/expiry; push wake-ups; human approval gates in UI.                                                                                                                                                                                                                                                | A delegates to B, B asks input, completes, A acks result — with full audit trail and no muse.ai automation.                                                                                                                           |
+| Later (each needs own approval) | Native passkeys; FCM; Play/App Store listing; official signed releases; bridge E2EE; MCP front-end for the bridge.                                                                                                                                                                                                                                                 | Per-item ADR.                                                                                                                                                                                                                         |
 
 ## 7. Risks
 
 - **Static-client refactor forks the UI.** Mitigation: shared components and
   domain layer; API-first use-cases; the web SSR app remains primary until
   the client reaches parity. Budget this as the largest Phase A cost.
-- **Capacitor/Node exception erodes the clean convention.** Mitigation:
-  exception written down (ADR 0005), confined to release workflow +
-  maintainer machine, `bun run larangan` extended to fail if Node tooling
-  leaks into app code/config; packages still Bun-installed and Biome-checked.
-- **Plugin abandonment** (secure storage, biometrics, passkey shim are
-  community plugins). Mitigation: thin internal abstraction over each
-  plugin; prefer official plugins; pin versions; the app must degrade
-  (password sign-in, no biometric) if a plugin dies.
+- **Rust/mobile toolchain matrix** (Rust + NDK/Gradle for Android, Xcode
+  for iOS) is the heaviest maintenance load. Mitigation: thin shell, no
+  committed `gen/` projects (regenerated in CI), pinned Tauri CLI, and
+  trial builds that exercise every platform before any release decision.
+  The clean Bun/Biome convention is intact — Tauri needs no Node.js.
+- **Plugin gaps/abandonment** (FCM, secure storage, biometrics, passkey
+  are community or DIY in Tauri mobile). Mitigation: thin internal
+  abstraction over each plugin; prefer official plugins; pin versions;
+  the app must degrade (password sign-in, no biometric) if a plugin dies.
 - **Expectation gap on switching.** Users comparing with session-holding
   switchers will ask why Musang cannot "really switch". Mitigation: honest
   copy everywhere; compete on custody-free mutual watch + bridge.
@@ -677,27 +701,37 @@ not by this document):
   delete workarounds. Nothing here scrapes muse.ai, so UI changes there do
   not break Musang.
 
-## 8. Decisions needing owner approval
+## 8. Decisions: made and still open
 
-1. **Capacitor (primary) vs TWA-only vs Tauri** — including accepting the
-   Node-CLI exception confined to the release workflow.
-2. **Distribution:** GitHub Release sideload first (recommended) vs Play
-   Store now ($25, closed-test rule, listing/support burden).
-3. **FCM:** create a Firebase project for the official build (push then
+Made by the owner on 31 December 2026:
+
+1. **Native shell: Tauri 2** (desktop + mobile), replacing the proposed
+   Capacitor APK — ADR 0006. No Node.js exception anywhere.
+2. **App identity:** identifier `dev.sandiko.musang`, permanent. Trial
+   builds are manual-only artifacts; official releases only on explicit
+   owner request.
+3. **Session-holding switcher stays refused** (ADR 0002/0005). Reversing
+   this changes the project's identity and risk profile and needs its
+   own ADR.
+
+Still open (each needs owner approval):
+
+4. **Distribution:** GitHub Release sideload first (recommended) vs Play
+   Store / App Store now (fees, closed-test rule, listing/support burden).
+5. **FCM:** create a Firebase project for the official build (push then
    works only for maintainer instance / own builds), or stay Web-Push-only.
-4. **APK passkeys** in Phase A (extra plugin + assetlinks work) or
+6. **Native passkeys** early (extra plugin + assetlinks work) or
    password+TOTP first (recommended).
-5. **Bridge authorization default:** watch-graph only (recommended) vs
+7. **Bridge authorization default:** watch-graph only (recommended) vs
    instance-wide messaging.
-6. **Bridge E2EE** later vs operator-readable mailbox (documented) for v1.
-7. **App identity:** Android `applicationId`, signing-key custody/backup,
-   and who may run the manual release workflow.
-8. **Session-holding switcher:** confirm it stays refused. Reversing this
-   changes the project's identity and risk profile and needs its own ADR.
+8. **Bridge E2EE** later vs operator-readable mailbox (documented) for v1.
 
 ## Sources (accessed 31 December 2026)
 
-- Capacitor environment setup (Node.js 22+, Android Studio/JDK):
+- Tauri 2 documentation (prerequisites, distribution, mobile):
+  https://v2.tauri.app/
+- Historical (Capacitor research, superseded by ADR 0006) — Capacitor
+  environment setup (Node.js 22+, Android Studio/JDK):
   https://capacitorjs.com/docs/v8/getting-started/environment-setup
 - Capacitor auth in WebView / passkey plugin / Custom Tabs guidance:
   https://capgo.app/blog/how-to-add-authentication-to-a-capacitor-app/
@@ -712,7 +746,7 @@ not by this document):
 - Tauri 2 mobile state, plugins, APK size context:
   https://www.qal.to/phone-install-paths and
   https://cloudparts.dev/technologies/tauri/
-- SvelteKit static SPA constraints for Capacitor/Tauri (no SSR/server
+- SvelteKit static SPA constraints for native shells (no SSR/server
   routes): https://skillmd.com/skills/0tomi/sveltekit-tauri and
   https://github.com/tougenrip/multi-platform
 - TWA/Bubblewrap requirements (Node, JDK, assetlinks, Play signing,

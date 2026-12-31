@@ -1,0 +1,223 @@
+name: Trial Build (Tauri)
+
+# KRITIS: build native HANYA atas permintaan eksplisit pemilik repo.
+# Satu-satunya trigger adalah workflow_dispatch (manual dari tab Actions).
+# JANGAN tambahkan trigger push/tag/schedule di sini. Workflow ini hanya
+# menghasilkan artifact uji (retensi 14 hari): TANPA tag, TANPA GitHub
+# Release, TANPA publish ke store mana pun. Release resmi adalah keputusan
+# terpisah pemilik; lihat docs/native-builds.md.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Platform yang dibangun"
+        required: true
+        type: choice
+        options:
+          - all
+          - desktop
+          - android
+          - ios
+        default: all
+      label:
+        description: "Label bebas untuk run ini (opsional, mis. uji-macos)"
+        required: false
+        type: string
+        default: ""
+
+run-name: Trial build (${{ inputs.platform }}) ${{ inputs.label }}
+
+permissions:
+  contents: read
+
+# Satu trial build dalam satu waktu; run yang sedang jalan tidak dibatalkan.
+concurrency:
+  group: trial-build
+  cancel-in-progress: false
+
+jobs:
+  desktop:
+    name: Desktop (${{ matrix.name }})
+    if: inputs.platform == 'all' || inputs.platform == 'desktop'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+            rust-targets: ""
+            tauri-args: "--bundles nsis,msi"
+            apple-signing-identity: ""
+            appimage-extract-and-run: ""
+          - name: macos-universal
+            os: macos-latest
+            rust-targets: "aarch64-apple-darwin,x86_64-apple-darwin"
+            tauri-args: "--target universal-apple-darwin --bundles app,dmg"
+            # Ad-hoc signing: bundle bisa dibuka lokal, tapi belum
+            # ditandatangani Developer ID / dinotarisasi.
+            apple-signing-identity: "-"
+            appimage-extract-and-run: ""
+          - name: linux
+            os: ubuntu-22.04
+            rust-targets: ""
+            tauri-args: "--bundles appimage,deb,rpm"
+            apple-signing-identity: ""
+            # Runner tanpa FUSE: AppImage bundler harus extract-and-run.
+            appimage-extract-and-run: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pasang dependensi sistem Linux (WebKitGTK dkk.)
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xdg-utils libssl-dev libgtk-3-dev build-essential curl wget file libxdo-dev libfuse2 rpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.rust-targets == ''
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.rust-targets != ''
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: desktop-${{ matrix.name }}
+
+      - run: bun install --frozen-lockfile
+
+      - name: Build desktop (unsigned / ad-hoc)
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ matrix.apple-signing-identity }}
+          APPIMAGE_EXTRACT_AND_RUN: ${{ matrix.appimage-extract-and-run }}
+        run: bun x --bun tauri build ${{ matrix.tauri-args }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musang-online-trial-desktop-${{ matrix.name }}
+          path: src-tauri/target/**/bundle/**
+          if-no-files-found: error
+          retention-days: 14
+
+  android:
+    name: Android (APK debug + APK/AAB release unsigned)
+    if: inputs.platform == 'all' || inputs.platform == 'android'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973"
+
+      - name: Atur NDK_HOME
+        run: |
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: android
+
+      - run: bun install --frozen-lockfile
+
+      # src-tauri/gen/ tidak di-commit; proyek Android dibuat ulang di sini.
+      - name: Init proyek Android
+        run: bun x --bun tauri android init --ci
+
+      - name: Build APK debug (bisa diinstal untuk uji)
+        run: bun x --bun tauri android build --debug --apk --target aarch64 --ci
+
+      # Tanpa keystore pemilik, APK/AAB release ini UNSIGNED: tidak bisa
+      # diinstal/diunggah ke Play, hanya bukti build release lolos.
+      - name: Build APK + AAB release (unsigned)
+        run: bun x --bun tauri android build --apk --aab --target aarch64 --ci
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musang-online-trial-android
+          path: src-tauri/gen/android/app/build/outputs/**
+          if-no-files-found: error
+          retention-days: 14
+
+  ios:
+    name: iOS (simulator debug + device unsigned)
+    if: inputs.platform == 'all' || inputs.platform == 'ios'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: ios
+
+      - run: bun install --frozen-lockfile
+
+      # src-tauri/gen/ tidak di-commit; proyek Apple dibuat ulang di sini.
+      - name: Init proyek iOS
+        run: bun x --bun tauri ios init --ci
+
+      - name: Build simulator (debug, tanpa signing)
+        run: bun x --bun tauri ios build --target aarch64-sim --debug --no-sign --ci
+
+      # Build device tanpa signing hanya bukti kompilasi: .app-nya tidak
+      # bisa diinstal di iPhone/iPad sampai ada sertifikat + provisioning.
+      - name: Build device (tanpa signing)
+        run: bun x --bun tauri ios build --target aarch64 --no-sign --ci
+
+      - name: Zip .app hasil build
+        run: |
+          set -eu
+          mkdir -p dist-ios
+          count=0
+          while IFS= read -r -d '' app; do
+            name="$(basename "$app" .app)-$count.app.zip"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "dist-ios/$name"
+            count=$((count + 1))
+          done < <(find src-tauri/gen/apple/build -name '*.app' -print0)
+          if [ "$count" -eq 0 ]; then
+            echo "::error::Tidak ada .app di src-tauri/gen/apple/build"
+            exit 1
+          fi
+          ls -la dist-ios
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musang-online-trial-ios
+          path: |
+            dist-ios/*.zip
+            src-tauri/gen/apple/build/**
+          if-no-files-found: error
+          retention-days: 14

@@ -21,6 +21,7 @@ One tool per job, no exceptions:
 | Validation                                           | Valibot at every boundary                                    |
 | Auth                                                 | Better Auth (invite-only, passkey + TOTP)                    |
 | Database                                             | Drizzle over `bun:sqlite` (WAL), hand-written SQL migrations |
+| Native shell (desktop + mobile)                      | Tauri 2 (`src-tauri/` Rust core + `native-shell/` picker)    |
 
 ### Banned conventions
 
@@ -44,7 +45,17 @@ see the ADRs in [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 
 ## Getting set up
 
-You need Bun 1.4.4 and nothing else.
+For web work you need Bun 1.4.4 and nothing else. Native (Tauri) work
+additionally needs Rust stable plus per-platform tooling — Linux
+WebKitGTK packages, Xcode on macOS (required for iOS), Android SDK/NDK +
+JDK 17 for Android. See [docs/native-builds.md](docs/native-builds.md)
+for prerequisites and commands (`bun run tauri:dev`, `tauri:build`,
+`tauri:android`, `tauri:ios`); the application identifier
+`dev.sandiko.musang` is permanent, generated platform projects under
+`src-tauri/gen/` are never committed, and native trial builds run only
+manually (`.github/workflows/trial-build.yml`) — official releases happen
+only on the owner's explicit request, so never add a push/tag/schedule
+trigger or a release/publish step to native workflows.
 
 ```sh
 git clone https://github.com/sandikodev/musang-online.git

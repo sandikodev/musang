@@ -16,9 +16,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Community files: MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
   (Contributor Covenant 2.1), `SECURITY.md`, issue forms, and a pull
   request template.
+- **Native apps via Tauri 2** — one instance-picker shell
+  (`src-tauri/` + `native-shell/`, identifier `dev.sandiko.musang`) for
+  Windows (NSIS/MSI), macOS (universal `.app`/DMG), Linux
+  (AppImage/deb/rpm), Android (APK/AAB), and iOS (`.app`). Remote instance
+  pages get no native-bridge access (`core:default` capabilities only, no
+  `remote.urls`); generated platform projects (`src-tauri/gen/`) are not
+  committed. Build guide: `docs/native-builds.md` (+ Indonesian summary).
+- **Manual-only trial-build workflow** (`.github/workflows/trial-build.yml`):
+  `workflow_dispatch` with a platform choice, artifacts retained 14 days,
+  no tag/GitHub Release/publish. Official signed releases remain an
+  explicit owner decision.
 
 ### Changed
 
+- Native direction changed from the originally proposed Capacitor APK to
+  **Tauri 2 desktop + mobile** (ADR 0006 supersedes the native part of
+  ADR 0005); the old manual APK release workflow and guide were removed.
 - Renamed the project to **Musang Online** — _“Muse you musti liat, Muse
   watcher”_ (formerly “Pantau Akun Muse” during development): new civet
   mascot, logo, banner, demo GIF, and repository name `musang-online`.
