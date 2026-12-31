@@ -3,6 +3,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./errors": "./src/errors.ts",
+		"./history": "./src/history.ts",
 		"./mailbox": "./src/mailbox.ts",
 		"./pairing": "./src/pairing.ts",
 		"./persona": "./src/persona.ts",

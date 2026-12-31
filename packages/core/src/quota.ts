@@ -7,6 +7,8 @@ export interface ProfileSnapshot {
 	plan: string | null;
 	claimed: boolean;
 	usedPercent: number | null;
+	/** Terpakai additional tokens (%), terpisah dari kuota mingguan. */
+	additionalUsedPercent?: number | null;
 	resetAt: number | null;
 	lastSeenAt: number | null;
 	status: ProfileStatus;
@@ -86,4 +88,16 @@ export function desiredAlerts(profile: ProfileSnapshot, now: number): DesiredAle
 		];
 	}
 	return [];
+}
+
+/**
+ * Sisa gabungan kuota mingguan + additional tokens sebagai persen dari
+ * total kedua meter. Null bila salah satu meter belum ada datanya, agar
+ * total tidak mengarang dari data separuh.
+ */
+export function totalRemainingPercent(profile: ProfileSnapshot): number | null {
+	if (profile.usedPercent === null || profile.additionalUsedPercent == null) return null;
+	const remaining =
+		Math.max(0, 100 - profile.usedPercent) + Math.max(0, 100 - profile.additionalUsedPercent);
+	return remaining / 2;
 }
