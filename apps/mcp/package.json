@@ -5,11 +5,12 @@
 	"dependencies": {
 		"@musang/core": "workspace:*"
 	},
-	"description": "Musang Online MCP server stdio read-only: status kuota untuk agent dan harness",
+	"description": "Musang Online MCP server stdio + Streamable HTTP loopback: status kuota dan bridge untuk agent dan harness",
 	"name": "@musang/mcp",
 	"private": true,
 	"scripts": {
 		"start": "bun src/main.ts",
+		"start:http": "bun src/main.ts serve http",
 		"test": "bun test src"
 	},
 	"type": "module",

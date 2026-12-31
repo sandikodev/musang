@@ -45,10 +45,13 @@
 		"db:migrate": "bun apps/server/scripts/migrate.ts",
 		"db:snapshot": "bun apps/server/scripts/snapshot-db.ts",
 		"dev": "bun run server:dev",
+		"gateway:serve": "bun apps/gateway/src/main.ts",
+		"gateway:status": "bun apps/cli/src/main.ts gateway status",
 		"mcp:serve": "bun apps/mcp/src/main.ts",
+		"mcp:serve:http": "bun apps/mcp/src/main.ts serve http",
 		"native:android": "cd apps/native && bun run android",
-		"native:android-test-patch": "bun tools/check/patch-android-test.ts",
 		"native:android-rooms-patch": "bun tools/check/patch-android-rooms.ts",
+		"native:android-test-patch": "bun tools/check/patch-android-test.ts",
 		"native:build": "cd apps/native && bun run build",
 		"native:dev": "cd apps/native && bun run dev",
 		"native:ios": "cd apps/native && bun run ios",
@@ -68,9 +71,7 @@
 		"server:vapid": "bun apps/server/scripts/buat-vapid.ts",
 		"start": "bun run server:start",
 		"test": "bun test",
-		"verify": "bun run check:forbidden && bun run check:lint && bun run check:types && bun run test && bun run check:deps && bun run check:knip && bun run build",
-		"gateway:serve": "bun apps/gateway/src/main.ts",
-		"gateway:status": "bun apps/cli/src/main.ts gateway status"
+		"verify": "bun run check:forbidden && bun run check:lint && bun run check:types && bun run test && bun run check:deps && bun run check:knip && bun run build"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.12",
