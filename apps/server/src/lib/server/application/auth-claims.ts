@@ -55,6 +55,25 @@ export async function claimSetupAdmin(db: Db, email: string, now = Date.now()): 
 	return taken.length > 0;
 }
 
+/**
+ * Apakah user yang baru dibuat adalah admin setup pertama. Hanya user
+ * pertama (total === 1) yang boleh; klaim lama yang tertinggal di settings
+ * tidak boleh mengangkat undangan member di kemudian hari (mis. admin
+ * pertama dihapus lalu email yang sama diundang lagi sebagai member).
+ */
+export function isSetupAdminClaim(
+	total: number,
+	claimEmail: string | null,
+	email: string
+): boolean {
+	return total === 1 && (claimEmail === null || claimEmail === email.toLowerCase());
+}
+
+/** Menghapus klaim setup: setelah admin pertama jadi, klaim tidak hidup lagi. */
+export async function clearSetupClaim(db: Db): Promise<void> {
+	await db.delete(schema.settings).where(eq(schema.settings.key, SETUP_CLAIM_KEY));
+}
+
 /** Email pemenang klaim setup, bila ada. */
 export async function setupClaimEmail(db: Db): Promise<string | null> {
 	const rows = await db

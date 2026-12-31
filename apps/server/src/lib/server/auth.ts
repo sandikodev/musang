@@ -4,7 +4,13 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { count, eq } from 'drizzle-orm';
 import { sha256Hex, timingSafeEqualHex } from '#lib/domain/pairing';
-import { claimInviteUse, claimSetupAdmin, setupClaimEmail } from './application/auth-claims';
+import {
+	claimInviteUse,
+	claimSetupAdmin,
+	clearSetupClaim,
+	isSetupAdminClaim,
+	setupClaimEmail
+} from './application/auth-claims';
 import { audit } from './application/shared';
 import { type Db, getDb } from './db';
 import { env } from './env';
@@ -98,13 +104,18 @@ export function createAuth(db: Db) {
 						const headers = (context as { headers?: Headers } | null)?.headers;
 						const total = await userCount(db);
 						const claimEmail = await setupClaimEmail(db);
-						const isSetupAdmin =
-							claimEmail !== null ? claimEmail === createdUser.email.toLowerCase() : total === 1;
+						const isSetupAdmin = isSetupAdminClaim(total, claimEmail, createdUser.email);
 						if (isSetupAdmin) {
 							await db
 								.update(schema.user)
 								.set({ role: 'admin' })
 								.where(eq(schema.user.id, createdUser.id));
+						}
+						// Klaim setup sekali pakai: bersihkan setelah admin pertama
+						// jadi, dan juga klaim basi bila instance sudah punya user
+						// lain, agar email yang sama tidak terangkat lagi nanti.
+						if (isSetupAdmin || (claimEmail !== null && total > 1)) {
+							await clearSetupClaim(db);
 						}
 						const token =
 							headers?.get('x-invite-token') ?? cookieValue(headers, INVITE_COOKIE) ?? '';

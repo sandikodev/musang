@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, gt, inArray, isNull, or } from 'drizzle-orm';
 import * as v from 'valibot';
 import type { Db } from '../db';
 import { env } from '../env';
@@ -402,53 +402,87 @@ export async function adminOverview(db: Db, actor: Actor) {
 	const config = env();
 	const channels = configuredAlertChannels();
 	// Agregat di SQL: tabel delivery tidak pernah dimuat penuh ke memori.
-	const [byStateRows, byChannelRows, recentDeliveries, auditRows, settingRows, subscriptionRows] =
-		await Promise.all([
-			db
-				.select({ state: schema.alertDeliveries.state, value: count() })
-				.from(schema.alertDeliveries)
-				.groupBy(schema.alertDeliveries.state),
-			db
-				.select({ channel: schema.alertDeliveries.channel, value: count() })
-				.from(schema.alertDeliveries)
-				.groupBy(schema.alertDeliveries.channel),
-			db
-				.select({
-					id: schema.alertDeliveries.id,
-					channel: schema.alertDeliveries.channel,
-					state: schema.alertDeliveries.state,
-					attempts: schema.alertDeliveries.attempts,
-					lastError: schema.alertDeliveries.lastError,
-					createdAt: schema.alertDeliveries.createdAt,
-					sentAt: schema.alertDeliveries.sentAt
-				})
-				.from(schema.alertDeliveries)
-				.orderBy(desc(schema.alertDeliveries.createdAt))
-				.limit(10),
-			db
-				.select({
-					id: schema.auditLog.id,
-					action: schema.auditLog.action,
-					target: schema.auditLog.target,
-					detail: schema.auditLog.detail,
-					createdAt: schema.auditLog.createdAt
-				})
-				.from(schema.auditLog)
-				.orderBy(desc(schema.auditLog.createdAt))
-				.limit(30),
-			db
-				.select()
-				.from(schema.settings)
-				.where(
-					inArray(schema.settings.key, [
-						'last_sweep_at',
-						'last_outbox_at',
-						'last_backup_at',
-						'last_restore_test_at'
-					])
-				),
-			db.select({ value: count() }).from(schema.pushSubscriptions)
-		]);
+	const now = new Date();
+	const [
+		byStateRows,
+		byChannelRows,
+		recentDeliveries,
+		auditRows,
+		settingRows,
+		subscriptionRows,
+		profileRows,
+		userRows,
+		activeInviteRows,
+		activeTokenRows
+	] = await Promise.all([
+		db
+			.select({ state: schema.alertDeliveries.state, value: count() })
+			.from(schema.alertDeliveries)
+			.groupBy(schema.alertDeliveries.state),
+		db
+			.select({ channel: schema.alertDeliveries.channel, value: count() })
+			.from(schema.alertDeliveries)
+			.groupBy(schema.alertDeliveries.channel),
+		db
+			.select({
+				id: schema.alertDeliveries.id,
+				channel: schema.alertDeliveries.channel,
+				state: schema.alertDeliveries.state,
+				attempts: schema.alertDeliveries.attempts,
+				lastError: schema.alertDeliveries.lastError,
+				createdAt: schema.alertDeliveries.createdAt,
+				sentAt: schema.alertDeliveries.sentAt
+			})
+			.from(schema.alertDeliveries)
+			.orderBy(desc(schema.alertDeliveries.createdAt))
+			.limit(10),
+		db
+			.select({
+				id: schema.auditLog.id,
+				action: schema.auditLog.action,
+				target: schema.auditLog.target,
+				detail: schema.auditLog.detail,
+				createdAt: schema.auditLog.createdAt
+			})
+			.from(schema.auditLog)
+			.orderBy(desc(schema.auditLog.createdAt))
+			.limit(30),
+		db
+			.select()
+			.from(schema.settings)
+			.where(
+				inArray(schema.settings.key, [
+					'last_sweep_at',
+					'last_outbox_at',
+					'last_backup_at',
+					'last_restore_test_at'
+				])
+			),
+		db.select({ value: count() }).from(schema.pushSubscriptions),
+		// Ringkasan dari agregat SQL seluruh tabel, bukan daftar admin
+		// yang dibatasi ADMIN_LIST_LIMIT (200) untuk ditampilkan.
+		db.select({ value: count() }).from(schema.monitoredProfiles),
+		db.select({ value: count() }).from(schema.user),
+		db
+			.select({ value: count() })
+			.from(schema.invites)
+			.where(
+				and(
+					isNull(schema.invites.usedAt),
+					isNull(schema.invites.revokedAt),
+					gt(schema.invites.expiresAt, now)
+				)
+			),
+		db
+			.select({ value: count() })
+			.from(schema.pairingTokens)
+			.where(
+				and(
+					isNull(schema.pairingTokens.revokedAt),
+					or(isNull(schema.pairingTokens.expiresAt), gt(schema.pairingTokens.expiresAt, now))
+				)
+			)
+	]);
 	const byState: Record<string, number> = {};
 	let total = 0;
 	for (const row of byStateRows) {
@@ -459,6 +493,12 @@ export async function adminOverview(db: Db, actor: Actor) {
 	for (const row of byChannelRows) byChannel[row.channel] = row.value;
 	const settings = new Map(settingRows.map((row) => [row.key, row.value]));
 	return {
+		summary: {
+			profiles: profileRows[0]?.value ?? 0,
+			users: userRows[0]?.value ?? 0,
+			activeInvites: activeInviteRows[0]?.value ?? 0,
+			activeTokens: activeTokenRows[0]?.value ?? 0
+		},
 		outbox: {
 			total,
 			byState,

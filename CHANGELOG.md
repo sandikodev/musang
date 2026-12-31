@@ -17,7 +17,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   first-admin/invite claims, request headers forwarded to Better Auth for
   rate limiting/audit, admin aggregate queries with list limits, and a
   `0002` index migration. Client JS trimmed back under the +10% budget
-  (TOTP QR now rendered server-side).
+  (TOTP QR now rendered server-side): client build 703,909 bytes total,
+  JS 224,288 bytes (+6.79% vs the 210,034-byte baseline), CSS 28,332 bytes.
+- Re-review fixes: stale quota data is no longer claimed as "most ready"
+  on the dashboard hero; the first-admin setup claim is cleared after use
+  and can no longer re-grant admin to a later invitee with the same email;
+  admin summary counts come from SQL aggregates over all rows (lists stay
+  capped at 200 with an on-page note); starting TOTP while it is already
+  enabled is refused with an accurate message; the unauthenticated 303
+  redirect now carries the security headers.
 
 ### Added
 

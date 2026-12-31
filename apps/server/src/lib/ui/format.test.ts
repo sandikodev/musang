@@ -115,11 +115,12 @@ describe('readinessReason', () => {
 		expect(readinessReason(profile({}), now)).toBeNull();
 		expect(readinessReason(profile({ usedPercent: 10 }), now)).toBeNull();
 	});
-	test('data basi tidak menjanjikan reset', () => {
-		const alasan = readinessReason(
-			profile({ usedPercent: 10, lastSeenAt: now - 2 * HARI, resetAt: now + JAM }),
-			now
-		);
-		expect(alasan).toBe('sisa 90% · data 2 hari lalu');
+	test('data basi tidak diklaim paling siap', () => {
+		expect(
+			readinessReason(
+				profile({ usedPercent: 10, lastSeenAt: now - 2 * HARI, resetAt: now + JAM }),
+				now
+			)
+		).toBeNull();
 	});
 });

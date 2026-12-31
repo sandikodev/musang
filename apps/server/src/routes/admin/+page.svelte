@@ -27,13 +27,21 @@ const groups = [
 	{ id: 'kanal', label: 'Kanal & outbox' },
 	{ id: 'audit', label: 'Audit' }
 ] as const;
+// Angka ringkasan dari agregat SQL server (seluruh data), bukan dari
+// daftar tampilan yang dibatasi 200 baris.
 const ringkasan = $derived([
-	{ label: 'Akun dipantau', nilai: data.profiles.length },
-	{ label: 'Pengguna', nilai: data.users.length },
-	{ label: 'Undangan aktif', nilai: data.invites.filter((i) => i.status === 'aktif').length },
-	{ label: 'Token aktif', nilai: data.tokens.filter((t) => t.active).length },
+	{ label: 'Akun dipantau', nilai: data.overview.summary.profiles },
+	{ label: 'Pengguna', nilai: data.overview.summary.users },
+	{ label: 'Undangan aktif', nilai: data.overview.summary.activeInvites },
+	{ label: 'Token aktif', nilai: data.overview.summary.activeTokens },
 	{ label: 'Antrean kirim', nilai: data.overview.outbox.total }
 ]);
+const daftarTerpotong = $derived(
+	data.invites.length >= 200 ||
+		data.tokens.length >= 200 ||
+		data.users.length >= 200 ||
+		data.profiles.length >= 200
+);
 </script>
 
 <div class="mx-auto max-w-4xl">
@@ -88,6 +96,12 @@ const ringkasan = $derived([
 				</Card>
 			{/each}
 		</div>
+		{#if daftarTerpotong}
+			<p class="mt-2 text-sm text-fg-muted">
+				Daftar di halaman ini dibatasi: menampilkan 200 terbaru per daftar. Angka ringkasan di atas
+				tetap dihitung dari seluruh data.
+			</p>
+		{/if}
 	</section>
 
 	<section id="akun" aria-labelledby="judul-akun" class="mt-8 scroll-mt-36">

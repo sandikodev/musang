@@ -82,14 +82,15 @@ export function channelLabel(channel: string): string {
 
 /**
  * Alasan singkat kartu teratas disebut paling siap, dari data nyata saja.
- * Null bila belum ada data kuota/kesegaran sehingga klaim tidak bisa dibuat.
+ * Null bila belum ada data kuota segar (termasuk data basi) sehingga klaim
+ * "paling siap" tidak bisa dibuat; hero jatuh ke state jujur tanpa klaim.
  */
 export function readinessReason(profile: ProfileSnapshot, now: number): string | null {
 	if (profile.usedPercent === null || profile.lastSeenAt === null) return null;
-	const state = quotaState(profile, now);
+	if (quotaState(profile, now) === 'basi') return null;
 	const sisa = formatPercent(remainingPercent(profile.usedPercent));
 	const bagian = [`sisa ${sisa}%`, `data ${dataAge(profile.lastSeenAt, now)}`];
-	if (state !== 'basi' && profile.resetAt !== null) {
+	if (profile.resetAt !== null) {
 		bagian.push(`reset ${relativeReset(profile.resetAt, now)}`);
 	}
 	return bagian.join(' · ');

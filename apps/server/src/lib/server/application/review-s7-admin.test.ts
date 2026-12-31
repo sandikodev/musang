@@ -5,11 +5,17 @@ import { eq } from 'drizzle-orm';
 import { createAuth } from '../auth';
 import { withHeaders } from '../cookies';
 import { createDb, type Db } from '../db';
-import { CONTENT_SECURITY_POLICY, isPublicPath, shouldSkipSessionLookup } from '../http-security';
+import {
+	CONTENT_SECURITY_POLICY,
+	isPublicPath,
+	securityRedirectResponse,
+	shouldSkipSessionLookup
+} from '../http-security';
 import { migrate } from '../migrate';
 import * as schema from '../schema';
+import { isTwoFactorEnabled, totpEnableFailure } from './account-security';
 import { addAccountsAdmin, adminOverview, listInvites } from './admin';
-import { claimInviteUse, claimSetupAdmin } from './auth-claims';
+import { claimInviteUse, claimSetupAdmin, isSetupAdminClaim } from './auth-claims';
 import { createInvite } from './invites-tokens';
 import { parseEmailList } from './shared';
 
@@ -93,7 +99,43 @@ describe('S7 M8/M5 admin', () => {
 				createdAt: new Date(now + i)
 			}))
 		);
+		// Ringkasan harus agregat SQL, bukan hitungan daftar terpotong 200.
+		await db.insert(schema.monitoredProfiles).values(
+			Array.from({ length: 204 }, (_, i) => ({
+				id: `profil-banyak-${i}`,
+				email: `profil${i}@contoh.id`,
+				label: `profil${i}`,
+				status: 'siap',
+				createdAt: new Date(now),
+				updatedAt: new Date(now)
+			}))
+		);
+		await db.insert(schema.user).values(
+			Array.from({ length: 204 }, (_, i) => ({
+				id: `pengguna-${i}`,
+				name: `Pengguna ${i}`,
+				email: `pengguna-banyak${i}@contoh.id`,
+				role: 'member',
+				createdAt: new Date(now),
+				updatedAt: new Date(now)
+			}))
+		);
+		await db.insert(schema.pairingTokens).values(
+			Array.from({ length: 205 }, (_, i) => ({
+				id: `token-${i}`,
+				profileId,
+				tokenHash: `hash-token-${i}`,
+				createdAt: new Date(now + i),
+				revokedAt: i === 0 ? new Date(now) : null
+			}))
+		);
 		const overview = await adminOverview(db, admin);
+		expect(overview.summary).toEqual({
+			profiles: 205,
+			users: 205,
+			activeInvites: 205,
+			activeTokens: 204
+		});
 		expect(overview.outbox.total).toBe(15);
 		expect(overview.outbox.byState).toEqual({ sent: 10, pending: 5 });
 		expect(overview.outbox.byChannel).toEqual({ push: 8, telegram: 7 });
@@ -270,5 +312,77 @@ describe('S7 M7 migrasi 0002 index', () => {
 		]) {
 			expect(indexes).toContain(name);
 		}
+	});
+});
+
+describe('re-review M-2/L-2/L-3', () => {
+	test('isSetupAdminClaim: klaim lama + total>1 tidak memberi admin', () => {
+		expect(isSetupAdminClaim(1, 'admin@contoh.id', 'admin@contoh.id')).toBe(true);
+		expect(isSetupAdminClaim(1, null, 'admin@contoh.id')).toBe(true);
+		expect(isSetupAdminClaim(1, 'lain@contoh.id', 'admin@contoh.id')).toBe(false);
+		expect(isSetupAdminClaim(2, 'admin@contoh.id', 'admin@contoh.id')).toBe(false);
+		expect(isSetupAdminClaim(5, null, 'admin@contoh.id')).toBe(false);
+	});
+
+	test('klaim setup lama tidak mengangkat undangan member jadi admin', async () => {
+		const { db } = makeDb();
+		await seedAdmin(db);
+		// Klaim lama admin pertama yang sudah dihapus; email sama diundang member.
+		expect(await claimSetupAdmin(db, 'lama@contoh.id')).toBe(true);
+		const token = await createInvite(db, 'lama@contoh.id', 'member', admin.id);
+		const auth = createAuth(db);
+		const response = await auth.api.signUpEmail({
+			body: { name: 'Lama', email: 'lama@contoh.id', password: 'kata-sandi-kuat-123' },
+			headers: new Headers({ 'x-invite-token': token }),
+			asResponse: true
+		});
+		expect(response.ok).toBe(true);
+		const rows = await db.select().from(schema.user).where(eq(schema.user.email, 'lama@contoh.id'));
+		expect(rows[0]?.role).toBe('member');
+		// Klaim basi dibersihkan agar tidak hidup lagi di kemudian hari.
+		expect(await db.select().from(schema.settings)).toHaveLength(0);
+	});
+
+	test('admin pertama membersihkan klaim setup setelah diberi peran', async () => {
+		const { db } = makeDb();
+		const auth = createAuth(db);
+		const response = await auth.api.signUpEmail({
+			body: { name: 'Admin', email: 'admin@contoh.id', password: 'kata-sandi-kuat-123' },
+			headers: new Headers({ 'x-setup-token': 'test-setup-token-1234' }),
+			asResponse: true
+		});
+		expect(response.ok).toBe(true);
+		const rows = await db.select().from(schema.user);
+		expect(rows[0]?.role).toBe('admin');
+		expect(await db.select().from(schema.settings)).toHaveLength(0);
+	});
+
+	test('guard TOTP aktif dan pesan kegagalan sesuai penyebab', async () => {
+		const { db } = makeDb();
+		await seedAdmin(db);
+		expect(await isTwoFactorEnabled(db, admin.id)).toBe(false);
+		await db
+			.update(schema.user)
+			.set({ twoFactorEnabled: true })
+			.where(eq(schema.user.id, admin.id));
+		expect(await isTwoFactorEnabled(db, admin.id)).toBe(true);
+		expect(totpEnableFailure('INVALID_PASSWORD')).toEqual({
+			status: 401,
+			error: 'Kata sandi salah.'
+		});
+		expect(totpEnableFailure('TOTP_ALREADY_ENABLED').status).toBe(409);
+		expect(totpEnableFailure('TOTP_ALREADY_ENABLED').error).toContain('sudah aktif');
+		expect(totpEnableFailure('LAINNYA').error).not.toContain('Kata sandi salah');
+		expect(totpEnableFailure(null).error).not.toContain('Kata sandi salah');
+	});
+
+	test('redirect 303 membawa header keamanan', () => {
+		const response = securityRedirectResponse('/login');
+		expect(response.status).toBe(303);
+		expect(response.headers.get('location')).toBe('/login');
+		expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+		expect(response.headers.get('x-frame-options')).toBe('DENY');
+		expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(response.headers.get('x-robots-tag')).toBe('noindex, nofollow');
 	});
 });

@@ -61,3 +61,14 @@ export function applySecurityHeaders(headers: Headers): void {
 	headers.set('referrer-policy', 'same-origin');
 	headers.set('x-robots-tag', 'noindex, nofollow');
 }
+
+/**
+ * Respons redirect dengan header keamanan. Redirect yang dilempar dari
+ * hooks sebelum resolve tidak melewati applySecurityHeaders, jadi hooks
+ * mengembalikan respons ini langsung alih-alih melempar redirect().
+ */
+export function securityRedirectResponse(location: string, status = 303): Response {
+	const headers = new Headers({ location });
+	applySecurityHeaders(headers);
+	return new Response(null, { status, headers });
+}

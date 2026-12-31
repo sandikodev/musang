@@ -1,10 +1,10 @@
-import { redirect } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { auth } from '#lib/server/auth';
 import {
 	applySecurityHeaders,
 	isPublicPath,
+	securityRedirectResponse,
 	shouldSkipSessionLookup
 } from '#lib/server/http-security';
 import { building } from '$app/env';
@@ -35,7 +35,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 			}
 		}
 		if (!isPublicPath(path) && !event.locals.user) {
-			redirect(303, '/login');
+			// Kembalikan respons langsung (bukan lempar redirect) agar header
+			// keamanan ikut pada respons 303 ini.
+			return securityRedirectResponse('/login');
 		}
 	}
 	const response = await svelteKitHandler({ auth: auth(), event, resolve, building });
