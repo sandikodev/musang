@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseEnvText } from '../../apps/server/scripts/buat-secret';
+import { parseEnvText } from '../../apps/server/src/lib/server/application/env-file';
 import {
 	assertPreviewEnvFile,
 	isValidHostname,

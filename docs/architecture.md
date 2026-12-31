@@ -71,7 +71,7 @@ apps/server/           SvelteKit + Bun server (workspace @musang/server)
   src/lib/server/      auth, db, env, application (use-cases), Drizzle schema
   src/lib/ui/          presentational components
   src/service-worker/  caches shell/assets only, never private data
-  scripts/             migrate, import, add account, token, invite, sweep, …
+  scripts/             thin CLI wrappers over application use-cases
   drizzle/             committed, hand-written, reviewed SQL migrations
   static/              PWA icons + manifest
 apps/native/           Tauri 2 shell (workspace @musang/native)
@@ -89,8 +89,12 @@ docs/                  this file + ADRs (operational guides live with their code
 ```
 
 Dependency direction is enforced by dependency-cruiser (`bun run check:deps`):
-routes → application → `@musang/core`; UI components never import server
-code; the core package imports nothing from `apps/` or any framework;
+routes and operational scripts → application use-cases → `@musang/core`;
+routes/scripts never import the db/schema/env/migrate adapters directly
+(the composition root is `application/runtime.ts`; the only narrow
+exception is the Better Auth transport handlers under routes), UI
+components never import server code, and the core package imports
+nothing from `apps/` or any framework;
 CLI/MCP never import `apps/server` — they are HTTP clients of the
 daemon's read-only `GET /api/v1/status` surface API (bearer surface
 token, no-store, labels instead of full emails). All timestamps are stored as

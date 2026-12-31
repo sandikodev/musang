@@ -1,7 +1,6 @@
 import * as v from 'valibot';
 import { importSpaceExport, SpaceExportSchema } from '../src/lib/server/application/import-space';
-import { getDb, getSqlite } from '../src/lib/server/db';
-import { migrate } from '../src/lib/server/migrate';
+import { openMigratedDb } from '../src/lib/server/application/runtime';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -12,7 +11,6 @@ if (!file) {
 	);
 	process.exit(1);
 }
-migrate(getSqlite());
 const data = v.parse(SpaceExportSchema, JSON.parse(await Bun.file(file).text()));
-const report = await importSpaceExport(getDb(), data, { dryRun });
+const report = await importSpaceExport(openMigratedDb(), data, { dryRun });
 console.log(JSON.stringify(report, null, 2));

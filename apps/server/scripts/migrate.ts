@@ -1,7 +1,7 @@
-import { getSqlite } from '../src/lib/server/db';
-import { migrate } from '../src/lib/server/migrate';
+import { runMigrations } from '../src/lib/server/application/runtime';
 
-const done = migrate(getSqlite());
+// CLI tipis: migrasi dijalankan lewat composition root application/runtime.
+const done = runMigrations();
 console.log(
 	done.length > 0 ? `Migrasi diterapkan: ${done.join(', ')}` : 'Database sudah mutakhir.'
 );

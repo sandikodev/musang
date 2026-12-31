@@ -143,10 +143,12 @@ Notes for tests:
   Jest/Vitest, no Node test runner.
 - The domain layer (`packages/core/`, `@musang/core`) is pure: quota
   rules, alert rules, pairing HMAC, and mailbox transitions are tested
-  without a database or network. Keep it that way; routes stay thin and
-  call application use-cases (`apps/server/src/lib/server/application/`),
-  and dependency direction (routes → application → core; core never
-  imports `apps/`; UI never imports server code) is enforced by
+  without a database or network. Keep it that way; routes and operational
+  scripts stay thin and call application use-cases
+  (`apps/server/src/lib/server/application/`), never the db/schema/env/
+  migrate adapters directly (composition root: `application/runtime.ts`),
+  and dependency direction (routes/scripts → application → core; core
+  never imports `apps/`; UI never imports server code) is enforced by
   dependency-cruiser.
 - New behavior needs a test. Security-relevant behavior (pairing, invites,
   auth) needs a test that fails without your change.

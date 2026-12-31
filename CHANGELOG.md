@@ -19,6 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Server application layer tidied (ADR 0008): routes and operational
+  scripts are thin wrappers over application use-cases; db/schema/env/
+  migrate adapters are reached only through the composition root
+  `application/runtime.ts`, enforced by dependency-cruiser for both
+  routes and scripts. Dashboard filtering/counts, admin result notices,
+  sweep orchestration, env-file generation, and DB inspect/snapshot
+  moved into tested application modules with no behavior change.
+
 - Pure domain extracted to `packages/core` (`@musang/core`, ADR 0008):
   quota rules and pairing HMAC moved out of the server unchanged, plus
   persona/presence and mailbox handoff contracts with tested lifecycle

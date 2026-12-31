@@ -3,9 +3,15 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildEnv, parseEnvText, writeEnvFile } from '../apps/server/scripts/buat-secret';
-import { inspectDatabase } from '../apps/server/scripts/cek-db';
-import { snapshotDatabase } from '../apps/server/scripts/snapshot-db';
+import {
+	inspectDatabase,
+	snapshotDatabase
+} from '../apps/server/src/lib/server/application/db-maintenance';
+import {
+	buildEnv,
+	parseEnvText,
+	writeEnvFile
+} from '../apps/server/src/lib/server/application/env-file';
 
 describe('buat-secret', () => {
 	test('mengisi secret yang kosong dan mempertahankan yang sudah ada', async () => {

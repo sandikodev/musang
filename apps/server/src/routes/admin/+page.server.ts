@@ -16,8 +16,8 @@ import {
 	revokeProfileAccess,
 	rotatePairingToken
 } from '#lib/server/application/admin';
-import { getDb } from '#lib/server/application/runtime';
-import { env } from '#lib/server/env';
+import { addAccountsNotice, bulkInviteNotice } from '#lib/server/application/admin-notices';
+import { getDb, publicBaseUrl } from '#lib/server/application/runtime';
 import type { Actions, PageServerLoad } from './$types';
 
 function actor(locals: App.Locals) {
@@ -65,7 +65,7 @@ export const actions: Actions = {
 			);
 			return {
 				notice: `Undangan untuk ${invite.email} berlaku 24 jam. Tautan ini hanya tampil sekali:`,
-				secretOnce: `${env().BETTER_AUTH_URL}/undangan/${invite.token}`
+				secretOnce: `${publicBaseUrl()}/undangan/${invite.token}`
 			};
 		});
 	},
@@ -80,21 +80,7 @@ export const actions: Actions = {
 				String(form.get('emails') ?? ''),
 				String(form.get('role') ?? 'member')
 			);
-			const parts = [`Undangan dibuat: ${result.created.length} (berlaku 24 jam)`];
-			if (result.skippedExistingUser.length > 0)
-				parts.push(`sudah pengguna: ${result.skippedExistingUser.join(', ')}`);
-			if (result.skippedActiveInvite.length > 0)
-				parts.push(`undangan masih aktif: ${result.skippedActiveInvite.join(', ')}`);
-			if (result.duplicates.length > 0)
-				parts.push(`duplikat dilewati: ${result.duplicates.join(', ')}`);
-			if (result.invalid.length > 0) parts.push(`tidak valid: ${result.invalid.join(', ')}`);
-			const links = result.created
-				.map((invite) => `${invite.email} ${env().BETTER_AUTH_URL}/undangan/${invite.token}`)
-				.join('\n');
-			return {
-				notice: `${parts.join(' · ')}.${links ? ' Tautan berikut hanya tampil sekali:' : ''}`,
-				secretOnce: links || undefined
-			};
+			return bulkInviteNotice(result, (token) => `${publicBaseUrl()}/undangan/${token}`);
 		});
 	},
 	'undangan-cabut': async ({ locals, request }) => {
@@ -173,9 +159,7 @@ export const actions: Actions = {
 		const form = await request.formData();
 		return guard(async () => {
 			const result = await addAccountsAdmin(getDb(), admin, String(form.get('emails') ?? ''));
-			const parts = [`Ditambahkan: ${result.added.length}`, `sudah ada: ${result.existing.length}`];
-			if (result.invalid.length > 0) parts.push(`tidak valid: ${result.invalid.join(', ')}`);
-			return { notice: `${parts.join(' · ')}.` };
+			return { notice: addAccountsNotice(result) };
 		});
 	}
 };

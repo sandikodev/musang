@@ -1,15 +1,11 @@
 import { json } from '@sveltejs/kit';
-import { getDb } from '#lib/server/application/runtime';
+import { getDb, surfaceToken } from '#lib/server/application/runtime';
 import { authorizeSurface, surfaceStatus } from '#lib/server/application/surface-status';
-import { env } from '#lib/server/env';
 import type { RequestHandler } from './$types';
 
 /** Read-only untuk CLI/MCP; token bearer permukaan, bukan cookie sesi. */
 export const GET: RequestHandler = async ({ request }) => {
-	const auth = await authorizeSurface(
-		request.headers.get('authorization'),
-		env().MUSANG_SURFACE_TOKEN
-	);
+	const auth = await authorizeSurface(request.headers.get('authorization'), surfaceToken());
 	const headers = { 'cache-control': 'no-store' };
 	if (auth === 'not-configured') {
 		return json(

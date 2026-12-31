@@ -1,4 +1,8 @@
-/** Aturan arah dependensi: routes -> application -> @musang/core; core murni, ui tidak menyentuh server. */
+/** Aturan arah dependensi (ADR 0008): routes/scripts -> application -> @musang/core.
+ * Adapter db/schema/env/migrate hanya disentuh lapisan application
+ * (composition root application/runtime); pengecualian sempit: handler
+ * auth Better Auth di routes (api/auth, login, setup, undangan, keamanan,
+ * logout) memang memanggil adapter auth langsung sebagai transport. */
 export default {
 	forbidden: [
 		{
@@ -18,12 +22,20 @@ export default {
 			to: { path: '^apps/server/src/lib/server' }
 		},
 		{
-			name: 'routes-tanpa-db-schema',
+			name: 'routes-tanpa-adapter',
 			severity: 'error',
 			comment:
-				'Routes tidak mengimpor db/schema langsung; query lewat application, database lewat application/runtime.',
+				'Routes tidak mengimpor db/schema/env/migrate langsung; use-case lewat application, adapter lewat application/runtime.',
 			from: { path: '^apps/server/src/routes' },
-			to: { path: '^apps/server/src/lib/server/(db|schema)\\.ts$' }
+			to: { path: '^apps/server/src/lib/server/(db|schema|env|migrate)\\.ts$' }
+		},
+		{
+			name: 'scripts-tanpa-adapter',
+			severity: 'error',
+			comment:
+				'Script operasional tipis: dilarang membuka db/schema/env/migrate sendiri; pakai use-case application atau application/runtime.',
+			from: { path: '^apps/server/scripts' },
+			to: { path: '^apps/server/src/lib/server/(db|schema|env|migrate)\\.ts$' }
 		},
 		{
 			name: 'application-tanpa-routes-ui',

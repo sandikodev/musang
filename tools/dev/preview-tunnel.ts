@@ -1,7 +1,7 @@
 import { Database } from 'bun:sqlite';
 import { chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
-import { parseEnvText, writeEnvFile } from '../../apps/server/scripts/buat-secret';
+import { parseEnvText, writeEnvFile } from '../../apps/server/src/lib/server/application/env-file';
 
 /**
  * Preview satu perintah lewat Cloudflare Tunnel.
