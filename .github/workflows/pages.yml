@@ -2,6 +2,24 @@
 # This deploys ONLY the Astro landing/documentation site to
 # https://sandikodev.github.io/musang/ . It is not an application release:
 # app releases stay manual-only in their own workflow on `main`.
+#
+# Jalur deploy adalah gate berurutan, bukan tiga workflow lepas:
+#   verify (Biome + bun test + build + gate dist)
+#     -> lighthouse (matrix mobile + desktop, fail-fast: false agar
+#        desktop tetap jalan bila mobile gagal)
+#       -> deploy (needs keduanya; assertion accessibility/SEO = error
+#          memblokir deploy, performance/best-practices/LCP/CLS = warn)
+# Tiap job membangun ulang dari commit yang sama dan menjalankan verify,
+# jadi build yang di-deploy adalah build yang lolos gate dist; Lighthouse
+# mengaudit build setara dari commit yang sama lewat tools/serve-dist.ts.
+#
+# Pengecualian tooling yang disengaja: treosh/lighthouse-ci-action membawa
+# Lighthouse CI (tooling Node/Chrome) hanya di CI. Itu BUKAN dependensi
+# situs: package.json dan bun.lock tidak berubah, situs tetap Bun + Biome.
+# Action itu tidak punya input nama artifact, jadi uploadArtifacts: false
+# dan hasilnya diunggah actions/upload-artifact dengan nama berbeda per
+# matrix (lighthouse-mobile / lighthouse-desktop) agar tidak bentrok.
+# temporaryPublicStorage: false — hasil hanya artifact CI privat.
 name: GitHub Pages (gh-pages branch)
 
 on:
@@ -9,19 +27,92 @@ on:
     branches: [gh-pages]
   workflow_dispatch:
 
+# Minimal: hanya deploy yang butuh pages/id-token (di job-nya sendiri).
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Build and deploy Astro site
+  verify:
+    name: Verify (Biome + test + build + gate dist)
     runs-on: ubuntu-latest
+    steps:
+      - name: Check out gh-pages branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify site (includes build)
+        run: bun run verify
+
+  lighthouse:
+    name: Lighthouse ${{ matrix.name }}
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      # Mobile gagal tidak boleh men-skip desktop (dan sebaliknya):
+      # keduanya harus melaporkan hasil, deploy menunggu keduanya.
+      fail-fast: false
+      matrix:
+        include:
+          - name: mobile
+            config: ./.lighthouserc.json
+          - name: desktop
+            config: ./.lighthouserc.desktop.json
+    steps:
+      - name: Check out gh-pages branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify (Biome + test + build + gate dist)
+        run: bun run verify
+
+      # Assertion di config: accessibility + SEO = error (memblokir
+      # deploy lewat needs), performance + best-practices + LCP + CLS
+      # = warn. 3 run untuk /, /docs/, /komunitas/ di bawah /musang.
+      - name: Run Lighthouse CI (${{ matrix.name }})
+        id: lighthouse
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          configPath: ${{ matrix.config }}
+          uploadArtifacts: false
+          temporaryPublicStorage: false
+
+      - name: Upload Lighthouse results (${{ matrix.name }})
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: lighthouse-${{ matrix.name }}
+          path: |
+            ${{ steps.lighthouse.outputs.resultsPath }}
+            .lighthouseci
+          if-no-files-found: ignore
+          retention-days: 14
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: [verify, lighthouse]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -37,8 +128,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # Verify (Biome + test + build + gate dist) sebelum artifact diunggah:
-      # build yang gagal gate tidak pernah ter-deploy.
+      # Verify ulang sebelum artifact diunggah: yang ter-deploy persis
+      # build yang lolos gate dist di job ini, sesudah Lighthouse lolos.
       - name: Verify site (includes build)
         run: bun run verify
 

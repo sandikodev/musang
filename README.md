@@ -30,7 +30,7 @@ src/content/      content collections Markdown (lihat di bawah)
 src/layouts/      Base.astro — SEO/OG/JSON-LD + header/footer
 src/lib/site.ts   base path, tautan kanonik, FAQ, builder JSON-LD
 src/lib/search.ts logika murni pencarian docs (+ search.test.ts, bun test)
-tools/            gate statis dist + server dist untuk Lighthouse CI
+tools/            gate statis dist (cek-dist.ts + gate.ts/gate.test.ts) + server dist Lighthouse
 public/           robots.txt, llms.txt, llms-full.txt, manifest.webmanifest
 src/pages/        index, docs, komunitas, 404 (URL tidak berubah)
 public/brand/     aset brand resmi, disalin dari main (lihat Sinkronisasi)
@@ -83,7 +83,7 @@ maskot atau logo di branch ini.
 bun install --frozen-lockfile
 bun run dev      # server pengembangan lokal
 bun run verify   # biome check + bun test + build + gate statis dist
-bun test         # unit test logika murni (pencarian docs)
+bun test         # unit test logika murni (pencarian docs + fungsi gate dist)
 bun run preview  # pratinjau hasil build
 bun run format   # biome check --write .
 ```
@@ -96,12 +96,17 @@ dipertahankan; jangan memutus tautan Wiki, Discussions, dan repo.
 ## Deploy
 
 Push ke branch `gh-pages` (atau jalankan manual lewat *workflow_dispatch*)
-memicu `.github/workflows/pages.yml`: `bun install --frozen-lockfile`,
-`bun run verify` (termasuk build + gate dist) sebelum artifact diunggah,
-lalu deploy `dist/` ke GitHub Pages. Semua action dipin ke SHA commit penuh
-dengan komentar versi. Branch ini dilindungi
-ruleset anti force-push dan anti penghapusan; push biasa maintainer boleh,
-force-push tidak.
+memicu satu workflow `.github/workflows/pages.yml` dengan jalur gate
+berurutan: job `verify` (`bun install --frozen-lockfile` + `bun run verify`),
+lalu job `lighthouse` (matrix mobile + desktop, `fail-fast: false` agar
+keduanya selalu melaporkan hasil), lalu job `deploy` yang `needs` keduanya
+— assertion Lighthouse accessibility/SEO yang gagal **memblokir deploy**.
+Tiap job membangun ulang dari commit yang sama dan menjalankan verify, jadi
+yang ter-deploy adalah build yang lolos gate dist sesudah Lighthouse lolos.
+Semua action dipin ke SHA commit penuh dengan komentar versi; permission
+workflow hanya `contents: read`, khusus job deploy ditambah `pages: write`
+dan `id-token: write`. Branch ini dilindungi ruleset anti force-push dan
+anti penghapusan; push biasa maintainer boleh, force-push tidak.
 
 Ini deploy **situs**, bukan release aplikasi. Release aplikasi Musang Online
 hanya diterbitkan atas permintaan eksplisit maintainer lewat workflow-nya
@@ -146,18 +151,30 @@ sendiri di branch `main`; trial build percobaan tersedia di GitHub Actions.
 `tools/cek-dist.ts` yang memeriksa dist: llms/manifest/sitemap, robots sebagai
 dokumentasi niat subpath (bukan klaim efektif), canonical + `og:url` persis per
 halaman (404 tanpa keduanya), `<link rel="sitemap">`, validitas JSON-LD, title
-unik, anchor lama, keberadaan berkas tujuan tiap `href`/`src`/`srcset`
-internal, alt + dimensi gambar, budget CSS per halaman dan total gambar yang
-dirujuk beranda (< 200 KB; `<picture>`/srcset dihitung satu pilihan), dan
-melaporkan ukuran HTML/CSS/JS/gambar per halaman.
+unik, anchor lama dan id duplikat, alt + dimensi gambar, budget CSS per
+halaman dan total gambar yang dirujuk beranda (< 200 KB; `<picture>`/srcset
+dihitung satu pilihan), dan melaporkan ukuran HTML/CSS/JS/gambar per halaman.
+Tiap `href`/`src`/kandidat `srcset` — kuotasi ganda, tunggal, maupun tanpa
+kuotasi — di-resolve terhadap halaman asalnya (termasuk anchor same-page
+`#...` dan href relatif `docs/`/`../`): tujuan internal wajib ada sebagai
+berkas dist, fragment wajib ada sebagai `id` halaman tujuan, dan path yang
+resolve keluar base `/musang` ditolak sebagai kebocoran base. Dimensi ikon
+PNG di manifest dan `<link rel="apple-touch-icon">`/`rel="icon"` dibaca dari
+header IHDR berkas aktual dan wajib persis `sizes` yang diklaim (`sizes="any"`
+hanya untuk SVG). Logika parsing/resolusi murninya di `tools/gate.ts` dan
+diuji `tools/gate.test.ts` lewat `bun test`.
 
-.github/workflows/lighthouse.yml`menjalankan Lighthouse CI
-(treosh/lighthouse-ci-action, dipin SHA) terhadap build lokal yang disajikan`tools/serve-dist.ts`di bawah base`/musang`, 3 run untuk `/`, `/docs/`,
-`/komunitas/`, dalam dua konfigurasi: mobile (`.lighthouserc.json`) dan
-desktop (`.lighthouserc.desktop.json`, preset desktop). Assertion
-accessibility + SEO = error, performance + best-practices + LCP + CLS = warn.
-Hasil hanya artifact CI (`temporaryPublicStorage: false`). Workflow ini
-terpisah dari `pages.yml`, jadi kegagalannya tidak memblokir deploy.
+Lighthouse CI adalah bagian jalur deploy di `.github/workflows/pages.yml`
+(tidak ada workflow Lighthouse terpisah): job matrix mobile
+(`.lighthouserc.json`) + desktop (`.lighthouserc.desktop.json`, preset
+desktop) menjalankan treosh/lighthouse-ci-action (dipin SHA) terhadap build
+lokal yang disajikan `tools/serve-dist.ts` di bawah base `/musang`, 3 run
+untuk `/`, `/docs/`, `/komunitas/`. Assertion accessibility + SEO = error
+(memblokir job deploy lewat `needs`), performance + best-practices + LCP +
+CLS = warn. Hasil hanya artifact CI privat bernama `lighthouse-mobile` /
+`lighthouse-desktop` (`temporaryPublicStorage: false`; action treosh tidak
+punya input nama artifact, jadi pengunggahan memakai
+`actions/upload-artifact` agar nama per matrix tidak bentrok).
 
 Pengecualian tooling yang disengaja: Lighthouse CI adalah tooling Node/Chrome
 yang hanya hidup di CI lewat action tersebut. Ia bukan dependensi situs —
