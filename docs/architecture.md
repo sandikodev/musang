@@ -77,6 +77,7 @@ apps/server/           SvelteKit + Bun server (workspace @musang/server)
 apps/native/           Tauri 2 shell (workspace @musang/native)
 apps/cli/              `musang` CLI status + bridge (workspace @musang/cli)
 apps/mcp/              MCP server stdio status + bridge (workspace @musang/mcp)
+apps/gateway/          LLM gateway loopback PAYG (workspace @musang/gateway)
   src-tauri/           Rust core, identifier dev.sandiko.musang
   shell/               static instance-picker page bundled into native builds
 packages/core/         pure domain (@musang/core): quota, pairing,
@@ -95,7 +96,7 @@ routes/scripts never import the db/schema/env/migrate adapters directly
 exception is the Better Auth transport handlers under routes), UI
 components never import server code, and the core package imports
 nothing from `apps/` or any framework;
-CLI/MCP never import `apps/server` — they are HTTP clients of the
+CLI/MCP/gateway never import `apps/server` — they are HTTP clients of the
 daemon's read-only `GET /api/v1/status` surface API (bearer surface
 token, no-store, labels instead of full emails). All timestamps are stored as
 UTC epoch milliseconds and displayed in Asia/Jakarta.
@@ -133,8 +134,10 @@ and every surface is a client of it:
 
 Implementation order: MCP read-only + CLI (done) → mailbox bridge
 (done, `MUSANG_BRIDGE_TOKEN` separate from the read-only surface
-token) → PAYG
-gateway → provider adapters. Tokens are scoped per surface and per
+token) → PAYG gateway (done, `apps/gateway`: loopback-only by default,
+own Meta Model API key, local harness token, streaming pass-through for
+Chat Completions/Messages/models, usage summary without prompt storage,
+`musang gateway start|stop|restart|status|logs`) → provider adapters. Tokens are scoped per surface and per
 account, HMAC-signed like check-ins, and capability never rises through
 a bridge message.
 

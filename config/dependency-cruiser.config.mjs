@@ -48,8 +48,8 @@ export default {
 			name: 'permukaan-tanpa-server',
 			severity: 'error',
 			comment:
-				'CLI/MCP adalah klien daemon lewat HTTP; dilarang mengimpor apps/server atau membuka DB.',
-			from: { path: '^apps/(cli|mcp)' },
+				'CLI/MCP/gateway adalah permukaan terpisah; dilarang mengimpor apps/server atau membuka DB.',
+			from: { path: '^apps/(cli|mcp|gateway)' },
 			to: { path: '^apps/server' }
 		},
 		{

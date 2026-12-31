@@ -20,6 +20,7 @@ apps/server/      SvelteKit 3 + Bun daemon+GUI; routes/scripts tipis,
 apps/native/      Tauri 2 desktop/mobile (src-tauri + shell instance picker)
 apps/cli/         `musang` CLI (status/accounts/best/health + bridge personas/inbox/send)
 apps/mcp/         MCP server stdio untuk agent/harness (status + bridge tools)
+apps/gateway/     LLM gateway loopback PAYG (Meta Model API key sendiri)
 packages/core/    pure domain core (@musang/core): quota, pairing,
                   persona/presence, mailbox contracts — no framework
 packages/brand/   brand assets + design tokens — the one source

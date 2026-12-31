@@ -58,6 +58,7 @@ apps/server/      SvelteKit + Bun server (@musang/server): src, static,
 apps/native/      Tauri 2 shell (@musang/native): src-tauri + shell
 apps/cli/         `musang` CLI read-only (@musang/cli)
 apps/mcp/         MCP server stdio read-only (@musang/mcp)
+apps/gateway/     LLM gateway loopback PAYG (@musang/gateway)
 packages/core/    pure domain core (@musang/core): quota, pairing,
                   persona/presence, mailbox contracts
 packages/brand/   brand assets + design tokens (@musang/brand, one source)

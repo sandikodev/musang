@@ -29,6 +29,10 @@ const config: KnipConfig = {
 			entry: ['src/**/*.test.ts'],
 			project: ['src/**/*.ts']
 		},
+		'apps/gateway': {
+			entry: ['src/**/*.test.ts'],
+			project: ['src/**/*.ts']
+		},
 		'apps/native': {
 			entry: ['shell/*.js', 'shell/*.test.ts'],
 			project: ['shell/*.js', 'shell/*.test.ts']

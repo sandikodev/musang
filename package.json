@@ -29,7 +29,7 @@
 		"build": "bun run server:build",
 		"check:apk-size": "bun tools/check/apk-size.ts",
 		"check:audit": "bun audit --audit-level=high",
-		"check:deps": "bun x --bun depcruise packages/core/src apps/server/src apps/server/scripts apps/native/shell apps/cli/src apps/mcp/src tools deploy packages/brand/scripts --config config/dependency-cruiser.config.mjs",
+		"check:deps": "bun x --bun depcruise packages/core/src apps/server/src apps/server/scripts apps/native/shell apps/cli/src apps/mcp/src apps/gateway/src tools deploy packages/brand/scripts --config config/dependency-cruiser.config.mjs",
 		"check:forbidden": "bun tools/check/cek-larangan.ts",
 		"check:format": "bun x --bun biome check --write .",
 		"check:knip": "bun x --bun knip --config config/knip.config.ts",
@@ -67,7 +67,9 @@
 		"server:vapid": "bun apps/server/scripts/buat-vapid.ts",
 		"start": "bun run server:start",
 		"test": "bun test",
-		"verify": "bun run check:forbidden && bun run check:lint && bun run check:types && bun run test && bun run check:deps && bun run check:knip && bun run build"
+		"verify": "bun run check:forbidden && bun run check:lint && bun run check:types && bun run test && bun run check:deps && bun run check:knip && bun run build",
+		"gateway:serve": "bun apps/gateway/src/main.ts",
+		"gateway:status": "bun apps/cli/src/main.ts gateway status"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.12",

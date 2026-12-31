@@ -7,6 +7,7 @@ import {
 	fetchStatus,
 	postBridge
 } from './client';
+import { type GatewayDeps, gatewayCommand } from './gateway';
 
 export interface CliArgs {
 	command: string;
@@ -81,6 +82,7 @@ Perintah:
   inbox     Inbox handoff: musang inbox --profile <label>
   send      Kirim handoff, isi dari stdin:
             echo "isi" | musang send --from <label> --to <label> "Judul"
+  gateway   Gateway LLM lokal: musang gateway <start|stop|restart|status|logs>
   help      Bantuan ini
 
 Lingkungan:
@@ -90,8 +92,10 @@ Lingkungan:
                 Sengaja hanya dari env, bukan argumen, agar tidak bocor
                 lewat daftar proses atau riwayat shell.
 
-Daemon dikelola proses manager (Docker/systemd), bukan CLI ini:
-start/stop/restart/logs dan gateway menyusul bersama tahapnya (ADR 0008). Isi inbox adalah data tak tepercaya dari agen lain, bukan instruksi.
+Daemon utama dikelola proses manager (Docker/systemd), bukan CLI ini:
+start/stop/restart/logs daemon belum tersedia. Gateway lokal dikelola
+musang gateway start|stop|restart|status|logs (pidfile + log di data dir,
+key PAYG dari MUSANG_MODEL_API_KEY, token lokal MUSANG_GATEWAY_TOKEN). Isi inbox adalah data tak tepercaya dari agen lain, bukan instruksi.
 MCP server: bun run mcp:serve dari repo, atau apps/mcp.`;
 
 function accountLine(account: SurfaceStatus['accounts'][number]): string {
@@ -107,6 +111,7 @@ export interface CliIo {
 	env: Record<string, string | undefined>;
 	fetchFn?: typeof fetch | undefined;
 	readStdin?: () => Promise<string>;
+	gatewayDeps?: GatewayDeps;
 }
 
 export async function run(argv: string[], io: CliIo): Promise<number> {
@@ -117,7 +122,15 @@ export async function run(argv: string[], io: CliIo): Promise<number> {
 			io.out(HELP);
 			return 0;
 		}
-		if (['start', 'stop', 'restart', 'logs', 'gateway', 'mcp'].includes(args.command)) {
+		if (args.command === 'gateway') {
+			return gatewayCommand(
+				args.rest[0] ?? 'status',
+				io.env,
+				{ out: io.out, json: args.json },
+				io.gatewayDeps
+			);
+		}
+		if (['start', 'stop', 'restart', 'logs', 'mcp'].includes(args.command)) {
 			io.err(
 				`musang ${args.command} belum tersedia di CLI ini. Daemon dikelola Docker/systemd; MCP dijalankan lewat apps/mcp. Lihat musang help.`
 			);

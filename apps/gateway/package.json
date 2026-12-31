@@ -1,0 +1,14 @@
+{
+	"bin": {
+		"musang-gateway": "./src/main.ts"
+	},
+	"description": "Musang Online LLM gateway loopback: Meta Model API key PAYG milik sendiri untuk harness pengguna",
+	"name": "@musang/gateway",
+	"private": true,
+	"scripts": {
+		"start": "bun src/main.ts",
+		"test": "bun test src"
+	},
+	"type": "module",
+	"version": "0.1.0"
+}

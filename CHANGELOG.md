@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- LLM gateway PAYG (ADR 0008 stage 3): `apps/gateway` loopback-only
+  (public bind needs explicit opt-in) forwarding Chat Completions,
+  Messages, and models streaming to the official Meta Model API with the
+  user's own pay-as-you-go key (`MUSANG_MODEL_API_KEY`) behind a separate
+  local harness token (`MUSANG_GATEWAY_TOKEN`); refuses when either is
+  unset, never forwards client cookies/authorization, caps body size,
+  records usage summary without storing prompts. CLI gains
+  `musang gateway start|stop|restart|status|logs` (pidfile + log in the
+  user data dir). No subscription pooling, session cookies, or sidecars.
+
 - Agent bridge mailbox + persona registry (ADR 0008 stage 2): migration
   `0003` adds `personas` and `handoffs` tables; daemon API
   `GET /api/v1/personas`, `GET /api/v1/inbox`, `POST /api/v1/handoffs`,
