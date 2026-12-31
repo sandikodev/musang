@@ -5,7 +5,7 @@ import FeatureCard from "../components/FeatureCard.astro";
 import Hero from "../components/Hero.astro";
 import SectionHeading from "../components/SectionHeading.astro";
 import Base from "../layouts/Base.astro";
-import { base, links } from "../lib/site";
+import { base, discussionsFor, faq, homeJsonLd, links, updatedAt } from "../lib/site";
 
 const byOrder = (a: { data: { order: number } }, b: { data: { order: number } }) =>
   a.data.order - b.data.order;
@@ -16,150 +16,285 @@ const fitur = await Promise.all(
     Content: (await render(entry)).Content,
   })),
 );
-const platform = await Promise.all(
-  (await getCollection("platform")).sort(byOrder).map(async (entry) => ({
-    entry,
-    Content: (await render(entry)).Content,
-  })),
-);
+const platform = (await getCollection("platform")).sort(byOrder);
 const komunitas = (await getCollection("komunitas")).sort(byOrder);
+
+const description =
+  "Musang Online memantau kuota banyak akun Meta Muse (muse.ai) sekaligus dalam satu dashboard: sisa kuota, peringatan menipis/kritis/basi, self-hosted, open source lisensi MIT oleh sandikodev. Tanpa password atau cookie Muse.";
+
+const personas = [
+  {
+    title: "Punya banyak akun Muse",
+    body: "Lihat akun mana yang paling siap dipakai sekarang, kapan reset-nya, dan terima peringatan sebelum kuota habis di tengah kerja.",
+    cta: "Lihat cara pantau kuota",
+    href: `${base}/docs/#quickstart`,
+  },
+  {
+    title: "Self-hoster & builder",
+    body: "Jalankan server sendiri dengan Bun atau Docker + Caddy. Data tinggal di servermu, registrasi invite-only, passkey/TOTP, lisensi MIT.",
+    cta: "Baca quickstart self-host",
+    href: `${base}/docs/#quickstart`,
+  },
+  {
+    title: "Komunitas pengguna Muse",
+    body: "Kreator, karier remote, keamanan defensif, crypto, jualan & riset: berbagi workflow dan hasil karya sesama pengguna Muse.",
+    cta: "Jelajahi topik komunitas",
+    href: `${base}/komunitas/`,
+  },
+];
+
+const fiturStatus = [
+  ["Quota watch multi-akun", "Tersedia"],
+  ["Mutual alerts (Web Push, fallback Telegram/email)", "Tersedia"],
+  ["Multi-platform native (Tauri)", "Tersedia sebagai trial build"],
+  ["Self-hosted (Bun / Docker + Caddy)", "Tersedia"],
+  ["Switch akun antar-profil", "Roadmap (desain)"],
+  ["Agent bridge antar-profil", "Roadmap (desain)"],
+  ["Cloudflare Workers / Vercel", "Template dokumentasi, belum diimplementasikan"],
+];
 ---
 
-<Base>
+<Base description={description} jsonLd={homeJsonLd(description)}>
   <Hero />
 
-  <section class="mx-auto max-w-6xl px-5 py-16">
+  <section class="mx-auto max-w-6xl px-5 py-14" aria-labelledby="persona">
     <SectionHeading
-      id="fitur"
-      title="Kenapa harus"
-      accent="diliat musang?"
-      intro="Punya beberapa akun Muse itu enak — sampai kuotanya habis tanpa peringatan. Musang Online menjaga semuanya: memantau, mengingatkan, dan menunjukkan akun mana yang paling siap dipakai."
+      id="persona"
+      title="Kamu datang sebagai"
+      accent="siapa?"
+      intro="Musang Online adalah aplikasi pemantau kuota multi-akun Muse sekaligus wadah komunitas penggunanya. Pilih jalurmu:"
     />
-    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-10 grid gap-5 md:grid-cols-3">
       {
-        fitur.map(({ entry, Content }) => (
-          <FeatureCard icon={entry.data.icon} title={entry.data.title}>
-            <Content />
-          </FeatureCard>
+        personas.map((persona) => (
+          <article class="flex flex-col rounded-3xl bg-night-900 p-6 ring-1 ring-night-700">
+            <h3 class="text-xl font-bold">{persona.title}</h3>
+            <p class="mt-2 flex-1 leading-relaxed text-cream-100/80">{persona.body}</p>
+            <a
+              href={persona.href}
+              class="mt-5 inline-flex min-h-11 items-center font-semibold text-leaf-300 underline underline-offset-4 hover:text-cream-50"
+            >
+              {persona.cta} →
+            </a>
+          </article>
         ))
       }
     </div>
   </section>
 
-  <section class="bg-night-900/60 py-16">
+  <section class="bg-night-900/60 py-14">
     <div class="mx-auto max-w-6xl px-5">
       <SectionHeading
-        id="unduh"
-        title="Satu musang,"
-        accent="semua platform"
-        intro="Dibangun dengan Tauri: desktop native Windows, macOS, dan Linux AppImage, mobile Android dan iOS, plus mode web self-hosted. Release resmi hanya diterbitkan atas permintaan eksplisit maintainer — untuk mencoba build terbaru, gunakan trial build manual di GitHub Actions."
+        id="fitur"
+        title="Kenapa harus"
+        accent="diliat musang?"
+        intro="Punya beberapa akun Muse itu enak — sampai kuotanya habis tanpa peringatan. Musang Online menjaga semuanya: memantau, mengingatkan, dan menunjukkan akun mana yang paling siap dipakai. Fitur roadmap dilabeli apa adanya."
       />
       <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {
-          platform.map(({ entry, Content }) => (
-            <FeatureCard title={entry.data.title} dark>
+          fitur.map(({ entry, Content }) => (
+            <FeatureCard icon={entry.data.icon} title={entry.data.title} dark>
               <Content />
             </FeatureCard>
           ))
         }
       </div>
-      <div class="mt-10 flex flex-wrap gap-3">
+      <div class="mt-10 overflow-x-auto rounded-3xl ring-1 ring-night-700">
+        <table class="w-full min-w-[34rem] border-collapse text-left text-[0.95rem]">
+          <caption class="bg-night-800 px-5 py-3 text-left font-bold">
+            Status fitur Musang Online
+          </caption>
+          <thead>
+            <tr class="bg-night-800">
+              <th scope="col" class="px-5 py-3">Fitur</th>
+              <th scope="col" class="px-5 py-3">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              fiturStatus.map(([name, status]) => (
+                <tr class="border-t border-night-700">
+                  <th scope="row" class="px-5 py-3 font-semibold text-cream-50">
+                    {name}
+                  </th>
+                  <td class="px-5 py-3 text-cream-100/80">{status}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-6xl px-5 py-14">
+    <SectionHeading
+      id="unduh"
+      title="Satu musang,"
+      accent="enam platform"
+      intro="Windows, macOS, Linux AppImage, Android, iOS, dan Web self-hosted. Aplikasi native adalah shell pemilih instance Tauri — server tetap kamu self-host dulu. Release resmi hanya atas permintaan eksplisit maintainer; trial build manual di GitHub Actions untuk pengujian, dengan batas signing apa adanya."
+    />
+    <div class="mt-10 overflow-x-auto rounded-3xl ring-1 ring-night-700">
+      <table class="w-full min-w-[36rem] border-collapse text-left text-[0.95rem]">
+        <caption class="bg-night-900 px-5 py-3 text-left font-bold">
+          Platform Musang Online dan catatan jujurnya
+        </caption>
+        <thead>
+          <tr class="bg-night-900">
+            <th scope="col" class="px-5 py-3">Platform</th>
+            <th scope="col" class="px-5 py-3">Keterangan</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            platform.map((entry) => (
+              <tr class="border-t border-night-700">
+                <th scope="row" class="px-5 py-3 font-semibold whitespace-nowrap text-cream-50">
+                  {entry.data.title}
+                </th>
+                <td class="px-5 py-3 leading-relaxed text-cream-100/80">{entry.body?.trim()}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a
+        href={`${base}/docs/#quickstart`}
+        class="inline-flex min-h-11 items-center rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+      >
+        Self-host &amp; mulai pantau
+      </a>
+      <a
+        href={links.trialBuild}
+        class="inline-flex min-h-11 items-center rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+      >
+        Trial build di GitHub Actions
+      </a>
+      <a
+        href={`${base}/docs/#native-builds`}
+        class="inline-flex min-h-11 items-center rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+      >
+        Build native sendiri
+      </a>
+    </div>
+    <p class="mt-5 text-sm leading-relaxed text-cream-100/65">
+      Trial build bersifat percobaan untuk pengujian dan kontribusi — bukan release resmi, belum
+      ditandatangani/notarized di beberapa platform, dan batas signing tiap platform dijelaskan di
+      dokumentasi.
+    </p>
+  </section>
+
+  <section class="bg-night-900/60 py-14">
+    <div class="mx-auto max-w-6xl px-5">
+      <SectionHeading
+        id="komunitas"
+        title="Wadah komunitas"
+        accent="pengguna Muse"
+        intro="Musang Online bukan cuma aplikasi — ini rumah komunitasnya. Berbagi workflow, prompt, dan hasil karya di GitHub Discussions per topik, dan kumpulkan pengetahuan bersama di Wiki."
+      />
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          komunitas.map((topic) => (
+            <article class="flex flex-col rounded-3xl bg-night-950 p-6 ring-1 ring-night-700">
+              <p aria-hidden="true" class="text-3xl">
+                {topic.data.emoji}
+              </p>
+              <h3 class="mt-4 text-xl font-bold">{topic.data.shortTitle}</h3>
+              <p class="mt-2 flex-1 leading-relaxed text-cream-100/80">{topic.data.intro}</p>
+              <div class="mt-5 flex flex-wrap gap-x-5">
+                <a
+                  href={`${base}/komunitas/#${topic.id}`}
+                  class="inline-flex min-h-11 items-center font-semibold text-leaf-300 underline underline-offset-4 hover:text-cream-50"
+                >
+                  Tentang topik ini
+                </a>
+                <a
+                  href={discussionsFor(topic.data.shortTitle)}
+                  class="inline-flex min-h-11 items-center font-semibold text-leaf-300 underline underline-offset-4 hover:text-cream-50"
+                >
+                  Discussions: {topic.data.shortTitle}
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+      <CtaBand
+        title="Mulai diskusi, beri bintang"
+        body="Kenalkan dirimu dan workflow Muse-mu di Discussions — dan bila Musang Online membantumu, beri star di GitHub agar musang lain menemukannya. Baca dulu Code of Conduct repo; musang yang baik saling memantau dan saling membantu."
+      >
         <a
-          href={links.trialBuild}
-          class="rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+          href={links.discussions}
+          class="inline-flex min-h-11 items-center rounded-full bg-night-950 px-6 py-3 font-bold text-cream-50 transition hover:bg-night-800"
         >
-          Trial build di GitHub Actions
+          Ke GitHub Discussions
         </a>
         <a
           href={links.repo}
-          class="rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+          class="inline-flex min-h-11 items-center rounded-full border-2 border-night-950 px-6 py-3 font-bold transition hover:bg-leaf-300"
         >
-          Source code di GitHub
+          ★ Star sandikodev/musang
         </a>
         <a
-          href={`${base}/docs/#native-builds`}
-          class="rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+          href={links.codeOfConduct}
+          class="inline-flex min-h-11 items-center rounded-full border-2 border-night-950 px-6 py-3 font-bold transition hover:bg-leaf-300"
         >
-          Build native sendiri
+          Code of Conduct
         </a>
-      </div>
-      <p class="mt-5 text-sm text-cream-100/65">
-        Trial build bersifat percobaan untuk pengujian dan kontribusi — bukan release resmi, dan
-        batas signing tiap platform dijelaskan di dokumentasi.
-      </p>
+      </CtaBand>
     </div>
   </section>
 
-  <section class="mx-auto max-w-6xl px-5 py-16">
-    <SectionHeading
-      id="komunitas"
-      title="Wadah komunitas"
-      accent="pengguna Muse"
-      intro="Musang Online bukan cuma aplikasi — ini rumah komunitasnya. Berbagi workflow, prompt, dan hasil karya di GitHub Discussions, dan kumpulkan pengetahuan bersama di Wiki."
-    />
-    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {
-        komunitas.map((topic) => (
-          <FeatureCard
-            icon={topic.data.emoji}
-            title={topic.data.shortTitle}
-            href={`${base}/komunitas/#${topic.id}`}
-          >
-            <p>{topic.data.intro}</p>
-          </FeatureCard>
-        ))
-      }
+  <section class="mx-auto max-w-6xl px-5 py-14">
+    <SectionHeading id="dokumentasi" title="Dokumentasi" accent="ringkas" />
+    <div class="mt-10 grid gap-5 lg:grid-cols-3">
+      <FeatureCard title="Quickstart self-host" href={`${base}/docs/#quickstart`}>
+        <p>
+          Clone repo, buat secret di mesinmu, jalankan Docker quickstart atau lokal dengan Bun,
+          lalu undang pengguna dan pairing akun satu per satu.
+        </p>
+      </FeatureCard>
+      <FeatureCard title="Native builds" href={`${base}/docs/#native-builds`}>
+        <p>
+          Build aplikasi Tauri untuk semua platform dari source yang sama — atau ambil trial build
+          dari Actions, dengan batas signing yang jujur.
+        </p>
+      </FeatureCard>
+      <FeatureCard title="Arsitektur" href={`${base}/docs/#arsitektur`}>
+        <p>
+          SvelteKit + Bun di server, Tauri sebagai shell native, SQLite untuk data, dan agent
+          bridge sebagai desain roadmap.
+        </p>
+      </FeatureCard>
     </div>
-    <CtaBand
-      title="Mulai diskusi"
-      body="Kenalkan dirimu, pamerkan workflow Muse-mu, atau tanya apa saja di Discussions. Musang yang baik saling memantau — dan saling membantu."
-    >
-      <a
-        href={links.discussions}
-        class="rounded-full bg-night-950 px-6 py-3 font-bold text-cream-50 transition hover:bg-night-800"
-      >
-        Ke GitHub Discussions
-      </a>
-      <a
-        href={links.wiki}
-        class="rounded-full border-2 border-night-950 px-6 py-3 font-bold transition hover:bg-leaf-300"
-      >
-        Ke Wiki
-      </a>
-    </CtaBand>
-  </section>
 
-  <section class="bg-night-900/60 py-16">
-    <div class="mx-auto max-w-6xl px-5">
-      <SectionHeading id="dokumentasi" title="Dokumentasi" accent="ringkas" />
-      <div class="mt-10 grid gap-5 lg:grid-cols-3">
-        <FeatureCard title="Quickstart self-host" dark href={`${base}/docs/#quickstart`}>
-          <p>
-            Clone repo, buat secret di mesinmu, jalankan Docker quickstart atau lokal dengan Bun,
-            lalu undang pengguna dan pairing akun satu per satu.
-          </p>
-        </FeatureCard>
-        <FeatureCard title="Native builds" dark href={`${base}/docs/#native-builds`}>
-          <p>
-            Build aplikasi Tauri untuk semua platform dari source yang sama — atau ambil trial
-            build dari Actions, dengan batas signing yang jujur.
-          </p>
-        </FeatureCard>
-        <FeatureCard title="Arsitektur" dark href={`${base}/docs/#arsitektur`}>
-          <p>
-            SvelteKit + Bun di server, Tauri sebagai shell native, SQLite untuk data, dan agent
-            bridge sebagai desain roadmap.
-          </p>
-        </FeatureCard>
-      </div>
-      <img
-        src={`${base}/brand/banner.png`}
-        alt="Banner Musang Online — Muse you musti liat, Muse watcher"
-        width="1600"
-        height="500"
-        loading="lazy"
-        class="mt-12 w-full rounded-3xl ring-1 ring-night-700"
+    <div class="mt-16">
+      <SectionHeading
+        id="faq"
+        title="Pertanyaan"
+        accent="yang sering ditanya"
+        intro="Jawaban ringkas dan jujur tentang Musang Online, pemantau kuota Muse open source oleh sandikodev."
       />
+      <div class="mt-8 grid gap-5 lg:grid-cols-2">
+        {
+          faq.map((item) => (
+            <article class="rounded-3xl bg-night-900 p-6 ring-1 ring-night-700">
+              <h3 class="text-lg font-bold">{item.q}</h3>
+              <p class="mt-2 leading-relaxed text-cream-100/80">{item.a}</p>
+            </article>
+          ))
+        }
+      </div>
+      <p class="mt-8 text-sm text-cream-100/65">
+        Terakhir diperbarui: <time datetime="2026-12-31">{updatedAt}</time>. Ringkasan untuk mesin
+        dan crawler AI tersedia di
+        <a
+          class="font-semibold text-leaf-300 underline underline-offset-4"
+          href={`${base}/llms.txt`}>llms.txt</a
+        >.
+      </p>
     </div>
   </section>
 </Base>

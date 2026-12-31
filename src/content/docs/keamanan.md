@@ -1,6 +1,8 @@
 ---
 
 title: "Keamanan & privasi"
+keywords: "passkey totp undangan invite-only secret https backup security disclosure password cookie"
+excerpt: "Keamanan dan privasi: invite-only, passkey/TOTP, tanpa password atau cookie Muse."
 order: 4
 ---
 

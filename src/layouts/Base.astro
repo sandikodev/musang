@@ -1,39 +1,27 @@
 ---
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
-import { base, links, site } from "../lib/site";
+import { base, site } from "../lib/site";
 import "../styles/global.css";
 
 interface Props {
   title?: string;
   description?: string;
   path?: string;
+  jsonLd?: unknown[];
+  noindex?: boolean;
 }
 
 const {
-  title = "Musang Online — Muse you musti liat, Muse watcher",
-  description = "Musang Online memantau kuota banyak akun Meta Muse (muse.ai) sekaligus: multi-platform Windows, macOS, Linux, Android, dan iOS, bisa self-hosted, open source oleh sandikodev.",
+  title = "Musang Online — pantau kuota Muse banyak akun sekaligus",
+  description = "Musang Online memantau kuota banyak akun Meta Muse (muse.ai) sekaligus dalam satu dashboard: sisa kuota, peringatan menipis/kritis/basi, self-hosted, open source lisensi MIT oleh sandikodev. Tanpa password atau cookie Muse.",
   path = "",
+  jsonLd,
+  noindex = false,
 } = Astro.props;
 
 const canonical = `${site}${base}/${path}`;
 const ogImage = `${site}${base}/brand/social-preview.png`;
-
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: "Musang Online",
-  alternateName: "Muse you musti liat, Muse watcher",
-  applicationCategory: "UtilitiesApplication",
-  operatingSystem: "Windows, macOS, Linux, Android, iOS, Web",
-  url: canonical,
-  image: ogImage,
-  description,
-  author: { "@type": "Person", name: "sandikodev", url: links.sandikodev },
-  codeRepository: links.repo,
-  license: `${links.repo}/blob/main/LICENSE`,
-  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-};
 ---
 
 <!doctype html>
@@ -48,12 +36,14 @@ const jsonLd = {
       content="Musang Online, Muse watcher, pantau kuota Muse, cek kuota Muse, sisa token Muse, muse.ai, multi-akun, quota watch, self-hosted, open source, sandikodev, dev.sandiko.musang"
     />
     <meta name="author" content="sandikodev" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content={noindex ? "noindex, follow" : "index, follow"} />
     <meta name="theme-color" content="#07231f" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
-    <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+    <link rel="apple-touch-icon" sizes="192x192" href={`${base}/apple-touch-icon.png`} />
+    <link rel="manifest" href={`${base}/manifest.webmanifest`} />
     <link rel="sitemap" type="application/xml" href={`${base}/sitemap-index.xml`} />
+    <link rel="alternate" type="text/plain" title="llms.txt" href={`${base}/llms.txt`} />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Musang Online" />
@@ -62,6 +52,7 @@ const jsonLd = {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
     <meta
@@ -75,12 +66,12 @@ const jsonLd = {
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content="Musang Online — Muse you musti liat, Muse watcher" />
 
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    {jsonLd?.map((entry) => <script type="application/ld+json" set:html={JSON.stringify(entry)} />)}
   </head>
   <body class="min-h-screen bg-night-950 text-cream-50 antialiased">
     <a
       href="#konten"
-      class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-leaf-400 focus:px-4 focus:py-2 focus:font-semibold focus:text-night-950"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-leaf-400 focus:px-4 focus:py-2 focus:font-semibold focus:text-night-950"
     >
       Lewati ke konten
     </a>

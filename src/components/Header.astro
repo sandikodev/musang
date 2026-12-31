@@ -2,31 +2,41 @@
 import { base, links } from "../lib/site";
 
 const nav = [
-  { label: "Fitur", href: `${base}/#fitur` },
-  { label: "Unduh", href: `${base}/#unduh` },
-  { label: "Dokumentasi", href: `${base}/docs/` },
-  { label: "Komunitas", href: `${base}/komunitas/` },
-  { label: "Wiki", href: links.wiki },
-  { label: "Discussions", href: links.discussions },
+  { label: "Fitur", href: `${base}/#fitur`, wide: true },
+  { label: "Unduh", href: `${base}/#unduh`, wide: true },
+  { label: "Dokumentasi", href: `${base}/docs/`, wide: false },
+  { label: "Komunitas", href: `${base}/komunitas/`, wide: false },
+  { label: "Wiki", href: links.wiki, wide: true },
+  { label: "Discussions", href: links.discussions, wide: true },
 ];
 ---
 
-<header class="sticky top-0 z-40 border-b border-night-700/70 bg-night-950/85 backdrop-blur">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
-    <a href={`${base}/`} class="flex items-center gap-2.5 font-extrabold tracking-tight">
+<header class="sticky top-0 z-40 border-b border-night-700/70 bg-night-950/90 backdrop-blur">
+  <div class="mx-auto flex h-[4.5rem] max-w-6xl items-center gap-1 px-4 sm:gap-2 sm:px-5">
+    <a
+      href={`${base}/`}
+      class="flex min-h-11 items-center gap-2.5 pr-2 font-extrabold tracking-tight"
+      aria-label="Musang Online — beranda"
+    >
       <img src={`${base}/brand/logo.svg`} alt="" width="34" height="34" class="rounded-lg" />
-      <span>Musang <span class="text-leaf-400">Online</span></span>
+      <span class="hidden min-[420px]:inline">Musang <span class="text-leaf-400">Online</span></span>
     </a>
-    <nav aria-label="Utama" class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+    <nav aria-label="Utama" class="ml-auto flex items-center text-sm sm:text-[0.95rem]">
       {
         nav.map((item) => (
-          <a class="text-cream-100/85 transition hover:text-leaf-300" href={item.href}>
+          <a
+            class:list={[
+              "min-h-11 items-center rounded-full px-2.5 text-cream-100/85 transition hover:text-leaf-300 sm:px-3",
+              item.wide ? "hidden md:inline-flex" : "inline-flex",
+            ]}
+            href={item.href}
+          >
             {item.label}
           </a>
         ))
       }
       <a
-        class="rounded-full bg-leaf-400 px-4 py-1.5 font-semibold text-night-950 transition hover:bg-leaf-300"
+        class="ml-1 inline-flex min-h-11 items-center rounded-full bg-leaf-400 px-4 font-semibold text-night-950 transition hover:bg-leaf-300"
         href={links.repo}
       >
         GitHub

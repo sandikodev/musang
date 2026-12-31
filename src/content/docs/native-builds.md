@@ -1,6 +1,8 @@
 ---
 
 title: "Native builds (Tauri)"
+keywords: "tauri windows macos linux appimage android ios signing unsigned notarized trial build"
+excerpt: "Build native Tauri enam platform dan batas signing tiap platform, apa adanya."
 order: 2
 ---
 

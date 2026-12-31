@@ -4,39 +4,40 @@ import { base } from "../lib/site";
 ---
 
 <Base
-  title="404 — Musang Online tidak menemukan halaman ini"
-  description="Halaman yang kamu cari tidak ada di situs Musang Online. Kembali ke beranda, dokumentasi, atau komunitas."
-  path="404/"
+  title="404 — halaman tidak ditemukan di Musang Online"
+  description="Halaman yang kamu cari tidak ada di situs Musang Online, pemantau kuota Muse open source. Kembali ke beranda, dokumentasi quickstart, atau komunitas pengguna Muse."
+  path="404.html"
+  noindex
 >
-  <section class="mx-auto max-w-3xl px-5 py-24 text-center">
+  <section class="mx-auto max-w-3xl px-5 py-20 text-center">
     <img
       src={`${base}/brand/mascot.svg`}
-      alt="Maskot Musang Online kebingungan mencari halaman"
+      alt="Maskot Musang Online kebingungan mencari halaman yang hilang"
       width="320"
       height="320"
-      class="mx-auto w-56"
+      class="mx-auto w-48 sm:w-56"
     />
-    <h1 class="mt-8 text-5xl font-extrabold tracking-tight">404 — musangnya nyasar</h1>
+    <h1 class="mt-8 text-4xl font-extrabold tracking-tight sm:text-5xl">404 — musangnya nyasar</h1>
     <p class="mx-auto mt-4 max-w-xl text-lg leading-relaxed text-cream-100/85">
       Halaman ini tidak terpantau di mana pun. Mungkin sudah pindah, mungkin memang tidak pernah
-      ada.
+      ada. Kuota Muse-mu tetap aman — kembali ke jalur yang benar:
     </p>
     <div class="mt-8 flex flex-wrap justify-center gap-3">
       <a
         href={`${base}/`}
-        class="rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+        class="inline-flex min-h-11 items-center rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
       >
         Ke beranda
       </a>
       <a
-        href={`${base}/docs/`}
-        class="rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+        href={`${base}/docs/#quickstart`}
+        class="inline-flex min-h-11 items-center rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
       >
-        Dokumentasi
+        Quickstart self-host
       </a>
       <a
         href={`${base}/komunitas/`}
-        class="rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
+        class="inline-flex min-h-11 items-center rounded-full border border-night-600 bg-night-800 px-6 py-3 font-semibold transition hover:border-leaf-400 hover:text-leaf-300"
       >
         Komunitas
       </a>

@@ -1,44 +1,88 @@
 ---
-import { base, links } from "../lib/site";
+import { base, links, updatedAt } from "../lib/site";
+
+const project = [
+  { label: "Repo GitHub", href: links.repo },
+  { label: "Wiki", href: links.wiki },
+  { label: "Discussions", href: links.discussions },
+  { label: "Trial build (Actions)", href: links.trialBuild },
+  { label: "Code of Conduct", href: links.codeOfConduct },
+  { label: "Lisensi MIT", href: links.license },
+];
+const situs = [
+  { label: "Dokumentasi", href: `${base}/docs/` },
+  { label: "Komunitas", href: `${base}/komunitas/` },
+  { label: "FAQ", href: `${base}/#faq` },
+  { label: "llms.txt", href: `${base}/llms.txt` },
+  { label: "sandikodev.github.io", href: links.sandikodev },
+  { label: "muse.ai", href: links.muse },
+];
 ---
 
 <footer class="border-t border-night-700/70 bg-night-900/60">
   <div class="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-3">
     <div>
       <p class="flex items-center gap-2.5 font-extrabold">
-        <img src={`${base}/brand/logo.svg`} alt="" width="30" height="30" class="rounded-md" />
+        <img
+          src={`${base}/brand/logo.svg`}
+          alt=""
+          width="30"
+          height="30"
+          loading="lazy"
+          class="rounded-md"
+        />
         Musang Online
       </p>
       <p class="mt-3 text-sm leading-relaxed text-cream-100/75">
         Muse you musti liat, Muse watcher. Pantau kuota multi-akun Muse dari mana saja —
-        identifier <code class="font-mono text-leaf-300">dev.sandiko.musang</code>.
+        identifier <code class="font-mono text-leaf-300">dev.sandiko.musang</code>, lisensi MIT.
       </p>
+      <p class="mt-3 text-sm text-cream-100/65">Terakhir diperbarui: {updatedAt}.</p>
     </div>
     <nav aria-label="Project" class="text-sm">
       <p class="font-bold text-cream-50">Project</p>
-      <ul class="mt-3 space-y-2 text-cream-100/80">
-        <li><a class="hover:text-leaf-300" href={links.repo}>Repo GitHub</a></li>
-        <li><a class="hover:text-leaf-300" href={links.wiki}>Wiki</a></li>
-        <li><a class="hover:text-leaf-300" href={links.discussions}>Discussions</a></li>
-        <li><a class="hover:text-leaf-300" href={links.trialBuild}>Trial build (Actions)</a></li>
+      <ul class="mt-2 text-cream-100/80">
+        {
+          project.map((item) => (
+            <li>
+              <a
+                class="inline-flex min-h-11 items-center underline-offset-4 hover:text-leaf-300 hover:underline"
+                href={item.href}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
       </ul>
     </nav>
     <nav aria-label="Situs" class="text-sm">
       <p class="font-bold text-cream-50">Situs</p>
-      <ul class="mt-3 space-y-2 text-cream-100/80">
-        <li><a class="hover:text-leaf-300" href={`${base}/docs/`}>Dokumentasi</a></li>
-        <li><a class="hover:text-leaf-300" href={`${base}/komunitas/`}>Komunitas</a></li>
-        <li><a class="hover:text-leaf-300" href={links.sandikodev}>sandikodev.github.io</a></li>
-        <li><a class="hover:text-leaf-300" href={links.muse}>muse.ai</a></li>
+      <ul class="mt-2 text-cream-100/80">
+        {
+          situs.map((item) => (
+            <li>
+              <a
+                class="inline-flex min-h-11 items-center underline-offset-4 hover:text-leaf-300 hover:underline"
+                href={item.href}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
       </ul>
     </nav>
   </div>
   <div class="border-t border-night-700/60">
-    <p class="mx-auto max-w-6xl px-5 py-5 text-sm text-cream-100/65">
+    <p class="mx-auto max-w-6xl px-5 py-5 text-sm leading-relaxed text-cream-100/65">
       © {new Date().getFullYear()} Musang Online oleh
-      <a class="font-semibold text-leaf-300 hover:underline" href={links.sandikodev}>sandikodev</a>
-      · Open source · Project tidak resmi, tidak berafiliasi dengan Meta; Muse adalah layanan Meta
-      di muse.ai.
+      <a
+        class="inline-flex min-h-11 items-center font-semibold text-leaf-300 underline underline-offset-4"
+        href={links.sandikodev}>sandikodev</a
+      >
+      · Open source lisensi MIT · Project tidak resmi, tidak berafiliasi dengan Meta; Muse adalah
+      layanan Meta di muse.ai.
     </p>
   </div>
 </footer>

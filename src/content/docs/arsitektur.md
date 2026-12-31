@@ -1,6 +1,8 @@
 ---
 
 title: "Arsitektur"
+keywords: "sveltekit bun sqlite drizzle better auth passkey totp litestream agent bridge switch roadmap cloudflare vercel"
+excerpt: "Arsitektur server, auth invite-only, pairing token hash, shell native, dan roadmap desain."
 order: 3
 ---
 

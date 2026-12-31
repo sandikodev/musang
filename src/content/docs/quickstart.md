@@ -1,6 +1,8 @@
 ---
 
 title: "Quickstart self-host"
+keywords: "docker bun setup token pairing undangan invite localhost vps caddy"
+excerpt: "Self-host Musang Online dengan Docker quickstart atau lokal Bun, buat admin pertama, undang pengguna, pairing akun Muse."
 order: 1
 ---
 

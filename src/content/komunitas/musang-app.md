@@ -2,7 +2,7 @@
 
 title: "Musang App — aplikasi & kontribusi"
 shortTitle: "Musang App"
-emoji: "🦡"
+emoji: "🐾"
 intro: "Untuk pengguna dan kontributor aplikasi Musang Online itu sendiri: quota watch, self-hosting, dan build native."
 order: 6
 ---

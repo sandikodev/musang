@@ -1,7 +1,20 @@
 ---
 import { base, links } from "../lib/site";
 
-const chips = ["Windows", "macOS", "Linux AppImage", "Android", "iOS", "Self-hosted"];
+const steps = [
+  {
+    title: "1. Self-host servermu",
+    body: "Docker quickstart atau lokal dengan Bun, di mesin atau VPS kecil milikmu.",
+  },
+  {
+    title: "2. Pairing akun satu per satu",
+    body: "Undang pengguna (invite-only), tambah profil Muse, buat token pairing per profil.",
+  },
+  {
+    title: "3. Pantau dari mana saja",
+    body: "Sisa kuota, reset, dan peringatan menipis/kritis/basi dalam satu dashboard.",
+  },
+];
 ---
 
 <section class="relative overflow-hidden">
@@ -10,77 +23,93 @@ const chips = ["Windows", "macOS", "Linux AppImage", "Android", "iOS", "Self-hos
     class="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_80%_-10%,rgba(45,212,191,0.16),transparent),radial-gradient(50rem_26rem_at_0%_20%,rgba(255,176,32,0.10),transparent)]"
   >
   </div>
-  <div
-    class="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-16 pb-14 lg:grid-cols-[1.15fr_0.85fr] lg:pt-24"
-  >
-    <div>
-      <p
-        class="inline-flex items-center gap-2 rounded-full border border-night-600 bg-night-800/80 px-3.5 py-1.5 text-sm font-medium text-leaf-300"
-      >
-        <span class="animate-blink-dot inline-block h-2 w-2 rounded-full bg-leaf-400"></span>
-        Open source · oleh sandikodev · dev.sandiko.musang
-      </p>
-      <h1 class="mt-6 text-5xl font-extrabold tracking-tight text-balance sm:text-6xl">
-        Musang <span class="text-leaf-400">Online</span>
-      </h1>
-      <p class="mt-4 text-2xl font-semibold text-cream-100">
-        Muse you musti liat, <span class="text-musang-300">Muse watcher</span>.
-      </p>
-      <p class="mt-5 max-w-xl text-lg leading-relaxed text-cream-100/85">
-        Musang yang satu ini tidak tidur: ia memantau kuota <strong class="text-cream-50"
-          >banyak akun Meta Muse (muse.ai)</strong
-        > sekaligus, saling mengingatkan antar-akun, dan bisa kamu jalankan sendiri di desktop,
-        ponsel, atau servermu. Tanpa menyimpan password atau cookie akun Muse.
-      </p>
-      <div class="mt-8 flex flex-wrap gap-3">
-        <a
-          href="#unduh"
-          class="rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+  <div class="relative mx-auto max-w-6xl px-5 pt-12 pb-14 lg:pt-20">
+    <div class="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+      <div>
+        <p
+          class="inline-flex min-h-11 items-center gap-2 rounded-full border border-night-600 bg-night-800/80 px-3.5 py-1.5 text-sm font-medium text-leaf-300"
         >
-          Unduh / trial build
-        </a>
-        <a
-          href={`${base}/docs/`}
-          class="rounded-full border border-night-600 bg-night-800/80 px-6 py-3 font-semibold text-cream-50 transition hover:border-leaf-400 hover:text-leaf-300"
-        >
-          Baca dokumentasi
-        </a>
-        <a
-          href={links.discussions}
-          class="rounded-full border border-night-600 bg-night-800/80 px-6 py-3 font-semibold text-cream-50 transition hover:border-leaf-400 hover:text-leaf-300"
-        >
-          Gabung komunitas
-        </a>
+          <span class="animate-blink-dot inline-block h-2 w-2 rounded-full bg-leaf-400"></span>
+          Open source lisensi MIT · oleh sandikodev
+        </p>
+        <h1 class="mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl lg:text-6xl">
+          Pantau kuota <span class="text-leaf-400">banyak akun Muse</span> dalam satu pandangan.
+        </h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-cream-100/85">
+          <strong class="text-cream-50">Musang Online</strong> — Muse you musti liat, Muse watcher —
+          memantau sisa kuota, waktu reset, dan status semua akun Meta Muse (muse.ai) milikmu
+          sekaligus, lalu mengingatkan saat ada yang menipis, kritis, atau datanya basi. Tanpa
+          menyimpan password atau cookie akun Muse.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a
+            href={`${base}/docs/#quickstart`}
+            class="inline-flex min-h-11 items-center rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+          >
+            Self-host &amp; mulai pantau
+          </a>
+          <a
+            href="#unduh"
+            class="inline-flex min-h-11 items-center rounded-full border border-night-600 bg-night-800/80 px-6 py-3 font-semibold text-cream-50 transition hover:border-leaf-400 hover:text-leaf-300"
+          >
+            Unduh / trial build
+          </a>
+          <a
+            href={links.repo}
+            class="inline-flex min-h-11 items-center rounded-full border border-night-600 bg-night-800/80 px-6 py-3 font-semibold text-cream-50 transition hover:border-leaf-400 hover:text-leaf-300"
+          >
+            ★ Star di GitHub
+          </a>
+        </div>
+        <p class="mt-6 max-w-xl rounded-2xl border border-night-600 bg-night-900/80 px-4 py-3 text-sm leading-relaxed text-cream-100/80">
+          Project <strong class="text-cream-50">tidak resmi</strong> dan tidak berafiliasi dengan
+          Meta. Muse adalah layanan Meta di
+          <a class="font-semibold text-leaf-300 underline underline-offset-4" href={links.muse}
+            >muse.ai</a
+          >; Musang Online hanya alat pemantau open source (MIT) yang kamu jalankan sendiri.
+        </p>
       </div>
-      <ul class="mt-8 flex flex-wrap gap-2 text-sm text-cream-100/80">
-        {
-          chips.map((chip) => (
-            <li class="rounded-full bg-night-800 px-3 py-1 ring-1 ring-night-600">{chip}</li>
-          ))
-        }
-      </ul>
-    </div>
-    <div class="relative mx-auto w-full max-w-md">
-      <img
-        src={`${base}/brand/mascot.svg`}
-        alt="Maskot Musang Online: musang penjaga malam bermata amber dengan syal teal dan badge gauge kuota"
-        width="640"
-        height="640"
-        class="animate-floaty w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
-      />
-      <figure class="mt-2 overflow-hidden rounded-2xl ring-1 ring-night-600">
+      <figure class="relative mx-auto w-full max-w-xl lg:max-w-none">
         <img
-          src={`${base}/brand/demo.gif`}
-          alt="Animasi dashboard Musang Online: kuota beberapa akun Muse terpantau dalam satu daftar"
-          width="880"
-          height="550"
-          loading="lazy"
-          class="w-full"
+          src={`${base}/brand/mascot.svg`}
+          alt=""
+          width="640"
+          height="640"
+          class="animate-floaty absolute -top-10 -right-2 z-10 w-24 drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)] sm:w-32"
         />
-        <figcaption class="bg-night-900 px-4 py-2 text-center text-sm text-cream-100/70">
-          Dashboard quota watch — semua akun, satu pandangan.
+        <div class="overflow-hidden rounded-3xl ring-1 ring-night-600">
+          <picture>
+            <source
+              media="(prefers-reduced-motion: no-preference)"
+              srcset={`${base}/brand/demo.gif`}
+              type="image/gif"
+            />
+            <img
+              src={`${base}/brand/screenshot-dashboard.png`}
+              alt="Dashboard Musang Online menampilkan sisa kuota beberapa akun Muse dalam satu daftar, dengan status aman, menipis, dan kritis"
+              width="1600"
+              height="1100"
+              fetchpriority="high"
+              class="w-full"
+            />
+          </picture>
+        </div>
+        <figcaption class="mt-3 text-center text-sm text-cream-100/70">
+          Dashboard quota watch Musang Online. Nama dan angka pada demo adalah
+          <strong class="text-cream-100">data contoh (ilustrasi)</strong>, bukan data akun nyata.
+          Bila perangkatmu meminta reduced motion, animasi diganti tangkapan layar statis ini.
         </figcaption>
       </figure>
     </div>
+    <ol class="mt-12 grid gap-4 sm:grid-cols-3">
+      {
+        steps.map((step) => (
+          <li class="rounded-3xl bg-night-900 p-5 ring-1 ring-night-700">
+            <h2 class="font-extrabold text-leaf-300">{step.title}</h2>
+            <p class="mt-2 text-sm leading-relaxed text-cream-100/80">{step.body}</p>
+          </li>
+        ))
+      }
+    </ol>
   </div>
 </section>
