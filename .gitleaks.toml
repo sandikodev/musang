@@ -53,3 +53,10 @@ regexes = [
   '''(?i)\bci-[a-z0-9][a-z0-9\-]*\b''',
   '''\$\{[^}]+\}''',
 ]
+
+# Dummy CI di workflow (nilai sengaja berlabel bukan rahasia asli).
+[[allowlists]]
+description = "Secret dummy CI berlabel eksplisit"
+regexes = [
+  '''(?i)ci-dummy-[a-z0-9\-]*bukan-rahasia[a-z0-9\-]*''',
+]
