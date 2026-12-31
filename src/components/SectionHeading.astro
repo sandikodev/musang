@@ -1,0 +1,17 @@
+---
+interface Props {
+  id?: string;
+  title: string;
+  accent?: string;
+  intro?: string;
+}
+
+const { id, title, accent, intro } = Astro.props;
+---
+
+<div id={id} class="scroll-mt-24">
+  <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">
+    {title} {accent && <span class="text-leaf-400">{accent}</span>}
+  </h2>
+  {intro && <p class="mt-4 max-w-3xl text-lg leading-relaxed text-cream-100/85">{intro}</p>}
+</div>

@@ -1,0 +1,16 @@
+---
+interface Props {
+  title: string;
+  body: string;
+}
+
+const { title, body } = Astro.props;
+---
+
+<section class="mt-14 rounded-3xl bg-leaf-400 p-7 text-night-950">
+  <h2 class="text-2xl font-extrabold tracking-tight">{title}</h2>
+  <p class="mt-3 leading-relaxed font-medium">{body}</p>
+  <div class="mt-6 flex flex-wrap gap-3">
+    <slot />
+  </div>
+</section>

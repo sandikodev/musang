@@ -1,0 +1,86 @@
+---
+import { base, links } from "../lib/site";
+
+const chips = ["Windows", "macOS", "Linux AppImage", "Android", "iOS", "Self-hosted"];
+---
+
+<section class="relative overflow-hidden">
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(60rem_30rem_at_80%_-10%,rgba(45,212,191,0.16),transparent),radial-gradient(50rem_26rem_at_0%_20%,rgba(255,176,32,0.10),transparent)]"
+  >
+  </div>
+  <div
+    class="relative mx-auto grid max-w-6xl items-center gap-10 px-5 pt-16 pb-14 lg:grid-cols-[1.15fr_0.85fr] lg:pt-24"
+  >
+    <div>
+      <p
+        class="inline-flex items-center gap-2 rounded-full border border-night-600 bg-night-800/80 px-3.5 py-1.5 text-sm font-medium text-leaf-300"
+      >
+        <span class="animate-blink-dot inline-block h-2 w-2 rounded-full bg-leaf-400"></span>
+        Open source · oleh sandikodev · dev.sandiko.musang
+      </p>
+      <h1 class="mt-6 text-5xl font-extrabold tracking-tight text-balance sm:text-6xl">
+        Musang <span class="text-leaf-400">Online</span>
+      </h1>
+      <p class="mt-4 text-2xl font-semibold text-cream-100">
+        Muse you musti liat, <span class="text-musang-300">Muse watcher</span>.
+      </p>
+      <p class="mt-5 max-w-xl text-lg leading-relaxed text-cream-100/85">
+        Musang yang satu ini tidak tidur: ia memantau kuota <strong class="text-cream-50"
+          >banyak akun Meta Muse (muse.ai)</strong
+        > sekaligus, saling mengingatkan antar-akun, dan bisa kamu jalankan sendiri di desktop,
+        ponsel, atau servermu. Tanpa menyimpan password atau cookie akun Muse.
+      </p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a
+          href="#unduh"
+          class="rounded-full bg-leaf-400 px-6 py-3 font-bold text-night-950 transition hover:bg-leaf-300"
+        >
+          Unduh / trial build
+        </a>
+        <a
+          href={`${base}/docs/`}
+          class="rounded-full border border-night-600 bg-night-800/80 px-6 py-3 font-semibold text-cream-50 transition hover:border-leaf-400 hover:text-leaf-300"
+        >
+          Baca dokumentasi
+        </a>
+        <a
+          href={links.discussions}
+          class="rounded-full border border-night-600 bg-night-800/80 px-6 py-3 font-semibold text-cream-50 transition hover:border-leaf-400 hover:text-leaf-300"
+        >
+          Gabung komunitas
+        </a>
+      </div>
+      <ul class="mt-8 flex flex-wrap gap-2 text-sm text-cream-100/80">
+        {
+          chips.map((chip) => (
+            <li class="rounded-full bg-night-800 px-3 py-1 ring-1 ring-night-600">{chip}</li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="relative mx-auto w-full max-w-md">
+      <img
+        src={`${base}/brand/mascot.svg`}
+        alt="Maskot Musang Online: musang penjaga malam bermata amber dengan syal teal dan badge gauge kuota"
+        width="640"
+        height="640"
+        class="animate-floaty w-full drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)]"
+      />
+      <figure class="mt-2 overflow-hidden rounded-2xl ring-1 ring-night-600">
+        <img
+          src={`${base}/brand/demo.gif`}
+          alt="Animasi dashboard Musang Online: kuota beberapa akun Muse terpantau dalam satu daftar"
+          width="880"
+          height="550"
+          loading="lazy"
+          class="w-full"
+        />
+        <figcaption class="bg-night-900 px-4 py-2 text-center text-sm text-cream-100/70">
+          Dashboard quota watch — semua akun, satu pandangan.
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>

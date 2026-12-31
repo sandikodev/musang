@@ -4,21 +4,25 @@
   "private": true,
   "type": "module",
   "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "lint": "biome check .",
-    "format": "biome check --write ."
+    "dev": "bun x --bun astro dev",
+    "build": "bun x --bun astro build",
+    "preview": "bun x --bun astro preview",
+    "check": "bun x --bun biome check .",
+    "format": "bun x --bun biome check --write .",
+    "verify": "bun run check && bun run build"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.8",
-    "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.5.5",
-    "tailwindcss": "^4.3.5"
+    "@astrojs/sitemap": "3.7.8",
+    "@tailwindcss/vite": "4.3.5",
+    "astro": "7.5.5",
+    "tailwindcss": "4.3.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.12",
-    "typescript": "^7.1.2"
+    "@biomejs/biome": "2.6.12",
+    "typescript": "7.1.2"
   }
 }

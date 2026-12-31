@@ -1,4 +1,7 @@
 ---
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { base, links, site } from "../lib/site";
 import "../styles/global.css";
 
 interface Props {
@@ -13,19 +16,8 @@ const {
   path = "",
 } = Astro.props;
 
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const site = "https://sandikodev.github.io";
 const canonical = `${site}${base}/${path}`;
-const ogImage = `${site}${base}/og.png`;
-
-const nav = [
-  { label: "Fitur", href: `${base}/#fitur` },
-  { label: "Unduh", href: `${base}/#unduh` },
-  { label: "Dokumentasi", href: `${base}/docs/` },
-  { label: "Komunitas", href: `${base}/komunitas/` },
-  { label: "Wiki", href: "https://github.com/sandikodev/musang/wiki" },
-  { label: "Discussions", href: "https://github.com/sandikodev/musang/discussions" },
-];
+const ogImage = `${site}${base}/brand/social-preview.png`;
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -37,9 +29,9 @@ const jsonLd = {
   url: canonical,
   image: ogImage,
   description,
-  author: { "@type": "Person", name: "sandikodev", url: "https://sandikodev.github.io/" },
-  codeRepository: "https://github.com/sandikodev/musang",
-  license: "https://github.com/sandikodev/musang/blob/main/LICENSE",
+  author: { "@type": "Person", name: "sandikodev", url: links.sandikodev },
+  codeRepository: links.repo,
+  license: `${links.repo}/blob/main/LICENSE`,
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 ---
@@ -53,11 +45,11 @@ const jsonLd = {
     <meta name="description" content={description} />
     <meta
       name="keywords"
-      content="Musang Online, Muse watcher, pantau kuota Muse, muse.ai, multi-akun, quota watch, self-hosted, open source, sandikodev, dev.sandiko.musang"
+      content="Musang Online, Muse watcher, pantau kuota Muse, cek kuota Muse, sisa token Muse, muse.ai, multi-akun, quota watch, self-hosted, open source, sandikodev, dev.sandiko.musang"
     />
     <meta name="author" content="sandikodev" />
     <meta name="robots" content="index, follow" />
-    <meta name="theme-color" content="#0a120c" />
+    <meta name="theme-color" content="#07231f" />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
     <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
@@ -70,8 +62,8 @@ const jsonLd = {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
     <meta
       property="og:image:alt"
       content="Musang Online — Muse you musti liat, Muse watcher. Maskot musang memantau kuota Muse."
@@ -81,10 +73,7 @@ const jsonLd = {
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta
-      name="twitter:image:alt"
-      content="Musang Online — Muse you musti liat, Muse watcher"
-    />
+    <meta name="twitter:image:alt" content="Musang Online — Muse you musti liat, Muse watcher" />
 
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
@@ -95,88 +84,10 @@ const jsonLd = {
     >
       Lewati ke konten
     </a>
-
-    <header
-      class="sticky top-0 z-40 border-b border-night-700/70 bg-night-950/85 backdrop-blur"
-    >
-      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3">
-        <a href={`${base}/`} class="flex items-center gap-2.5 font-extrabold tracking-tight">
-          <img src={`${base}/favicon.svg`} alt="" width="34" height="34" class="rounded-lg" />
-          <span>Musang <span class="text-leaf-400">Online</span></span>
-        </a>
-        <nav aria-label="Utama" class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          {
-            nav.map((item) => (
-              <a class="text-cream-100/85 transition hover:text-leaf-300" href={item.href}>
-                {item.label}
-              </a>
-            ))
-          }
-          <a
-            class="rounded-full bg-leaf-400 px-4 py-1.5 font-semibold text-night-950 transition hover:bg-leaf-300"
-            href="https://github.com/sandikodev/musang"
-          >
-            GitHub
-          </a>
-        </nav>
-      </div>
-    </header>
-
+    <Header />
     <main id="konten">
       <slot />
     </main>
-
-    <footer class="border-t border-night-700/70 bg-night-900/60">
-      <div class="mx-auto grid max-w-6xl gap-8 px-5 py-12 sm:grid-cols-3">
-        <div>
-          <p class="flex items-center gap-2.5 font-extrabold">
-            <img src={`${base}/favicon.svg`} alt="" width="30" height="30" class="rounded-md" />
-            Musang Online
-          </p>
-          <p class="mt-3 text-sm leading-relaxed text-cream-100/75">
-            Muse you musti liat, Muse watcher. Pantau kuota multi-akun Muse dari mana saja —
-            identifier <code class="font-mono text-leaf-300">dev.sandiko.musang</code>.
-          </p>
-        </div>
-        <nav aria-label="Project" class="text-sm">
-          <p class="font-bold text-cream-50">Project</p>
-          <ul class="mt-3 space-y-2 text-cream-100/80">
-            <li><a class="hover:text-leaf-300" href="https://github.com/sandikodev/musang">Repo GitHub</a></li>
-            <li><a class="hover:text-leaf-300" href="https://github.com/sandikodev/musang/wiki">Wiki</a></li>
-            <li>
-              <a class="hover:text-leaf-300" href="https://github.com/sandikodev/musang/discussions">
-                Discussions
-              </a>
-            </li>
-            <li>
-              <a
-                class="hover:text-leaf-300"
-                href="https://github.com/sandikodev/musang/actions/workflows/trial-build.yml"
-              >
-                Trial build (Actions)
-              </a>
-            </li>
-          </ul>
-        </nav>
-        <nav aria-label="Situs" class="text-sm">
-          <p class="font-bold text-cream-50">Situs</p>
-          <ul class="mt-3 space-y-2 text-cream-100/80">
-            <li><a class="hover:text-leaf-300" href={`${base}/docs/`}>Dokumentasi</a></li>
-            <li><a class="hover:text-leaf-300" href={`${base}/komunitas/`}>Komunitas</a></li>
-            <li><a class="hover:text-leaf-300" href="https://sandikodev.github.io/">sandikodev.github.io</a></li>
-            <li><a class="hover:text-leaf-300" href="https://muse.ai">muse.ai</a></li>
-          </ul>
-        </nav>
-      </div>
-      <div class="border-t border-night-700/60">
-        <p class="mx-auto max-w-6xl px-5 py-5 text-sm text-cream-100/65">
-          © {new Date().getFullYear()} Musang Online oleh
-          <a class="font-semibold text-leaf-300 hover:underline" href="https://sandikodev.github.io/">
-            sandikodev
-          </a>
-          · Open source · Bukan produk resmi Meta; Muse adalah layanan Meta di muse.ai.
-        </p>
-      </div>
-    </footer>
+    <Footer />
   </body>
 </html>

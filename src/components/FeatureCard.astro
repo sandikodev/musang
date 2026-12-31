@@ -1,0 +1,27 @@
+---
+interface Props {
+  icon?: string;
+  title: string;
+  href?: string;
+  dark?: boolean;
+}
+
+const { icon, title, href, dark = false } = Astro.props;
+const Tag = href ? "a" : "article";
+---
+
+<Tag
+  href={href}
+  class:list={[
+    "group block rounded-3xl p-6 ring-1 transition",
+    dark
+      ? "bg-night-950 ring-night-700 hover:ring-leaf-500/60"
+      : "bg-night-900 ring-night-700 hover:ring-leaf-500/60",
+  ]}
+>
+  {icon && <p aria-hidden="true" class="text-3xl">{icon}</p>}
+  <h3 class:list={["text-xl font-bold group-hover:text-leaf-300", icon && "mt-4"]}>{title}</h3>
+  <div class="prose-musang mt-2">
+    <slot />
+  </div>
+</Tag>
