@@ -125,7 +125,7 @@ jobs:
 
       - uses: android-actions/setup-android@v4
         with:
-          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.0.12077973"
+          packages: "platform-tools platforms;android-37 build-tools;37.0.0 ndk;27.0.12077973"
 
       - name: Atur NDK_HOME
         run: |
@@ -180,8 +180,8 @@ jobs:
           apk="$(find apps/native/src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
           echo "APK: $apk"
           bun tools/check/apk-size.ts "$apk" 25
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$apk"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | head -5
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" | head -5
 
       - uses: actions/upload-artifact@v4
         with:
