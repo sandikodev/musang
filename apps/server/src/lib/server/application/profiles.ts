@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, max } from 'drizzle-orm';
 import type { ProfileSnapshot, ProfileStatus } from '#lib/domain/quota';
 import { sortByReadiness } from '#lib/domain/quota';
 import type { Db } from '../db';
@@ -15,28 +15,49 @@ export async function listProfiles(
 	viewer: Viewer,
 	now = Date.now()
 ): Promise<ProfileSnapshot[]> {
-	let profiles = await db.select().from(schema.monitoredProfiles);
-	if (viewer.role !== 'admin') {
-		const access = await db
-			.select()
-			.from(schema.profileAccess)
-			.where(eq(schema.profileAccess.userId, viewer.id));
-		const allowed = new Set(access.map((row) => row.profileId));
-		profiles = profiles.filter((profile) => allowed.has(profile.id));
-	}
+	const profiles =
+		viewer.role === 'admin'
+			? await db.select().from(schema.monitoredProfiles)
+			: (
+					await db
+						.select({ profile: schema.monitoredProfiles })
+						.from(schema.monitoredProfiles)
+						.innerJoin(
+							schema.profileAccess,
+							and(
+								eq(schema.profileAccess.profileId, schema.monitoredProfiles.id),
+								eq(schema.profileAccess.userId, viewer.id)
+							)
+						)
+				).map((row) => row.profile);
 	if (profiles.length === 0) return [];
-	const snapshots = await db
-		.select()
+
+	// Snapshot terbaru per profil dihitung di SQL (MAX recorded_at per grup,
+	// memakai index snapshots_profile_recorded) — riwayat lama tidak pernah
+	// dimuat ke memori, berapa pun panjangnya.
+	const profileIds = profiles.map((profile) => profile.id);
+	const latestPerProfile = db
+		.select({
+			profileId: schema.quotaSnapshots.profileId,
+			maxRecordedAt: max(schema.quotaSnapshots.recordedAt).as('max_recorded_at')
+		})
 		.from(schema.quotaSnapshots)
-		.where(
-			inArray(
-				schema.quotaSnapshots.profileId,
-				profiles.map((profile) => profile.id)
+		.where(inArray(schema.quotaSnapshots.profileId, profileIds))
+		.groupBy(schema.quotaSnapshots.profileId)
+		.as('latest_per_profile');
+	const snapshotRows = await db
+		.select({ snapshot: schema.quotaSnapshots })
+		.from(schema.quotaSnapshots)
+		.innerJoin(
+			latestPerProfile,
+			and(
+				eq(schema.quotaSnapshots.profileId, latestPerProfile.profileId),
+				eq(schema.quotaSnapshots.recordedAt, latestPerProfile.maxRecordedAt)
 			)
 		)
-		.orderBy(desc(schema.quotaSnapshots.recordedAt));
-	const latest = new Map<string, (typeof snapshots)[number]>();
-	for (const snapshot of snapshots) {
+		.orderBy(desc(schema.quotaSnapshots.recordedAt), desc(schema.quotaSnapshots.id));
+	const latest = new Map<string, (typeof snapshotRows)[number]['snapshot']>();
+	for (const { snapshot } of snapshotRows) {
 		if (!latest.has(snapshot.profileId)) latest.set(snapshot.profileId, snapshot);
 	}
 	const mapped: ProfileSnapshot[] = profiles.map((profile) => {
@@ -96,31 +117,35 @@ export async function ensureMutualWatch(db: Db): Promise<number> {
 		.select({ id: schema.monitoredProfiles.id })
 		.from(schema.monitoredProfiles);
 	const now = new Date();
+	const pairs = profiles.flatMap((watcher) =>
+		profiles
+			.filter((watched) => watched.id !== watcher.id)
+			.map((watched) => ({
+				watcherProfileId: watcher.id,
+				watchedProfileId: watched.id,
+				enabled: true,
+				thresholdPercent: 80,
+				staleHours: 24,
+				createdAt: now
+			}))
+	);
 	let inserted = 0;
-	for (const watcher of profiles) {
-		for (const watched of profiles) {
-			if (watcher.id === watched.id) continue;
-			const result = await db
-				.insert(schema.watchLinks)
-				.values({
-					watcherProfileId: watcher.id,
-					watchedProfileId: watched.id,
-					enabled: true,
-					thresholdPercent: 80,
-					staleHours: 24,
-					createdAt: now
-				})
-				.onConflictDoNothing()
-				.returning({ watcher: schema.watchLinks.watcherProfileId });
-			inserted += result.length;
-		}
+	// Satu statement batch per potongan (bukan O(n^2) insert sekuensial);
+	// potongan menjaga jumlah variabel bind di bawah batas SQLite.
+	for (let start = 0; start < pairs.length; start += 500) {
+		const rows = await db
+			.insert(schema.watchLinks)
+			.values(pairs.slice(start, start + 500))
+			.onConflictDoNothing()
+			.returning({ watcher: schema.watchLinks.watcherProfileId });
+		inserted += rows.length;
 	}
 	return inserted;
 }
 
 export async function countWatchLinks(db: Db): Promise<number> {
-	const rows = await db.select().from(schema.watchLinks);
-	return rows.length;
+	const rows = await db.select({ value: count() }).from(schema.watchLinks);
+	return rows[0]?.value ?? 0;
 }
 
 export async function findProfileByEmail(db: Db, email: string) {

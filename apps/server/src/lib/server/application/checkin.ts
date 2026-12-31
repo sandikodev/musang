@@ -11,8 +11,9 @@ import {
 import type { Db } from '../db';
 import { env } from '../env';
 import * as schema from '../schema';
-import { configuredAlertChannels, evaluateAlerts } from './alerts';
+import { evaluateAlerts } from './alerts';
 import { listProfiles } from './profiles';
+import { configuredAlertChannels } from './shared';
 
 export const CheckinPayloadSchema = v.object({
 	version: v.literal(1),
@@ -54,6 +55,13 @@ export async function handleCheckin(
 	if (!request.timestamp || !request.nonce || !request.idempotencyKey || !request.signature) {
 		return { ok: false, status: 400, error: 'Header tanda tangan tidak lengkap.' };
 	}
+	if (
+		request.nonce.length > 128 ||
+		request.idempotencyKey.length > 128 ||
+		request.signature.length > 128
+	) {
+		return { ok: false, status: 400, error: 'Header tanda tangan terlalu panjang.' };
+	}
 	if (!timestampFresh(request.timestamp, now)) {
 		return { ok: false, status: 401, error: 'Timestamp check-in basi atau melenceng.' };
 	}
@@ -66,6 +74,9 @@ export async function handleCheckin(
 	const token = tokenRows[0];
 	if (!token || token.revokedAt || (token.expiresAt && token.expiresAt.getTime() < now)) {
 		return { ok: false, status: 401, error: 'Token pairing tidak dikenal atau sudah dicabut.' };
+	}
+	if (token.scope !== 'checkin:write') {
+		return { ok: false, status: 401, error: 'Scope token pairing tidak mengizinkan check-in.' };
 	}
 	const expectedSecret = await derivePairingSecret(env().PAIRING_MASTER_SECRET, token.id);
 	const secretOk = timingSafeEqualHex(await sha256Hex(parsedToken.secret), token.tokenHash);
@@ -100,77 +111,112 @@ export async function handleCheckin(
 	const profile = profileRows[0];
 	if (!profile) return { ok: false, status: 404, error: 'Profil tidak ditemukan.' };
 
-	const duplicate = await db
-		.select()
-		.from(schema.checkins)
-		.where(
-			and(
-				eq(schema.checkins.profileId, profile.id),
-				eq(schema.checkins.idempotencyKey, request.idempotencyKey)
-			)
-		)
-		.limit(1);
-	if (duplicate[0]) return { ok: true, duplicate: true, profileEmail: profile.email };
-
-	const replay = await db
-		.select()
-		.from(schema.checkins)
-		.where(
-			and(eq(schema.checkins.pairingTokenId, token.id), eq(schema.checkins.nonce, request.nonce))
-		)
-		.limit(1);
-	if (replay[0]) return { ok: false, status: 409, error: 'Nonce sudah dipakai (replay ditolak).' };
-
 	const recordedAt = payload.recordedAt ? new Date(payload.recordedAt) : new Date(now);
+	// recordedAt hanya boleh sedikit di masa depan (selisih jam) dan tidak
+	// terlalu lama, agar snapshot tidak bisa mengarang umur data.
+	if (
+		recordedAt.getTime() > now + 5 * 60 * 1000 ||
+		recordedAt.getTime() < now - 7 * 24 * 60 * 60 * 1000
+	) {
+		return { ok: false, status: 422, error: 'recordedAt di luar rentang yang diterima.' };
+	}
 	const resetAt = payload.resetAt ? new Date(payload.resetAt) : null;
 	const checkinId = crypto.randomUUID();
-	await db.insert(schema.checkins).values({
-		id: checkinId,
-		profileId: profile.id,
-		pairingTokenId: token.id,
-		idempotencyKey: request.idempotencyKey,
-		nonce: request.nonce,
-		schemaVersion: payload.version,
-		usedPercent: payload.usedPercent,
-		resetAt,
-		status: payload.status,
-		currentTask: payload.currentTask ?? null,
-		source: 'webhook',
-		recordedAt,
-		receivedAt: new Date(now)
-	});
-	await db.insert(schema.quotaSnapshots).values({
-		id: crypto.randomUUID(),
-		profileId: profile.id,
-		checkinId,
-		usedPercent: payload.usedPercent,
-		resetAt,
-		source: 'webhook',
-		recordedAt
-	});
-	await db
-		.update(schema.monitoredProfiles)
-		.set({
-			status: payload.status,
-			currentTask: payload.currentTask ?? null,
-			lastSeenAt: new Date(now),
-			updatedAt: new Date(now)
-		})
-		.where(eq(schema.monitoredProfiles.id, profile.id));
-	await db
-		.update(schema.pairingTokens)
-		.set({ lastUsedAt: new Date(now) })
-		.where(eq(schema.pairingTokens.id, token.id));
-	await db.insert(schema.activityEvents).values({
-		id: crypto.randomUUID(),
-		profileId: profile.id,
-		kind: 'checkin',
-		message: `Check-in ${profile.label}: kuota terpakai ${payload.usedPercent}%.`,
-		source: 'webhook',
-		createdAt: new Date(now)
-	});
 
-	const profiles = await listProfiles(db, { id: 'system', role: 'admin' }, now);
-	await evaluateAlerts(db, profiles, now, configuredAlertChannels());
+	// Semua write inti dalam satu transaksi SQLite sinkron: gagal di tengah
+	// berarti tidak ada parsial, dan retry idempoten yang sama bisa sukses.
+	// Insert checkin memakai onConflictDoNothing + returning agar race
+	// duplikat/replay diputuskan index unik, bukan baca-lalu-tulis.
+	type TxOutcome = 'inserted' | 'duplicate' | 'replay';
+	let outcome: TxOutcome;
+	try {
+		outcome = db.transaction((tx): TxOutcome => {
+			const inserted = tx
+				.insert(schema.checkins)
+				.values({
+					id: checkinId,
+					profileId: profile.id,
+					pairingTokenId: token.id,
+					idempotencyKey: request.idempotencyKey as string,
+					nonce: request.nonce as string,
+					schemaVersion: payload.version,
+					usedPercent: payload.usedPercent,
+					resetAt,
+					status: payload.status,
+					currentTask: payload.currentTask ?? null,
+					source: 'webhook',
+					recordedAt,
+					receivedAt: new Date(now)
+				})
+				.onConflictDoNothing()
+				.returning({ id: schema.checkins.id })
+				.all();
+			if (!inserted[0]) {
+				const duplicate = tx
+					.select({ id: schema.checkins.id })
+					.from(schema.checkins)
+					.where(
+						and(
+							eq(schema.checkins.profileId, profile.id),
+							eq(schema.checkins.idempotencyKey, request.idempotencyKey as string)
+						)
+					)
+					.limit(1)
+					.all();
+				return duplicate[0] ? 'duplicate' : 'replay';
+			}
+			tx.insert(schema.quotaSnapshots)
+				.values({
+					id: crypto.randomUUID(),
+					profileId: profile.id,
+					checkinId,
+					usedPercent: payload.usedPercent,
+					resetAt,
+					source: 'webhook',
+					recordedAt
+				})
+				.run();
+			tx.update(schema.monitoredProfiles)
+				.set({
+					status: payload.status,
+					currentTask: payload.currentTask ?? null,
+					lastSeenAt: new Date(now),
+					updatedAt: new Date(now)
+				})
+				.where(eq(schema.monitoredProfiles.id, profile.id))
+				.run();
+			tx.update(schema.pairingTokens)
+				.set({ lastUsedAt: new Date(now) })
+				.where(eq(schema.pairingTokens.id, token.id))
+				.run();
+			tx.insert(schema.activityEvents)
+				.values({
+					id: crypto.randomUUID(),
+					profileId: profile.id,
+					kind: 'checkin',
+					message: `Check-in ${profile.label}: kuota terpakai ${payload.usedPercent}%.`,
+					source: 'webhook',
+					createdAt: new Date(now)
+				})
+				.run();
+			return 'inserted';
+		});
+	} catch {
+		return { ok: false, status: 500, error: 'Check-in gagal disimpan. Coba lagi.' };
+	}
+	if (outcome === 'duplicate') return { ok: true, duplicate: true, profileEmail: profile.email };
+	if (outcome === 'replay') {
+		return { ok: false, status: 409, error: 'Nonce sudah dipakai (replay ditolak).' };
+	}
+
+	// Evaluasi alert di luar transaksi, setelah commit: kegagalannya tidak
+	// boleh menggagalkan check-in yang sudah tersimpan (sweep berikutnya
+	// akan menyelaraskan alert).
+	try {
+		const profiles = await listProfiles(db, { id: 'system', role: 'admin' }, now);
+		await evaluateAlerts(db, profiles, now, configuredAlertChannels());
+	} catch (error) {
+		console.error('Evaluasi alert setelah check-in gagal:', error);
+	}
 	return { ok: true, duplicate: false, profileEmail: profile.email };
 }

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
 	index,
 	integer,
@@ -31,73 +32,93 @@ export const user = sqliteTable('user', {
 	updatedAt: ts('updated_at').notNull()
 });
 
-export const session = sqliteTable('session', {
-	id: text('id').primaryKey(),
-	expiresAt: ts('expires_at').notNull(),
-	token: text('token').notNull().unique(),
-	ipAddress: text('ip_address'),
-	userAgent: text('user_agent'),
-	userId: text('user_id')
-		.notNull()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	createdAt: ts('created_at').notNull(),
-	updatedAt: ts('updated_at').notNull()
-});
+export const session = sqliteTable(
+	'session',
+	{
+		id: text('id').primaryKey(),
+		expiresAt: ts('expires_at').notNull(),
+		token: text('token').notNull().unique(),
+		ipAddress: text('ip_address'),
+		userAgent: text('user_agent'),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		createdAt: ts('created_at').notNull(),
+		updatedAt: ts('updated_at').notNull()
+	},
+	(table) => [index('session_user_id_idx').on(table.userId)]
+);
 
-export const account = sqliteTable('account', {
-	id: text('id').primaryKey(),
-	accountId: text('account_id').notNull(),
-	providerId: text('provider_id').notNull(),
-	userId: text('user_id')
-		.notNull()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	accessToken: text('access_token'),
-	refreshToken: text('refresh_token'),
-	idToken: text('id_token'),
-	accessTokenExpiresAt: ts('access_token_expires_at'),
-	refreshTokenExpiresAt: ts('refresh_token_expires_at'),
-	scope: text('scope'),
-	password: text('password'),
-	createdAt: ts('created_at').notNull(),
-	updatedAt: ts('updated_at').notNull()
-});
+export const account = sqliteTable(
+	'account',
+	{
+		id: text('id').primaryKey(),
+		accountId: text('account_id').notNull(),
+		providerId: text('provider_id').notNull(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		accessToken: text('access_token'),
+		refreshToken: text('refresh_token'),
+		idToken: text('id_token'),
+		accessTokenExpiresAt: ts('access_token_expires_at'),
+		refreshTokenExpiresAt: ts('refresh_token_expires_at'),
+		scope: text('scope'),
+		password: text('password'),
+		createdAt: ts('created_at').notNull(),
+		updatedAt: ts('updated_at').notNull()
+	},
+	(table) => [index('account_user_id_idx').on(table.userId)]
+);
 
-export const verification = sqliteTable('verification', {
-	id: text('id').primaryKey(),
-	identifier: text('identifier').notNull(),
-	value: text('value').notNull(),
-	expiresAt: ts('expires_at').notNull(),
-	createdAt: ts('created_at').notNull(),
-	updatedAt: ts('updated_at').notNull()
-});
+export const verification = sqliteTable(
+	'verification',
+	{
+		id: text('id').primaryKey(),
+		identifier: text('identifier').notNull(),
+		value: text('value').notNull(),
+		expiresAt: ts('expires_at').notNull(),
+		createdAt: ts('created_at').notNull(),
+		updatedAt: ts('updated_at').notNull()
+	},
+	(table) => [index('verification_identifier_idx').on(table.identifier)]
+);
 
-export const twoFactor = sqliteTable('twoFactor', {
-	id: text('id').primaryKey(),
-	secret: text('secret').notNull(),
-	backupCodes: text('backup_codes').notNull(),
-	userId: text('user_id')
-		.notNull()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	verified: bool('verified').default(false),
-	failedVerificationCount: integer('failed_verification_count').default(0),
-	lockedUntil: ts('locked_until')
-});
+export const twoFactor = sqliteTable(
+	'twoFactor',
+	{
+		id: text('id').primaryKey(),
+		secret: text('secret').notNull(),
+		backupCodes: text('backup_codes').notNull(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		verified: bool('verified').default(false),
+		failedVerificationCount: integer('failed_verification_count').default(0),
+		lockedUntil: ts('locked_until')
+	},
+	(table) => [index('two_factor_user_id_idx').on(table.userId)]
+);
 
-export const passkey = sqliteTable('passkey', {
-	id: text('id').primaryKey(),
-	name: text('name'),
-	publicKey: text('public_key').notNull(),
-	userId: text('user_id')
-		.notNull()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	credentialID: text('credential_id').notNull(),
-	counter: integer('counter').notNull(),
-	deviceType: text('device_type').notNull(),
-	backedUp: bool('backed_up').notNull(),
-	transports: text('transports'),
-	aaguid: text('aaguid'),
-	createdAt: ts('created_at')
-});
+export const passkey = sqliteTable(
+	'passkey',
+	{
+		id: text('id').primaryKey(),
+		name: text('name'),
+		publicKey: text('public_key').notNull(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		credentialID: text('credential_id').notNull(),
+		counter: integer('counter').notNull(),
+		deviceType: text('device_type').notNull(),
+		backedUp: bool('backed_up').notNull(),
+		transports: text('transports'),
+		aaguid: text('aaguid'),
+		createdAt: ts('created_at')
+	},
+	(table) => [index('passkey_user_id_idx').on(table.userId)]
+);
 
 export const monitoredProfiles = sqliteTable('monitored_profiles', {
 	id: text('id').primaryKey(),
@@ -124,7 +145,10 @@ export const profileAccess = sqliteTable(
 		role: text('role').notNull().default('viewer'),
 		createdAt: ts('created_at').notNull()
 	},
-	(table) => [primaryKey({ columns: [table.userId, table.profileId] })]
+	(table) => [
+		primaryKey({ columns: [table.userId, table.profileId] }),
+		index('profile_access_profile_id_idx').on(table.profileId)
+	]
 );
 
 export const watchLinks = sqliteTable(
@@ -144,18 +168,22 @@ export const watchLinks = sqliteTable(
 	(table) => [primaryKey({ columns: [table.watcherProfileId, table.watchedProfileId] })]
 );
 
-export const pairingTokens = sqliteTable('pairing_tokens', {
-	id: text('id').primaryKey(),
-	profileId: text('profile_id')
-		.notNull()
-		.references(() => monitoredProfiles.id, { onDelete: 'cascade' }),
-	tokenHash: text('token_hash').notNull().unique(),
-	scope: text('scope').notNull().default('checkin:write'),
-	createdAt: ts('created_at').notNull(),
-	expiresAt: ts('expires_at'),
-	revokedAt: ts('revoked_at'),
-	lastUsedAt: ts('last_used_at')
-});
+export const pairingTokens = sqliteTable(
+	'pairing_tokens',
+	{
+		id: text('id').primaryKey(),
+		profileId: text('profile_id')
+			.notNull()
+			.references(() => monitoredProfiles.id, { onDelete: 'cascade' }),
+		tokenHash: text('token_hash').notNull().unique(),
+		scope: text('scope').notNull().default('checkin:write'),
+		createdAt: ts('created_at').notNull(),
+		expiresAt: ts('expires_at'),
+		revokedAt: ts('revoked_at'),
+		lastUsedAt: ts('last_used_at')
+	},
+	(table) => [index('pairing_tokens_profile_id_idx').on(table.profileId)]
+);
 
 export const checkins = sqliteTable(
 	'checkins',
@@ -224,21 +252,30 @@ export const alerts = sqliteTable(
 		lastSeenAt: ts('last_seen_at').notNull(),
 		resolvedAt: ts('resolved_at')
 	},
-	(table) => [index('alerts_profile_state').on(table.profileId, table.state)]
+	(table) => [
+		index('alerts_profile_state').on(table.profileId, table.state),
+		// Satu alert aktif per (profil, kind); deklarasi ini harus sama dengan
+		// index parsial di drizzle/0000_init.sql agar onConflictDoNothing andal.
+		uniqueIndex('alerts_active_dedupe').on(table.profileId, table.kind).where(sql`state = 'active'`)
+	]
 );
 
-export const pushSubscriptions = sqliteTable('push_subscriptions', {
-	id: text('id').primaryKey(),
-	userId: text('user_id')
-		.notNull()
-		.references(() => user.id, { onDelete: 'cascade' }),
-	endpoint: text('endpoint').notNull().unique(),
-	p256dh: text('p256dh').notNull(),
-	auth: text('auth').notNull(),
-	userAgent: text('user_agent'),
-	createdAt: ts('created_at').notNull(),
-	updatedAt: ts('updated_at')
-});
+export const pushSubscriptions = sqliteTable(
+	'push_subscriptions',
+	{
+		id: text('id').primaryKey(),
+		userId: text('user_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		endpoint: text('endpoint').notNull().unique(),
+		p256dh: text('p256dh').notNull(),
+		auth: text('auth').notNull(),
+		userAgent: text('user_agent'),
+		createdAt: ts('created_at').notNull(),
+		updatedAt: ts('updated_at')
+	},
+	(table) => [index('push_subscriptions_user_id_idx').on(table.userId)]
+);
 
 export const alertDeliveries = sqliteTable(
 	'alert_deliveries',
@@ -265,29 +302,43 @@ export const alertDeliveries = sqliteTable(
 		createdAt: ts('created_at').notNull(),
 		sentAt: ts('sent_at')
 	},
-	(table) => [index('alert_deliveries_due').on(table.state, table.nextAttemptAt)]
+	(table) => [
+		index('alert_deliveries_due').on(table.state, table.nextAttemptAt),
+		index('alert_deliveries_alert_id_idx').on(table.alertId)
+	]
 );
 
-export const invites = sqliteTable('invites', {
-	id: text('id').primaryKey(),
-	email: text('email').notNull(),
-	tokenHash: text('token_hash').notNull().unique(),
-	role: text('role').notNull().default('member'),
-	createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
-	expiresAt: ts('expires_at').notNull(),
-	usedAt: ts('used_at'),
-	revokedAt: ts('revoked_at'),
-	createdAt: ts('created_at').notNull()
-});
+export const invites = sqliteTable(
+	'invites',
+	{
+		id: text('id').primaryKey(),
+		email: text('email').notNull(),
+		tokenHash: text('token_hash').notNull().unique(),
+		role: text('role').notNull().default('member'),
+		createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+		expiresAt: ts('expires_at').notNull(),
+		usedAt: ts('used_at'),
+		revokedAt: ts('revoked_at'),
+		createdAt: ts('created_at').notNull()
+	},
+	(table) => [
+		index('invites_email_idx').on(table.email),
+		index('invites_created_at_idx').on(table.createdAt)
+	]
+);
 
-export const auditLog = sqliteTable('audit_log', {
-	id: text('id').primaryKey(),
-	actorUserId: text('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
-	action: text('action').notNull(),
-	target: text('target'),
-	detail: text('detail'),
-	createdAt: ts('created_at').notNull()
-});
+export const auditLog = sqliteTable(
+	'audit_log',
+	{
+		id: text('id').primaryKey(),
+		actorUserId: text('actor_user_id').references(() => user.id, { onDelete: 'set null' }),
+		action: text('action').notNull(),
+		target: text('target'),
+		detail: text('detail'),
+		createdAt: ts('created_at').notNull()
+	},
+	(table) => [index('audit_log_created_at_idx').on(table.createdAt)]
+);
 
 export const settings = sqliteTable('settings', {
 	key: text('key').primaryKey(),

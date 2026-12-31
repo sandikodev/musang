@@ -1,7 +1,7 @@
-import { setSetting } from '../src/lib/server/application/admin';
-import { configuredAlertChannels, evaluateAlerts } from '../src/lib/server/application/alerts';
+import { evaluateAlerts } from '../src/lib/server/application/alerts';
 import { processOutbox } from '../src/lib/server/application/outbox';
 import { listProfiles } from '../src/lib/server/application/profiles';
+import { configuredAlertChannels, setSetting } from '../src/lib/server/application/shared';
 import { getDb, getSqlite } from '../src/lib/server/db';
 import { migrate } from '../src/lib/server/migrate';
 
