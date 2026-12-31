@@ -40,9 +40,11 @@ Konten hidup di content collections, jadi menambah topik cukup menambah satu
 file Markdown dengan frontmatter yang sama:
 
 - `src/content/fitur/*.md` — kartu fitur di beranda (`title`, `icon`, `order`)
-- `src/content/platform/*.md` — kartu platform di beranda (`title`, `order`)
-- `src/content/docs/*.md` — seksi dokumentasi (`title`, `order`); nama file
-  menjadi anchor, misalnya `quickstart.md` → `/docs/#quickstart`
+- `src/content/platform/*.md` — baris tabel platform di beranda (`title`, `order`); isi Markdown menjadi kolom keterangan tabel
+- `src/content/docs/*.md` — seksi dokumentasi (`title`, `keywords`, `excerpt`,
+  `order`); nama file menjadi anchor, misalnya `quickstart.md` →
+  `/docs/#quickstart`. `keywords`/`excerpt` dipakai pencarian docs, yang juga
+  mengindeks isi (`body`) tiap seksi dan mendukung tautan `?q=`
 - `src/content/komunitas/*.md` — topik komunitas (`title`, `shortTitle`,
   `emoji`, `intro`, `order`); nama file menjadi anchor di `/komunitas/`
 
@@ -65,6 +67,8 @@ disalin apa adanya dan harus tetap **identik byte-per-byte** dengan
 | `public/brand/screenshot-dashboard.png` | `packages/brand/assets/screenshot-dashboard.png`         |
 | `public/favicon.svg`                    | `packages/brand/assets/logo.svg`                         |
 | `public/apple-touch-icon.png`           | `apps/server/static/icon-192.png` (dihasilkan dari logo) |
+| `public/icon-512.png`                   | `apps/server/static/icon-512.png`                        |
+| `public/icon-maskable-512.png`          | `apps/server/static/icon-maskable-512.png`               |
 
 Token warna `--brand-*` dan `--status-*` (termasuk varian `-gelap`) di
 `src/styles/global.css` adalah salinan persis dari
@@ -93,7 +97,9 @@ dipertahankan; jangan memutus tautan Wiki, Discussions, dan repo.
 
 Push ke branch `gh-pages` (atau jalankan manual lewat *workflow_dispatch*)
 memicu `.github/workflows/pages.yml`: `bun install --frozen-lockfile`,
-`bun run build`, lalu deploy `dist/` ke GitHub Pages. Branch ini dilindungi
+`bun run verify` (termasuk build + gate dist) sebelum artifact diunggah,
+lalu deploy `dist/` ke GitHub Pages. Semua action dipin ke SHA commit penuh
+dengan komentar versi. Branch ini dilindungi
 ruleset anti force-push dan anti penghapusan; push biasa maintainer boleh,
 force-push tidak.
 
@@ -106,32 +112,52 @@ sendiri di branch `main`; trial build percobaan tersedia di GitHub Actions.
 - Title/description unik per halaman, canonical `https://sandikodev.github.io/musang/…`,
   satu `h1` per halaman, OG/Twitter lengkap, `lang="id"`, tanpa hreflang palsu
   (belum ada versi bahasa Inggris).
-- `public/robots.txt` mengizinkan crawler umum dan crawler AI secara eksplisit
-  (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot,
-  Google-Extended, CCBot) karena situs ini publik dan open source; sitasi yang
-  akurat lebih baik daripada tebakan. Sitemap terdaftar di robots.txt.
+- `public/robots.txt` adalah **dokumentasi niat**, bukan pengendali crawler
+  yang efektif: berkasnya berada di subpath `/musang/`, sedangkan crawler
+  hanya membaca robots.txt di root origin (RFC 9309), yaitu
+  `https://sandikodev.github.io/robots.txt`. Niatnya mengizinkan crawler umum
+  dan crawler AI secara eksplisit (GPTBot, OAI-SearchBot, ChatGPT-User,
+  ClaudeBot, Claude-User, PerplexityBot, Google-Extended, CCBot) karena situs
+  ini publik dan open source; agar efektif, isinya perlu disalin ke repo root
+  `sandikodev.github.io`. Yang efektif hari ini: `<link rel="sitemap">` di head
+  tiap halaman mengumumkan sitemap.
 - `public/llms.txt` dan `public/llms-full.txt` adalah ringkasan kurasi untuk
   LLM: entitas, fakta, status fitur/platform, tautan kanonik, tanggal update.
   Perbarui tanggal dan fakta di sana bersamaan dengan perubahan konten situs.
 - JSON-LD: WebSite + Person (sandikodev) + SoftwareApplication + FAQPage di
   beranda (FAQ-nya terlihat di halaman, sumber sama di `src/lib/site.ts`),
   BreadcrumbList di docs/komunitas.
-- `public/manifest.webmanifest` memakai logo resmi; favicon adalah logo resmi
-  yang sama (`public/favicon.svg` identik dengan `logo.svg` brand).
+- `public/manifest.webmanifest` memakai logo resmi plus ikon PNG 192/512 dan
+  maskable 512 (disalin identik dari `apps/server/static/` di main); favicon
+  adalah logo resmi yang sama (`public/favicon.svg` identik dengan `logo.svg`
+  brand).
+- Hero beranda adalah mock dashboard HTML/CSS murni berlabel data contoh
+  (ilustrasi), bukan GIF/screenshot berat; aset `demo.gif` dan
+  `screenshot-dashboard.png` tetap di `public/brand/` hanya untuk sinkronisasi
+  brand dengan main, tidak dirujuk hero.
+- CSP meta sengaja **dilewati**: halaman docs memakai skrip inline (pencarian
+  dan tombol salin), jadi `script-src 'self'` lewat meta akan merusaknya, dan
+  meta CSP tidak mendukung semua direktif header. CSP yang benar perlu header
+  dari hosting/root origin, bukan meta di subpath ini.
 
 ## Gate kualitas
 
 `bun run verify` menjalankan Biome, `bun test`, build Astro, lalu gate statis
-`tools/cek-dist.ts` yang memeriksa dist: llms/manifest/robots/sitemap,
-validitas JSON-LD, title unik, anchor lama, broken link internal, alt +
-dimensi gambar, dan melaporkan ukuran HTML/CSS/JS/gambar per halaman.
+`tools/cek-dist.ts` yang memeriksa dist: llms/manifest/sitemap, robots sebagai
+dokumentasi niat subpath (bukan klaim efektif), canonical + `og:url` persis per
+halaman (404 tanpa keduanya), `<link rel="sitemap">`, validitas JSON-LD, title
+unik, anchor lama, keberadaan berkas tujuan tiap `href`/`src`/`srcset`
+internal, alt + dimensi gambar, budget CSS per halaman dan total gambar yang
+dirujuk beranda (< 200 KB; `<picture>`/srcset dihitung satu pilihan), dan
+melaporkan ukuran HTML/CSS/JS/gambar per halaman.
 
-`.github/workflows/lighthouse.yml` menjalankan Lighthouse CI
-(treosh/lighthouse-ci-action) terhadap build lokal yang disajikan
-`tools/serve-dist.ts` di bawah base `/musang`, 3 run untuk `/`, `/docs/`,
-`/komunitas/`. Assertion accessibility + SEO = error, performance +
-best-practices = warn. Workflow ini terpisah dari `pages.yml`, jadi
-kegagalannya tidak memblokir deploy.
+.github/workflows/lighthouse.yml`menjalankan Lighthouse CI
+(treosh/lighthouse-ci-action, dipin SHA) terhadap build lokal yang disajikan`tools/serve-dist.ts`di bawah base`/musang`, 3 run untuk `/`, `/docs/`,
+`/komunitas/`, dalam dua konfigurasi: mobile (`.lighthouserc.json`) dan
+desktop (`.lighthouserc.desktop.json`, preset desktop). Assertion
+accessibility + SEO = error, performance + best-practices + LCP + CLS = warn.
+Hasil hanya artifact CI (`temporaryPublicStorage: false`). Workflow ini
+terpisah dari `pages.yml`, jadi kegagalannya tidak memblokir deploy.
 
 Pengecualian tooling yang disengaja: Lighthouse CI adalah tooling Node/Chrome
 yang hanya hidup di CI lewat action tersebut. Ia bukan dependensi situs —

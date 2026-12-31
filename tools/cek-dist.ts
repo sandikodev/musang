@@ -33,19 +33,23 @@ const pages = [
   {
     rel: "index.html",
     name: "beranda",
+    canonical: "https://sandikodev.github.io/musang/",
     anchors: ["fitur", "unduh", "komunitas", "dokumentasi", "faq", "persona"],
   },
   {
     rel: "docs/index.html",
     name: "docs",
+    canonical: "https://sandikodev.github.io/musang/docs/",
     anchors: ["quickstart", "native-builds", "arsitektur", "keamanan"],
   },
   {
     rel: "komunitas/index.html",
     name: "komunitas",
+    canonical: "https://sandikodev.github.io/musang/komunitas/",
     anchors: ["kreator", "karier", "keamanan", "crypto", "jualan-riset", "musang-app"],
   },
-  { rel: "404.html", name: "404", anchors: [] },
+  // 404 sengaja tanpa canonical/og:url: bukan halaman yang diindeks.
+  { rel: "404.html", name: "404", canonical: null, anchors: [] },
 ];
 
 const htmlByPage = new Map<string, string>();
@@ -60,10 +64,22 @@ for (const page of pages) {
   titles.add(title);
   check(/<html lang="id">/.test(html), `${page.name}: lang=id hilang`);
   check((html.match(/<h1[\s>]/g) ?? []).length === 1, `${page.name}: harus tepat satu h1`);
-  check(html.includes('rel="canonical"'), `${page.name}: canonical hilang`);
+  if (page.canonical === null) {
+    check(!html.includes('rel="canonical"'), `${page.name}: canonical harus absen di 404`);
+    check(!html.includes('property="og:url"'), `${page.name}: og:url harus absen di 404`);
+  } else {
+    check(
+      html.includes(`<link rel="canonical" href="${page.canonical}">`),
+      `${page.name}: canonical harus persis ${page.canonical}`,
+    );
+    check(
+      html.includes(`<meta property="og:url" content="${page.canonical}">`),
+      `${page.name}: og:url harus persis ${page.canonical}`,
+    );
+  }
   check(
-    html.includes("https://sandikodev.github.io/musang/"),
-    `${page.name}: canonical/base /musang salah`,
+    html.includes('<link rel="sitemap" type="application/xml" href="/musang/sitemap-index.xml">'),
+    `${page.name}: <link rel="sitemap"> hilang (pengumuman sitemap yang efektif di subpath)`,
   );
   check(html.includes('rel="manifest"'), `${page.name}: manifest tidak tertaut`);
   check(html.includes('property="og:image"'), `${page.name}: og:image hilang`);
@@ -103,6 +119,11 @@ for (const rel of ["docs/index.html", "komunitas/index.html"]) {
   );
 }
 check(home.includes("data contoh"), "beranda: label data contoh ilustrasi hilang");
+check(!home.includes("demo.gif"), "beranda: hero tidak boleh merujuk demo.gif berat");
+check(
+  !home.includes("screenshot-dashboard.png"),
+  "beranda: hero tidak boleh merujuk screenshot-dashboard.png",
+);
 check(home.includes("tidak berafiliasi dengan Meta"), "beranda: disclaimer unofficial hilang");
 check(home.includes("Self-host"), "beranda: CTA self-host hilang");
 
@@ -122,7 +143,14 @@ for (const bot of [
 }
 check(
   robots.includes("Sitemap: https://sandikodev.github.io/musang/sitemap-index.xml"),
-  "robots.txt: Sitemap hilang",
+  "robots.txt (dokumentasi niat): Sitemap hilang",
+);
+// robots.txt di subpath /musang tidak dibaca crawler (RFC 9309: root
+// origin saja). Gate hanya memastikan niat + peringatannya terdokumentasi,
+// BUKAN mengklaim robots ini efektif mengendalikan crawler.
+check(
+  robots.includes("RFC 9309") && robots.includes("repo root sandikodev.github.io"),
+  "robots.txt: catatan ketidak-efektifan subpath + kebutuhan repo root hilang",
 );
 
 const llms = await read("llms.txt");
@@ -146,6 +174,17 @@ try {
   );
   check(Array.isArray(manifest.icons) && manifest.icons.length > 0, "manifest: icons kosong");
   check(manifest.lang === "id", "manifest: lang harus id");
+  const iconSrcs = (manifest.icons ?? []).map((icon: { src?: string }) => icon.src);
+  check(iconSrcs.includes("/musang/icon-512.png"), "manifest: ikon PNG 512 hilang");
+  check(iconSrcs.includes("/musang/icon-maskable-512.png"), "manifest: ikon maskable 512 hilang");
+  for (const src of iconSrcs) {
+    if (typeof src === "string" && src.startsWith("/musang/")) {
+      check(
+        await distFileExists(src.replace("/musang/", "")),
+        `manifest: berkas ikon tidak ada di dist: ${src}`,
+      );
+    }
+  }
 } catch {
   failures.push("manifest.webmanifest: JSON tidak valid");
 }
@@ -161,25 +200,66 @@ for (const url of [
   check(sitemap.includes(`<loc>${url}</loc>`), `sitemap: ${url} hilang`);
 }
 
-// Tautan internal: berkas tujuan dan anchor harus ada. Nol broken link.
+// Tautan/aset internal: href, src, dan tiap kandidat srcset di bawah
+// /musang/ harus menunjuk berkas yang ada di dist; anchor tujuan harus
+// ada. Tautan absolut di luar /musang/ adalah kebocoran base.
 const fileForPath = (path: string) =>
   path === "" || path === "/"
     ? "index.html"
     : path.endsWith("/")
       ? `${path.slice(1)}index.html`
       : path.slice(1);
+
+async function distFileExists(rel: string): Promise<boolean> {
+  try {
+    return (await stat(join(dist, rel))).isFile();
+  } catch {
+    return false;
+  }
+}
+
+function internalRefs(html: string): { attr: string; value: string }[] {
+  const refs: { attr: string; value: string }[] = [];
+  for (const match of html.matchAll(/\b(href|src)="([^"]*)"/g)) {
+    refs.push({ attr: match[1], value: match[2] });
+  }
+  for (const match of html.matchAll(/\bsrcset="([^"]*)"/g)) {
+    for (const candidate of match[1].split(",")) {
+      const value = candidate.trim().split(/\s+/)[0];
+      if (value) refs.push({ attr: "srcset", value });
+    }
+  }
+  return refs;
+}
+
 for (const page of pages) {
   const html = htmlByPage.get(page.rel) ?? "";
-  for (const match of html.matchAll(/href="(\/musang\/[^"#]*)(?:#([^"]*))?"/g)) {
-    const [, fullPath, anchor] = match;
-    const rel = fileForPath(fullPath.replace("/musang", ""));
-    const target = htmlByPage.get(rel) ?? (await read(rel).catch(() => ""));
-    check(target.length > 0, `${page.name}: tautan internal rusak ${fullPath}`);
-    if (anchor && target) {
-      check(
-        target.includes(`id="${anchor}"`),
-        `${page.name}: anchor tujuan hilang ${fullPath}#${anchor}`,
-      );
+  for (const { attr, value } of internalRefs(html)) {
+    if (!value.startsWith("/")) continue; // eksternal, #anchor, mailto:, data:
+    check(
+      value === "/musang" || value.startsWith("/musang/"),
+      `${page.name}: ${attr} absolut di luar base /musang/: ${value}`,
+    );
+    if (!value.startsWith("/musang/") && value !== "/musang") continue;
+    const [pathPart, anchor] = value.split("#", 2);
+    const cleanPath = (pathPart ?? "").split("?")[0] ?? "";
+    let decoded = cleanPath;
+    try {
+      decoded = decodeURIComponent(cleanPath);
+    } catch {
+      failures.push(`${page.name}: ${attr} tidak dapat di-decode: ${value}`);
+      continue;
+    }
+    const rel = fileForPath(decoded.replace("/musang", ""));
+    check(
+      await distFileExists(rel),
+      `${page.name}: ${attr} internal rusak ${value} (dist/${rel} tidak ada)`,
+    );
+    if (anchor) {
+      const target = htmlByPage.get(rel) ?? "";
+      if (target) {
+        check(target.includes(`id="${anchor}"`), `${page.name}: anchor tujuan hilang ${value}`);
+      }
     }
   }
 }
@@ -203,21 +283,61 @@ for (const path of await walk(dist)) {
 }
 
 // Laporan ukuran per halaman (HTML + aset yang dirujuk halaman itu).
+// <picture> dihitung SATU pilihan (img fallback-nya), bukan source+img
+// sekaligus; srcset dihitung satu kandidat pertamanya.
+function referencedAssets(html: string): Set<string> {
+  const refs = new Set<string>();
+  const pictureRefs = new Set<string>();
+  for (const picture of html.matchAll(/<picture[\s\S]*?<\/picture>/g)) {
+    const block = picture[0];
+    const candidates = internalRefs(block)
+      .map(({ value }) => value)
+      .filter((value) => value.startsWith("/musang/"));
+    for (const candidate of candidates) pictureRefs.add(candidate);
+    const imgSrc = block.match(/<img[^>]*\bsrc="([^"]*)"/)?.[1];
+    const chosen = imgSrc?.startsWith("/musang/") ? imgSrc : candidates[0];
+    if (chosen) refs.add(chosen.replace("/musang/", "").split(/[?#]/)[0] ?? "");
+  }
+  // srcset di luar <picture>: satu kandidat (pertama) per atribut.
+  for (const match of html.matchAll(/\bsrcset="([^"]*)"/g)) {
+    const candidates = match[1]
+      .split(",")
+      .map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
+      .filter((value) => value.startsWith("/musang/") && !pictureRefs.has(value));
+    const first = candidates[0];
+    if (first) refs.add(first.replace("/musang/", "").split(/[?#]/)[0] ?? "");
+  }
+  const imgSrcWithSrcset = new Set<string>();
+  for (const img of html.matchAll(/<img[^>]*>/g)) {
+    if (/\bsrcset="/.test(img[0])) {
+      const src = img[0].match(/\bsrc="([^"]*)"/)?.[1];
+      if (src) imgSrcWithSrcset.add(src);
+    }
+  }
+  for (const { attr, value } of internalRefs(html)) {
+    if (attr === "srcset") continue; // sudah dihitung satu per atribut di atas
+    if (!value.startsWith("/musang/") || pictureRefs.has(value)) continue;
+    if (attr === "src" && imgSrcWithSrcset.has(value)) {
+      // img dengan srcset: browser memilih satu kandidat, src fallback
+      // tidak ikut terunduh bersama pilihan srcset itu.
+      continue;
+    }
+    refs.add(value.replace("/musang/", "").split(/[?#]/)[0] ?? "");
+  }
+  return refs;
+}
+
 console.log("Ukuran output per halaman (byte):");
 for (const page of pages) {
   const html = htmlByPage.get(page.rel) ?? "";
-  const refs = new Set<string>();
-  for (const match of html.matchAll(/(?:href|src|srcset)="(\/musang\/[^"]+?)"/g)) {
-    refs.add(match[1].replace("/musang/", ""));
-  }
   let css = 0;
   let js = 0;
   let img = 0;
-  for (const ref of refs) {
+  for (const ref of referencedAssets(html)) {
     const size = await sizeOf(ref);
     if (ref.endsWith(".css")) css += size;
     else if (ref.endsWith(".js")) js += size;
-    else if (/\.(png|gif|svg|jpg|webp)$/.test(ref)) img += size;
+    else if (/\.(png|gif|svg|jpg|jpeg|webp|avif)$/.test(ref)) img += size;
   }
   for (const inline of html.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)) {
     js += new TextEncoder().encode(inline[1]).length;
@@ -227,7 +347,11 @@ for (const page of pages) {
     `  ${page.name.padEnd(10)} HTML ${String(htmlSize).padStart(7)}  CSS ${String(css).padStart(7)}  JS ${String(js).padStart(7)}  gambar dirujuk ${String(img).padStart(7)}`,
   );
   check(htmlSize < 150_000, `${page.name}: HTML melebihi budget 150 KB`);
+  check(css < 60_000, `${page.name}: CSS melebihi budget 60 KB (${css})`);
   check(js < 40_000, `${page.name}: JS melebihi budget 40 KB`);
+  if (page.name === "beranda") {
+    check(img < 200_000, `beranda: total gambar dirujuk melebihi budget 200 KB (${img})`);
+  }
 }
 
 if (failures.length > 0) {
@@ -236,5 +360,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  "\nGate dist lolos: llms, manifest, robots, sitemap, JSON-LD, title, anchor, tautan internal.",
+  "\nGate dist lolos: llms, manifest, robots (dokumentasi niat subpath), sitemap, JSON-LD, canonical persis, anchor, href/src/srcset internal, budget CSS/gambar.",
 );

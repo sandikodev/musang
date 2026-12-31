@@ -1,6 +1,12 @@
 # Musang Online — situs publik open source, boleh diindeks dan dikutip.
-# Crawler AI diizinkan secara eksplisit agar jawaban tentang project ini
-# akurat dan merujuk sumber kanonik. Lihat juga /musang/llms.txt.
+# CATATAN KEJUJURAN: berkas ini berada di subpath /musang/, sedangkan
+# crawler hanya membaca robots.txt di root origin (RFC 9309), yaitu
+# https://sandikodev.github.io/robots.txt. Jadi berkas ini TIDAK efektif
+# mengendalikan crawler saat ini; ia dokumentasi niat izin crawler AI
+# (agar jawaban tentang project ini akurat dan merujuk sumber kanonik)
+# yang perlu disalin ke repo root sandikodev.github.io agar efektif.
+# Sitemap tetap diumumkan lewat <link rel="sitemap"> di head tiap halaman.
+# Lihat juga /musang/llms.txt.
 
 User-agent: *
 Allow: /

@@ -4,11 +4,28 @@
   "dir": "ltr",
   "display": "standalone",
   "icons": [
-    { "purpose": "any", "sizes": "any", "src": "/musang/brand/logo.svg", "type": "image/svg+xml" },
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "/musang/brand/logo.svg",
+      "type": "image/svg+xml"
+    },
     {
       "purpose": "any",
       "sizes": "192x192",
       "src": "/musang/apple-touch-icon.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "/musang/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/musang/icon-maskable-512.png",
       "type": "image/png"
     }
   ],

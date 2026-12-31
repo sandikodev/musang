@@ -20,7 +20,7 @@ Repo: https://github.com/sandikodev/musang
 
 ## Halaman
 
-- [Beranda](https://sandikodev.github.io/musang/): ringkasan, demo berlabel data contoh ilustrasi, jalur persona, status fitur, tabel platform, FAQ.
+- [Beranda](https://sandikodev.github.io/musang/): ringkasan, mock dashboard berlabel data contoh ilustrasi, jalur persona, status fitur, tabel platform, FAQ.
 - [Dokumentasi](https://sandikodev.github.io/musang/docs/): quickstart self-host, native builds, arsitektur, keamanan & privasi.
 - [Komunitas](https://sandikodev.github.io/musang/komunitas/): kreator, karier & remote working, keamanan defensif, crypto (NFA/DYOR), jualan & riset, Musang App.
 - [Versi lengkap untuk LLM](https://sandikodev.github.io/musang/llms-full.txt)
@@ -32,3 +32,5 @@ Repo: https://github.com/sandikodev/musang
 - [Discussions](https://github.com/sandikodev/musang/discussions)
 - [Code of Conduct](https://github.com/sandikodev/musang/blob/main/CODE_OF_CONDUCT.md)
 - [Lisensi MIT](https://github.com/sandikodev/musang/blob/main/LICENSE)
+
+Catatan robots.txt: berkas di /musang/robots.txt berada di subpath sehingga tidak dibaca crawler (RFC 9309 hanya membaca root origin); ia dokumentasi niat izin crawler AI dan perlu disalin ke repo root sandikodev.github.io agar efektif. Sitemap diumumkan lewat <link rel="sitemap"> di head tiap halaman.
