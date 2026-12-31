@@ -61,6 +61,7 @@
 		"server:check": "cd apps/server && bun run check",
 		"server:dev": "cd apps/server && bun run dev",
 		"server:invite": "bun apps/server/scripts/buat-undangan.ts",
+		"server:persona-seed": "bun apps/server/scripts/seed-persona.ts",
 		"server:preview-tunnel": "bun tools/dev/preview-tunnel.ts",
 		"server:secret": "bun apps/server/scripts/buat-secret.ts",
 		"server:smoke": "bun tools/dev/smoke.ts",

@@ -185,6 +185,65 @@ export async function upsertPersona(
 	return view;
 }
 
+/**
+ * Nama persona awal dari label profil, tanpa email penuh: label yang
+ * kebetulan berbentuk email dipotong di '@', label kosong jatuh ke
+ * penanda akun dari id profil. Tidak ada peran/keahlian yang dikarang.
+ */
+export function personaNameFromLabel(label: string, profileId: string): string {
+	const local = label.trim().split('@')[0]?.trim() ?? '';
+	return (local || `akun-${profileId.slice(0, 8)}`).slice(0, 80);
+}
+
+export interface PersonaSeedResult {
+	created: string[];
+	existing: string[];
+	total: number;
+}
+
+/**
+ * Seed persona idempoten untuk semua profil yang belum punya persona:
+ * nama dari label, peran kosong, keahlian/kemampuan kosong, soul null,
+ * cakupan memori pribadi, trust sedang. Persona yang sudah ada tidak
+ * pernah ditimpa; menjalankan ulang tidak mengubah apa pun.
+ */
+export async function seedPersonasFromLabels(db: Db, now = Date.now()): Promise<PersonaSeedResult> {
+	const profiles = await db.select().from(schema.monitoredProfiles);
+	const rows = await db.select({ profileId: schema.personas.profileId }).from(schema.personas);
+	const registered = new Set(rows.map((row) => row.profileId));
+	const created: string[] = [];
+	const existing: string[] = [];
+	for (const profile of profiles) {
+		if (registered.has(profile.id)) {
+			existing.push(profile.label);
+			continue;
+		}
+		const inserted = await db
+			.insert(schema.personas)
+			.values({
+				profileId: profile.id,
+				name: personaNameFromLabel(profile.label, profile.id),
+				role: '',
+				skillsJson: '[]',
+				soul: null,
+				memoryScope: 'pribadi',
+				capabilitiesJson: '[]',
+				trust: 'sedang',
+				updatedByUserId: null,
+				createdAt: new Date(now),
+				updatedAt: new Date(now)
+			})
+			.onConflictDoNothing()
+			.returning({ profileId: schema.personas.profileId });
+		if (inserted[0]) created.push(profile.label);
+		else existing.push(profile.label);
+	}
+	if (created.length > 0) {
+		await audit(db, null, 'persona.seed', null, `${created.length} persona dari label`);
+	}
+	return { created, existing, total: profiles.length };
+}
+
 export interface HandoffView {
 	id: string;
 	fromProfileId: string;

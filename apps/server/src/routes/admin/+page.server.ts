@@ -17,7 +17,12 @@ import {
 	rotatePairingToken
 } from '#lib/server/application/admin';
 import { addAccountsNotice, bulkInviteNotice } from '#lib/server/application/admin-notices';
-import { BridgeError, listPersonas, upsertPersona } from '#lib/server/application/bridge';
+import {
+	BridgeError,
+	listPersonas,
+	seedPersonasFromLabels,
+	upsertPersona
+} from '#lib/server/application/bridge';
 import { getDb, publicBaseUrl } from '#lib/server/application/runtime';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -164,6 +169,18 @@ export const actions: Actions = {
 		return guard(async () => {
 			const result = await addAccountsAdmin(getDb(), admin, String(form.get('emails') ?? ''));
 			return { notice: addAccountsNotice(result) };
+		});
+	},
+	'persona-seed': async ({ locals }) => {
+		actor(locals);
+		return guard(async () => {
+			const result = await seedPersonasFromLabels(getDb());
+			return {
+				notice:
+					result.created.length > 0
+						? `Persona dibuat dari label untuk: ${result.created.join(', ')}. Peran masih kosong; atur di form persona.`
+						: 'Semua profil sudah punya persona; tidak ada yang diubah.'
+			};
 		});
 	},
 	'persona-simpan': async ({ locals, request }) => {

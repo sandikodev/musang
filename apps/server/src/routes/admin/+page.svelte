@@ -295,6 +295,17 @@ const daftarTerpotong = $derived(
 					</li>
 				{/each}
 			</ul>
+			<ActionForm action="?/persona-seed" class="mt-4">
+				{#snippet children(pending)}
+					<Button type="submit" variant="secondary" busy={pending}>
+						{pending ? 'Membuat persona…' : 'Buat persona dari label profil'}
+					</Button>
+					<p class="mt-1 text-sm text-fg-muted">
+						Idempoten: profil tanpa persona mendapat nama dari labelnya (tanpa email penuh, peran
+						kosong); persona yang sudah diatur tidak ditimpa.
+					</p>
+				{/snippet}
+			</ActionForm>
 			<ActionForm action="?/persona-simpan" class="mt-4 space-y-3">
 				{#snippet children(pending)}
 					<Select
