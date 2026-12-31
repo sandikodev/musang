@@ -10,10 +10,15 @@ instance-mu; server Musang tidak pernah menerima kata sandi/cookie Muse.
 
 Isolasi kamar per platform, apa adanya: Windows/macOS/iOS profil WebView
 terpisah per kamar (`profile_identifier` Tauri 2.13); Linux direktori
-data WebKitGTK terpisah per kamar; **Android belum terisolasi** — WebView
-Tauri/wry belum mengekspos profil terpisah, jadi semua kamar berbagi satu
-sesi muse.ai di perangkat dan UI shell menyatakan itu. Menghapus kamar
-menghapus profil/direktori datanya sejauh platform mendukung.
+data WebKitGTK terpisah per kamar; Android kamar di Activity WebView
+tersendiri dengan profil AndroidX WebKit `MULTI_PROFILE` per kamar
+(`apps/native/android-rooms/`) bila WebView sistem perangkat
+mendukungnya, selain itu jatuh ke sesi bersama dan UI shell menyatakan
+itu. Menghapus kamar menghapus profil/direktori datanya sejauh platform
+mendukung. Build Android wajib menjalankan
+`bun tools/check/patch-android-rooms.ts` setelah `tauri android init`
+(workflow trial-build melakukannya) agar Kotlin kamar dan
+`RoomActivity` masuk proyek `gen/`.
 
 Keputusan dan sejarahnya: [ADR 0009](../../docs/adr/0009-kamar-akun-login-sederhana.md) (kamar akun), [ADR 0006](../../docs/adr/0006-tauri-2-desktop-mobile.md),
 yang menggantikan bagian native [ADR 0005](../../docs/adr/0005-apk-switcher-agent-bridge.md)

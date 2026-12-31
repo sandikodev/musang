@@ -48,6 +48,7 @@
 		"mcp:serve": "bun apps/mcp/src/main.ts",
 		"native:android": "cd apps/native && bun run android",
 		"native:android-test-patch": "bun tools/check/patch-android-test.ts",
+		"native:android-rooms-patch": "bun tools/check/patch-android-rooms.ts",
 		"native:build": "cd apps/native && bun run build",
 		"native:dev": "cd apps/native && bun run dev",
 		"native:ios": "cd apps/native && bun run ios",

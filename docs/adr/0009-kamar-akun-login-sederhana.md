@@ -47,12 +47,20 @@ WebView di aplikasi native — dengan batas kustodi yang sama.
 - **Linux**: `profile_identifier` tidak didukung; kamar memakai
   `data_directory` WebKitGTK terpisah per kamar, dihapus saat kamar
   dihapus.
-- **Android**: WebView Tauri/wry belum mengekspos profil terpisah
-  (AndroidX WebKit `MULTI_PROFILE` tidak diteruskan wry), jadi semua
-  kamar berbagi satu sesi muse.ai di perangkat; login akun lain
-  mengganti sesi bersama itu. UI shell menyatakan batas ini apa adanya.
-  Isolasi Android sejati menunggu dukungan wry atau plugin native
-  khusus, dan tidak diklaim sebelum terbukti di perangkat.
+- **Android**: kamar hidup di Activity WebView tersendiri
+  (`apps/native/android-rooms/`, disalin ke proyek `gen/` oleh
+  `tools/check/patch-android-rooms.ts` setelah `tauri android init`),
+  bukan di WebView utama Tauri — profil AndroidX WebKit
+  (`WebViewCompat.setProfile`, fitur `MULTI_PROFILE`) wajib dipasang
+  sebelum WebView memuat apa pun, dan WebView utama sudah memuat
+  shell. Jembatan Rust↔Kotlin adalah plugin mobile Tauri `rooms`
+  (`RoomPlugin`): buka kamar, hapus profil (`ProfileStore.deleteProfile`),
+  dan laporkan dukungan `MULTI_PROFILE` perangkat. Bila WebView sistem
+  perangkat tidak mendukung `MULTI_PROFILE`, kamar jatuh ke sesi
+  bersama dan UI menyatakan itu apa adanya; dukungan ditentukan
+  runtime dari versi WebView sistem, bukan versi OS. Isolasi Android
+  karena itu nyata di perangkat yang mendukung, tetapi tetap tidak
+  diklaim terbukti sebelum diuji di perangkat fisik.
 
 ### 3. Login Musang sederhana single-owner
 
@@ -73,6 +81,10 @@ WebView di aplikasi native — dengan batas kustodi yang sama.
 
 - Pengalaman tambah/pindah akun terasa seperti manager akun, tanpa
   kustodi kredensial di server dan tanpa melanggar batas ADR 0008.
-- Di Android, kamar belum berarti sesi terpisah; itu utang platform
-  yang dinyatakan di UI, bukan disembunyikan.
+- Di Android, kamar berarti sesi terpisah hanya di perangkat yang
+  WebView sistemnya mendukung `MULTI_PROFILE`; perangkat lain jatuh
+  ke sesi bersama yang dinyatakan di UI, bukan disembunyikan. Build
+  Android wajib menjalankan patch kamar setelah `tauri android init`
+  (workflow trial-build melakukannya); tanpa patch itu plugin `rooms`
+  tidak terdaftar dan kamar Android gagal dibuka.
 - AGENTS.md invariant setup diperbarui mengikuti keputusan ini.
