@@ -1,7 +1,17 @@
 {
 	"name": "pantau-akun-muse",
 	"version": "0.1.0",
-	"private": true,
+	"description": "Self-hostable, mobile-first dashboard to watch every Muse account you own: quota, resets, peer watch, and alerts.",
+	"license": "MIT",
+	"author": "sandikodev",
+	"homepage": "https://github.com/sandikodev/pantau-akun-muse",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/sandikodev/pantau-akun-muse.git"
+	},
+	"bugs": {
+		"url": "https://github.com/sandikodev/pantau-akun-muse/issues"
+	},
 	"type": "module",
 	"packageManager": "bun@1.4.4",
 	"engines": {
@@ -57,8 +67,5 @@
 		"tailwindcss": "4.3.5",
 		"typescript": "6.0.3",
 		"vite": "8.4.6"
-	},
-	"imports": {
-		"#lib/*": "./src/lib/*"
 	}
 }

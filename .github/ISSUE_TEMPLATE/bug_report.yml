@@ -1,0 +1,61 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please use synthetic data only
+        (`example.com` addresses) — never paste real secrets, pairing
+        tokens, invitation links, or anyone's muse.ai password/cookies.
+        Security vulnerabilities do not belong here; see SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I opened /admin and …"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps, ideally from a fresh local instance.
+      placeholder: |
+        1. bun install --frozen-lockfile
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or error messages
+      description: Redact secrets, tokens, and real email addresses first.
+      render: shell
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment path
+      options:
+        - Local with Bun
+        - Docker Compose on a VPS
+        - Cloudflare Tunnel preview
+        - Other (describe below)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Release version (e.g. 0.1.0) or git commit SHA.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Bun version (`bun --version`), browser/device if UI-related.
+      placeholder: "Debian 12, Bun 1.4.4, Chrome on Android"

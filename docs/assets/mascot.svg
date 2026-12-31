@@ -1,0 +1,106 @@
+<svg
+	xmlns="http://www.w3.org/2000/svg"
+	viewBox="0 0 480 480"
+	role="img"
+	aria-labelledby="title desc"
+>
+	<title id="title">Panta, the Pantau Akun Muse mascot</title>
+	<desc id="desc">
+		An original friendly radar guardian with one big lens eye, an antenna, and a quota gauge on its
+		belly.
+	</desc>
+	<defs>
+		<linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#14b8a6" />
+			<stop offset="1" stop-color="#0f766e" />
+		</linearGradient>
+	</defs>
+	<!-- radar rings behind -->
+	<circle
+		cx="240"
+		cy="238"
+		r="196"
+		fill="none"
+		stroke="#99f6e4"
+		stroke-width="10"
+		stroke-dasharray="4 26"
+		stroke-linecap="round"
+	/>
+	<circle cx="240" cy="238" r="158" fill="none" stroke="#ccfbf1" stroke-width="10" />
+	<!-- antenna -->
+	<path
+		d="M240 96 Q244 56 282 42"
+		fill="none"
+		stroke="#094a44"
+		stroke-width="14"
+		stroke-linecap="round"
+	/>
+	<circle cx="292" cy="40" r="22" fill="#f59e0b" />
+	<circle cx="285" cy="33" r="7" fill="#fffbeb" />
+	<!-- feet -->
+	<ellipse cx="176" cy="424" rx="46" ry="20" fill="#094a44" />
+	<ellipse cx="304" cy="424" rx="46" ry="20" fill="#094a44" />
+	<!-- arms -->
+	<path
+		d="M112 292 Q64 316 58 362"
+		fill="none"
+		stroke="#0f766e"
+		stroke-width="34"
+		stroke-linecap="round"
+	/>
+	<path
+		d="M368 292 Q424 262 428 206"
+		fill="none"
+		stroke="#0f766e"
+		stroke-width="34"
+		stroke-linecap="round"
+	/>
+	<circle cx="58" cy="368" r="24" fill="#14b8a6" />
+	<circle cx="428" cy="198" r="24" fill="#14b8a6" />
+	<!-- side pods (ears) -->
+	<circle cx="104" cy="238" r="34" fill="#094a44" />
+	<circle cx="104" cy="238" r="16" fill="#5eead4" />
+	<circle cx="376" cy="238" r="34" fill="#094a44" />
+	<circle cx="376" cy="238" r="16" fill="#5eead4" />
+	<!-- body dome -->
+	<path
+		d="M104 400 L104 246 A136 136 0 0 1 376 246 L376 400 Q376 424 352 424 L128 424 Q104 424 104 400 Z"
+		fill="url(#body)"
+	/>
+	<!-- belly panel -->
+	<rect x="160" y="316" width="160" height="82" rx="41" fill="#f0fdfa" />
+	<!-- quota gauge on belly -->
+	<path
+		d="M196 372 A48 48 0 0 1 284 372"
+		fill="none"
+		stroke="#ccfbf1"
+		stroke-width="17"
+		stroke-linecap="round"
+	/>
+	<path
+		d="M196 372 A48 48 0 0 1 262 330"
+		fill="none"
+		stroke="#f59e0b"
+		stroke-width="17"
+		stroke-linecap="round"
+	/>
+	<circle cx="240" cy="372" r="10" fill="#094a44" />
+	<!-- big radar-lens eye -->
+	<circle cx="240" cy="218" r="72" fill="#ffffff" />
+	<circle cx="240" cy="218" r="72" fill="none" stroke="#094a44" stroke-width="8" />
+	<circle cx="240" cy="218" r="46" fill="none" stroke="#99f6e4" stroke-width="8" />
+	<path d="M240 218 L240 172 A46 46 0 0 1 276 192 Z" fill="#5eead4" opacity="0.55" />
+	<circle cx="240" cy="218" r="24" fill="#0f766e" />
+	<circle cx="240" cy="218" r="11" fill="#062f2c" />
+	<circle cx="252" cy="204" r="8" fill="#ffffff" />
+	<!-- blush + smile -->
+	<ellipse cx="152" cy="292" rx="22" ry="12" fill="#fda4af" opacity="0.85" />
+	<ellipse cx="328" cy="292" rx="22" ry="12" fill="#fda4af" opacity="0.85" />
+	<path
+		d="M220 296 Q240 314 260 296"
+		fill="none"
+		stroke="#062f2c"
+		stroke-width="9"
+		stroke-linecap="round"
+	/>
+</svg>

@@ -41,7 +41,9 @@ const sectionClass =
 	>
 		<p>{form.notice}</p>
 		{#if form.secretOnce}
-			<p class="mt-2 break-all rounded-lg bg-white/70 p-2 font-mono text-xs dark:bg-black/30">
+			<p
+				class="mt-2 break-all whitespace-pre-line rounded-lg bg-white/70 p-2 font-mono text-xs dark:bg-black/30"
+			>
 				{form.secretOnce}
 			</p>
 		{/if}
@@ -70,6 +72,21 @@ const sectionClass =
 				<option value="admin">Admin</option>
 			</select>
 			<button type="submit" class={buttonClass}>Buat undangan 24 jam</button>
+		</form>
+		<form method="POST" action="?/undangan-massal" class="mt-4 space-y-3">
+			<label class="block">
+				<span class="mb-1 block text-sm">
+					Atau undangan massal: tempel daftar email, satu per baris. Email yang sudah jadi pengguna
+					atau masih punya undangan aktif dilewati; tautan hasil hanya tampil sekali.
+				</span>
+				<textarea name="emails" rows="4" required class={inputClass}></textarea>
+			</label>
+			<select name="role" class={inputClass} aria-label="Peran undangan massal">
+				<option value="member">Member</option>
+				<option value="viewer">Viewer</option>
+				<option value="admin">Admin</option>
+			</select>
+			<button type="submit" class={buttonClass}>Buat undangan massal</button>
 		</form>
 		<ul class="mt-4 space-y-2 text-sm">
 			{#each data.invites as invite (invite.id)}

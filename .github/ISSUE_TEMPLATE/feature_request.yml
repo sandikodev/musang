@@ -1,0 +1,52 @@
+name: Feature request
+description: Suggest an improvement or a new capability
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! One ground rule: this project never accepts,
+        stores, or transmits a monitored account's muse.ai password or
+        session cookie — features that need one will not be built.
+        For open-ended discussion, GitHub Discussions → Ideas may fit better.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Who hits this, how often, and what do they do today instead?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the app do? Mock-ups and examples welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, workarounds, or prior art.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Dashboard / PWA
+        - Auth (invites, passkey, TOTP)
+        - Pairing / check-in API
+        - Alerts (push, Telegram, email)
+        - Admin console
+        - Deployment (Docker, VPS, Cloudflare, Vercel)
+        - Documentation / i18n
+        - Other
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to help implement or test this.

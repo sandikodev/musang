@@ -1,0 +1,20 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"buildCommand": "bun run build",
+	"crons": [
+		{
+			"path": "/api/cron/sweep",
+			"schedule": "0 0 * * *"
+		}
+	],
+	"framework": "sveltekit",
+	"functions": {
+		"src/routes/**": {
+			"maxDuration": 60
+		}
+	},
+	"installCommand": "bun install --frozen-lockfile",
+	"regions": [
+		"sin1"
+	]
+}

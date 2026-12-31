@@ -1,0 +1,41 @@
+# TEMPLATE ONLY — not wired up. The shipped app runs on Bun + bun:sqlite +
+# adapter-bun, which does not run on Workers. This file sketches the portable
+# Cloudflare profile described in docs/deployment.md ("Cloudflare Workers").
+# Copy to wrangler.toml at the repo root only as part of that migration.
+# Secrets are never written here; set them with `wrangler secret put <NAME>`
+# for: BETTER_AUTH_SECRET, SETUP_TOKEN, PAIRING_MASTER_SECRET,
+# VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (and optional alert-channel secrets).
+
+name = "pantau-akun-muse"
+# Output of @sveltejs/adapter-cloudflare (replaces adapter-bun in vite.config.ts).
+main = ".svelte-kit/cloudflare/_worker.js"
+compatibility_date = "2026-12-31"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = ".svelte-kit/cloudflare"
+binding = "ASSETS"
+
+[vars]
+# Must exactly match the public origin; passkeys are bound to this host.
+BETTER_AUTH_URL = "https://pantau.example.id"
+VAPID_SUBJECT = "mailto:admin@example.id"
+
+# D1 replaces the bun:sqlite file. Create it first:
+#   wrangler d1 create pantau-akun-muse
+# then paste the returned database_id below and apply drizzle/*.sql with
+#   wrangler d1 migrations apply pantau-akun-muse --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "pantau-akun-muse"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "drizzle"
+
+# Alert sweep + outbox every minute. Requires a `scheduled` handler in the
+# Worker entry that calls the same use-cases as scripts/sweep-alerts.ts;
+# that handler does not exist yet (see docs/deployment.md).
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true

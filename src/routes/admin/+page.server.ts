@@ -3,6 +3,7 @@ import {
 	AdminError,
 	addAccountsAdmin,
 	adminOverview,
+	createBulkInvitesAdmin,
 	createInviteAdmin,
 	createPairingTokenAdmin,
 	grantProfileAccess,
@@ -65,6 +66,34 @@ export const actions: Actions = {
 			return {
 				notice: `Undangan untuk ${invite.email} berlaku 24 jam. Tautan ini hanya tampil sekali:`,
 				secretOnce: `${env().BETTER_AUTH_URL}/undangan/${invite.token}`
+			};
+		});
+	},
+	'undangan-massal': async ({ locals, request, setHeaders }) => {
+		const admin = actor(locals);
+		setHeaders({ 'cache-control': 'no-store' });
+		const form = await request.formData();
+		return guard(async () => {
+			const result = await createBulkInvitesAdmin(
+				getDb(),
+				admin,
+				String(form.get('emails') ?? ''),
+				String(form.get('role') ?? 'member')
+			);
+			const parts = [`Undangan dibuat: ${result.created.length} (berlaku 24 jam)`];
+			if (result.skippedExistingUser.length > 0)
+				parts.push(`sudah pengguna: ${result.skippedExistingUser.join(', ')}`);
+			if (result.skippedActiveInvite.length > 0)
+				parts.push(`undangan masih aktif: ${result.skippedActiveInvite.join(', ')}`);
+			if (result.duplicates.length > 0)
+				parts.push(`duplikat dilewati: ${result.duplicates.join(', ')}`);
+			if (result.invalid.length > 0) parts.push(`tidak valid: ${result.invalid.join(', ')}`);
+			const links = result.created
+				.map((invite) => `${invite.email} ${env().BETTER_AUTH_URL}/undangan/${invite.token}`)
+				.join('\n');
+			return {
+				notice: `${parts.join(' · ')}.${links ? ' Tautan berikut hanya tampil sekali:' : ''}`,
+				secretOnce: links || undefined
 			};
 		});
 	},

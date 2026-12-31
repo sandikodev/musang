@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & setup help
+    url: https://github.com/sandikodev/pantau-akun-muse/discussions/categories/q-a
+    about: Ask how to install, configure, or self-host — answers help the next person too.
+  - name: Ideas & roadmap voting
+    url: https://github.com/sandikodev/pantau-akun-muse/discussions/categories/ideas
+    about: Open-ended feature ideas before they become issues.
+  - name: Report a security vulnerability
+    url: https://github.com/sandikodev/pantau-akun-muse/security/advisories/new
+    about: Private reporting only — never open a public issue for a vulnerability. See SECURITY.md.

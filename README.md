@@ -1,120 +1,368 @@
-# Pantau Akun Muse
+<p align="center">
+	<img
+		src="docs/assets/banner.png"
+		alt="Pantau Akun Muse — a friendly dashboard that watches over your Muse accounts"
+		width="100%"
+	>
+</p>
 
-Dashboard mobile-first untuk memantau kuota dan saling pantau 24 akun Muse.
-Stack bersih Opsi A: SvelteKit 3 + Svelte 5 (runes) + TypeScript strict, Bun
-sebagai satu-satunya runtime/package manager/test runner, Biome satu-satunya
-formatter/linter, Tailwind CSS v4, Valibot, Better Auth invite-only
-(passkey + TOTP), Drizzle + `bun:sqlite` WAL, Docker + Caddy, Litestream.
+<p align="center">
+	<img src="docs/assets/logo.svg" alt="Pantau Akun Muse logo" width="96">
+</p>
 
-Tidak ada Node.js/npm/yarn/pnpm/TSX/JSX/React/ESLint/Prettier di repo ini.
-Penegaknya: `bun run larangan`, CI, dan image produksi berbasis `oven/bun`.
+<h1 align="center">Pantau Akun Muse</h1>
 
-## Prasyarat
+<p align="center">
+	<strong
+		>One calm, mobile-first dashboard for all your Muse accounts —<br>
+		quota, status, and mutual watchfulness, without ever handing over a password.</strong
+	>
+</p>
 
-Hanya Bun 1.4.4 (lihat `mise.toml` / `packageManager` di package.json).
+<p align="center">
+	<a href="https://github.com/sandikodev/pantau-akun-muse/actions/workflows/ci.yml"
+		><img
+			src="https://github.com/sandikodev/pantau-akun-muse/actions/workflows/ci.yml/badge.svg"
+			alt="CI status"
+		></a
+	>
+	<a href="LICENSE"
+		><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a
+	>
+	<a href="https://bun.sh"
+		><img src="https://img.shields.io/badge/runtime-Bun%201.4.4-f9f1e1.svg" alt="Bun 1.4.4"></a
+	>
+	<a href="https://svelte.dev"
+		><img
+			src="https://img.shields.io/badge/SvelteKit-3%20%2B%20Svelte%205-ff3e00.svg"
+			alt="SvelteKit 3 + Svelte 5"
+		></a
+	>
+	<a href="README.id.md"
+		><img
+			src="https://img.shields.io/badge/docs-English%20%7C%20Bahasa%20Indonesia-green.svg"
+			alt="Documentation in English and Indonesian"
+		></a
+	>
+</p>
 
-## Jalan lokal
+<p align="center">
+	<img src="docs/assets/demo.gif" alt="Short demo of the Pantau Akun Muse dashboard" width="720">
+</p>
+
+> **Pantau** means “to watch over” in Indonesian. This project was born in
+> Indonesia, its interface is currently in Bahasa Indonesia, and its
+> documentation speaks English first — with a full
+> [Bahasa Indonesia version](README.id.md) alongside.
+
+## Why this exists
+
+If you juggle several Muse accounts — a personal one, a work one, one per
+project or per team member — the questions are always the same: _Which account
+still has quota? When does it reset? Who is busy, who is free, and whose data
+has gone stale?_ Checking each account one by one, on a phone, is nobody's
+idea of fun.
+
+Pantau Akun Muse puts every account on one screen, sorted by readiness, and
+lets the accounts watch each other: when one account's quota runs low, goes
+critical, or stops reporting, the people who need to know get alerted. And it
+does all of this **without ever asking for, receiving, or storing a muse.ai
+password or session cookie** — each account reports in with its own signed,
+revocable pairing token.
+
+## Screenshot
+
+<p align="center">
+	<img
+		src="docs/assets/screenshot-dashboard.png"
+		alt="Pantau Akun Muse dashboard on mobile"
+		width="420"
+	>
+</p>
+
+## Features
+
+- 📱 **Mobile-first PWA dashboard** — every monitored profile on one screen,
+  sorted by readiness, with quota state at a glance: safe, running low
+  (≥ 80% used), critical (≥ 95%), or stale (no report for 24 hours).
+- 👀 **Mutual monitoring** — profiles can watch each other; alerts fire for
+  low quota, critical quota, and stale data, with per-profile access control.
+- 🔐 **Invite-only sign-in** — no public registration. The first admin is
+  created once at `/setup`; everyone else joins through a single-use,
+  24-hour invitation. Passwords (minimum 12 characters), **passkeys**, and
+  **TOTP two-factor** (QR code, backup codes) via Better Auth.
+- 🤝 **Password-free pairing** — each profile gets a scoped `checkin:write`
+  token. Check-ins are HMAC-SHA256-signed with a timestamp, anti-replay
+  nonce, and idempotency key. Tokens can be revoked or rotated per profile.
+  See the [pairing API](docs/pairing-api.md).
+- 🛠️ **Admin console** (`/admin`) — add accounts by pasting a list of email
+  addresses, issue/revoke invitations, manage pairing tokens and per-profile
+  access, read the audit log, and see alert-channel, outbox, and backup
+  status. Role checks are enforced on the server.
+- 🔔 **Alerts that actually arrive** — Web Push per device (hand-rolled
+  WebCrypto implementation, RFC 8291/8292 — no Node libraries), with
+  optional Telegram and email-webhook fallbacks. Delivery goes through an
+  outbox with dedupe keys and retry backoff; dead subscriptions are cleaned
+  up automatically.
+- 🗄️ **One small SQLite file** — Drizzle ORM over `bun:sqlite` in WAL mode.
+  Continuous backup to S3/R2 with Litestream, restore drills included.
+- 🐳 **Boring, safe production** — Docker Compose with Caddy (automatic
+  HTTPS) in front; the app container has no public port, runs read-only as a
+  non-root user with all capabilities dropped, and every third-party image
+  is pinned by tag **and** digest.
+- 🧹 **One tool per job** — Bun is the only runtime, package manager, script
+  runner, and test runner; Biome is the only formatter/linter. No Node.js,
+  npm, yarn, pnpm, TSX/JSX, React, ESLint, or Prettier anywhere in the repo —
+  enforced by a guard script (`bun run larangan`) and CI.
+
+## Quickstart — local, with Bun
+
+You need exactly one thing installed: [Bun](https://bun.sh) 1.4.4
+(`packageManager` in `package.json`, `mise.toml`).
 
 ```sh
+git clone https://github.com/sandikodev/pantau-akun-muse.git
+cd pantau-akun-muse
 bun install --frozen-lockfile
-cp .env.example .env   # isi semua secret dengan nilai acak kuat
+cp .env.example .env
+```
+
+Now edit `.env` for local use. Set `BETTER_AUTH_URL=http://localhost:3000`
+and `DATABASE_PATH=./data/app.db`, and fill the three required secrets
+(`BETTER_AUTH_SECRET` and `PAIRING_MASTER_SECRET`, at least 32 characters;
+`SETUP_TOKEN`, at least 16) with strong random values, for example:
+
+```sh
+bun -e "console.log(crypto.randomUUID() + crypto.randomUUID())"
+```
+
+Then migrate, build, and run:
+
+```sh
 bun run db:migrate
-bun run db:import-space <path>/ekspor-space-v1.json --dry-run
-bun run db:import-space <path>/ekspor-space-v1.json
 bun run --bun build
 bun ./build            # http://127.0.0.1:3000
 ```
 
-Pertama kali buka `/setup` untuk membuat admin pertama dengan `SETUP_TOKEN`.
-Setelah itu registrasi publik tertutup: pengguna baru hanya lewat undangan.
+Open <http://127.0.0.1:3000/setup> and create the first admin with your
+`SETUP_TOKEN`. After that, public registration is closed forever — new users
+only arrive by invitation (see below).
 
-## Fase 4: admin, keamanan, push
+For development instead: `bun run dev`.
 
-- `/admin` (hanya role admin, ditegakkan di server): tambah akun cukup tempel
-  daftar email, undangan sekali pakai 24 jam (tautan tampil sekali, bisa
-  dicabut), token pairing per profil (secret tampil sekali, cabut/rotasi),
-  akses per profil, audit log, status kanal/outbox/backup.
-- `/keamanan`: daftarkan/hapus passkey, aktifkan TOTP (QR + secret + backup
-  code tampil sekali, verifikasi sebelum aktif, matikan dengan kata sandi),
-  dan aktifkan notifikasi push per perangkat. Login passkey tersedia di
-  `/login`.
-- Web Push: buat kunci dengan `bun run vapid:buat`, isi `VAPID_*` di `.env`.
-  Alert kuota kritis masuk outbox per penerima/subscription lalu dikirim
-  sweep dengan retry backoff; subscription mati (404/410) dibersihkan.
-  Telegram dan email webhook adalah kanal fallback opsional lewat env.
-- Ikon PWA PNG dibuat ulang dengan `bun run ikon:buat`.
+> **Just want a peek from your phone?** `bun run preview:tunnel` starts the
+> app with a separate preview database and exposes it through a Cloudflare
+> Quick Tunnel. Preview only — see
+> [docs/preview-cloudflare-tunnel.md](docs/preview-cloudflare-tunnel.md).
 
-Untuk pengembangan: `bun run dev`.
+## Quickstart — Docker (self-hosted)
 
-## Preview lewat Cloudflare Tunnel
-
-Satu perintah untuk mencoba dari perangkat lain sebelum ada VPS:
+Try it on your own machine with one command (Docker only — secrets are
+generated for you, the app binds to localhost, migrations run on start):
 
 ```sh
-bun run preview:tunnel
+git clone https://github.com/sandikodev/pantau-akun-muse.git
+cd pantau-akun-muse
+sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
 ```
 
-Memakai `.env.preview` + `data/preview.db` terpisah, membuka Quick Tunnel
-Cloudflare, dan mencetak URL preview. Panduan lengkap, tunnel bernama
-dengan domain sendiri, dan troubleshooting ada di
-`docs/preview-cloudflare-tunnel.md`.
+Open <http://localhost:3000/setup> and paste the `SETUP_TOKEN` from the
+generated `.env`. This quickstart is for trying the app — no HTTPS, sweep,
+or backup.
 
-## Perintah sehari-hari
-
-| Perintah                                  | Fungsi                                                                           |
-| ----------------------------------------- | -------------------------------------------------------------------------------- |
-| `bun run verify`                          | Semua gate: larangan, Biome, svelte-check, test, dependency-cruiser, Knip, build |
-| `bun run test`                            | `bun test` (domain, importer, pairing/HMAC, auth invite)                         |
-| `bun run format`                          | Biome check + tulis                                                              |
-| `bun run akun:tambah a@x.id b@y.id`       | Tambah akun cukup dengan daftar email                                            |
-| `bun run token:buat email@x.id`           | Buat token pairing check-in (tampil sekali)                                      |
-| `bun run token:cabut email@x.id`          | Cabut semua token pairing profil                                                 |
-| `bun run undangan:buat email@x.id member` | Buat tautan undangan 24 jam                                                      |
-| `bun run alert:sweep`                     | Evaluasi alert + kirim outbox push/telegram/email (sidecar compose)              |
-| `bun run vapid:buat`                      | Buat pasangan kunci VAPID untuk Web Push                                         |
-| `bun run secret:buat`                     | Buat/tambal `.env` produksi tanpa mencetak secret                                |
-| `bun run db:cek <file.db>`                | Verifikasi integritas + hitung profil file database                              |
-| `bun run db:snapshot <sumber> <tujuan>`   | Snapshot konsisten SQLite (VACUUM INTO)                                          |
-| `bun run ikon:buat`                       | Buat ulang ikon PWA PNG 192/512/maskable                                         |
-| `bun run preview:tunnel`                  | Preview satu perintah lewat Cloudflare Tunnel (database preview terpisah)        |
-| `bun run audit`                           | `bun audit --audit-level=high`                                                   |
-
-## Check-in akun
-
-Tiap profil punya token pairing sendiri, scope hanya `checkin:write`.
-Kirim `POST /api/checkin` dengan header `Authorization: Bearer pk_<id>_<secret>`,
-`x-timestamp` (epoch ms), `x-nonce`, `idempotency-key`, dan `x-signature`
-= HMAC-SHA256(secret, `timestamp.nonce.idempotencyKey.body`).
-Body JSON versi 1: `{ "version": 1, "usedPercent": 42, "resetAt": "…", "status": "siap" }`.
-Password/cookie muse.ai tidak pernah diterima atau disimpan.
-
-## Struktur
-
-```
-src/routes/            tipis: load/action/endpoint memanggil application
-src/lib/domain/        murni: aturan kuota, alert, pairing HMAC
-src/lib/server/        auth, db, env, application (use-case), skema Drizzle
-src/lib/ui/            komponen presentasional
-src/service-worker/    cache shell/aset saja, bukan data privat
-scripts/               migrasi, impor, tambah akun, token, undangan, sweep
-deploy/                bootstrap VPS, deploy/rollback, secret, restore drill
-drizzle/               migrasi SQL ter-commit (ditulis manual, direview)
-docs/adr/              keputusan arsitektur
-```
-
-## Deploy ke VPS (siap, belum dijalankan)
-
-Semua artefak deployment sudah disiapkan dan image pihak ketiga dipin
-tag + digest: Bun 1.4.4-slim, Caddy 2.11.9-alpine, Litestream 0.5.21.
-Panduan lengkap untuk non-DevOps ada di `docs/deploy-vps.md`; ringkasnya:
+For production on a small VPS with a domain pointing at it, use the full
+Compose stack: Caddy (HTTPS) → app (Bun) + alert sweep sidecar + optional
+Litestream backup.
 
 ```sh
-sh deploy/bootstrap-vps.sh        # sekali, sebagai root di VPS baru
-sh deploy/buat-secret.sh --domain pantau.contoh.id --email admin@contoh.id
-sh deploy/deploy.sh --ekspor ekspor-space-v1.json
-sh deploy/restore-drill.sh        # setelah backup Litestream aktif
+cp .env.example .env   # set DOMAIN, BETTER_AUTH_URL, and the three secrets
+docker compose up -d --build
 ```
 
-Yang masih dibutuhkan dari pemilik: VPS (akses SSH), domain/subdomain,
-bucket object storage untuk backup, dan keputusan kanal alert. Secret dan
-kredensial dimasukkan langsung di server, tidak lewat chat.
+Then open `https://your-domain.example.com/setup` to create the first admin.
+
+The repository also ships a guided, non-DevOps-friendly VPS path —
+bootstrap (Docker, firewall, fail2ban), secret generation on the server,
+deploy/rollback, and a restore drill — in
+[docs/deploy-vps.md](docs/deploy-vps.md) and the operations
+[runbook](docs/runbook.md). Secrets are always generated and entered on the
+server itself, never sent through chat or committed.
+
+## Adding accounts and inviting people, one by one
+
+There are two different lists in this app, and keeping them apart is the
+whole security model:
+
+1. **Monitored profiles** — the Muse accounts being watched. An admin adds
+   them in `/admin` by pasting email addresses (one per line), or from the
+   CLI: `bun run akun:tambah alice@example.com bob@example.com`. A profile
+   is just a label plus quota/status data; it holds **no credentials**.
+2. **Dashboard users** — the humans who sign in here. Each person is invited
+   individually: in `/admin`, create an invitation for their email address
+   and role (`admin`, `member`, or `viewer`). The single-use link is shown
+   once, expires after 24 hours, only works for that exact email address,
+   and can be revoked. The invitee opens the link, sets a password, and can
+   then add a passkey and TOTP under `/keamanan` (“security”). CLI
+   equivalent: `bun run undangan:buat alice@example.com member`.
+   Inviting a whole team? Paste a list of emails into the bulk-invite box
+   in `/admin` — one single-use link per person, duplicates and existing
+   users skipped automatically.
+
+To let an account report its own quota, issue it a pairing token in `/admin`
+(or `bun run token:buat alice@example.com`). The token is shown once; whoever
+runs that account's check-in script keeps it, and the dashboard only ever
+stores a hash. Revoke anytime with `bun run token:cabut alice@example.com`
+or from the admin console.
+
+## Security model: pairing without passwords
+
+- **No muse.ai credentials, ever.** The app never accepts, stores, or
+  transmits a monitored account's password or session cookie. There is no
+  field for one, and the contribution rules forbid adding one.
+- **Scoped, signed check-ins.** Each profile's token
+  (`pk_<id>_<secret>`) can do exactly one thing: `POST /api/checkin`.
+  Requests carry an HMAC-SHA256 signature over
+  `timestamp.nonce.idempotency-key.body`, a 5-minute freshness window, a
+  single-use nonce (replay → `409`), and an idempotency key (safe retries).
+- **Hashes at rest.** The database stores only the SHA-256 hash of each
+  pairing secret; the secret itself is derived from a server-side master
+  secret. A leaked database alone cannot forge check-ins. Rotating the
+  master secret rotates every token.
+- **Invite-only auth.** Better Auth with passkeys (bound to your domain)
+  and TOTP; the first admin requires a setup token; invitations are
+  single-use, expiring, email-bound, and revocable.
+- **Small blast radius.** App container: no public port, read-only
+  filesystem, non-root, `cap_drop: [ALL]`, resource limits. Caddy adds HSTS
+  and friends and caps request bodies at 1 MB. Secrets live in a `600`
+  `.env` on the server; the UI and logs never print them.
+
+Details: [docs/pairing-api.md](docs/pairing-api.md),
+[SECURITY.md](SECURITY.md), and the
+[architecture decision records](docs/adr/0002-pairing-tanpa-kredensial.md).
+
+## Architecture in one breath
+
+```text
+Internet ──► Caddy (automatic HTTPS) ──► SvelteKit app on Bun ──► SQLite (WAL)
+                                              │                        │
+                          sweep sidecar (1/min)┘                        └─► Litestream ──► S3/R2
+                          alerts + outbox ──► Web Push / Telegram / email webhook
+```
+
+SvelteKit 3 + Svelte 5 (runes) + TypeScript strict, Tailwind CSS v4,
+Valibot at every boundary, Better Auth (invite-only, passkey + TOTP),
+Drizzle over `bun:sqlite`. Routes stay thin and call application use-cases;
+the domain layer (quota rules, alerts, pairing HMAC) is pure and heavily
+tested; dependency direction is enforced by dependency-cruiser. Timestamps
+are stored as UTC epoch milliseconds and displayed in Asia/Jakarta.
+
+Read more in [docs/architecture.md](docs/architecture.md) and the ADRs in
+[docs/adr/](docs/adr/0001-stack-opsi-a.md).
+
+## Deployment paths
+
+| Path                                                  | Status                                                                                                                                                             | Guide                                                                        |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| Local with Bun                                        | ✅ Supported                                                                                                                                                       | Quickstart above, [docs/deployment.md](docs/deployment.md)                   |
+| Docker quickstart (localhost)                         | ✅ Supported for trying the app                                                                                                                                    | Quickstart above, [docs/deployment.md](docs/deployment.md)                   |
+| Docker Compose on your own VPS (+ Caddy + Litestream) | ✅ Supported, recommended for production                                                                                                                           | [docs/deploy-vps.md](docs/deploy-vps.md), [docs/runbook.md](docs/runbook.md) |
+| Cloudflare Tunnel preview                             | ✅ Supported for previews only                                                                                                                                     | [docs/preview-cloudflare-tunnel.md](docs/preview-cloudflare-tunnel.md)       |
+| Cloudflare Workers / Vercel hosting                   | 🗺️ Roadmap — the current build targets Bun + SQLite, so these need an adapter/database port first; a concrete portable profile is sketched in the deployment guide | [docs/deployment.md](docs/deployment.md), [Roadmap](#roadmap)                |
+
+Configuration for every path is documented in
+[docs/configuration.md](docs/configuration.md).
+
+## Everyday commands
+
+| Command                                           | What it does                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `bun run verify`                                  | Every gate: guard script, Biome, svelte-check, tests, dependency-cruiser, Knip, build |
+| `bun run test`                                    | `bun test` — domain, importer, pairing/HMAC, invite auth                              |
+| `bun run format`                                  | Biome check + write                                                                   |
+| `bun run akun:tambah a@example.com b@example.com` | Add monitored profiles by email list                                                  |
+| `bun run token:buat alice@example.com`            | Create a pairing token (shown once)                                                   |
+| `bun run token:cabut alice@example.com`           | Revoke all pairing tokens for a profile                                               |
+| `bun run undangan:buat alice@example.com member`  | Create a 24-hour invitation link                                                      |
+| `bun run alert:sweep`                             | Evaluate alerts and send the outbox (push/Telegram/email)                             |
+| `bun run vapid:buat`                              | Generate a VAPID key pair for Web Push                                                |
+| `bun run secret:buat`                             | Create/patch a production `.env` without printing secrets                             |
+| `bun run db:cek <file.db>`                        | Verify database integrity and count profiles                                          |
+| `bun run db:snapshot <src> <dst>`                 | Consistent SQLite snapshot (`VACUUM INTO`)                                            |
+| `bun run preview:tunnel`                          | One-command Cloudflare Tunnel preview                                                 |
+| `bun run audit`                                   | `bun audit --audit-level=high`                                                        |
+
+## Roadmap
+
+- [ ] English UI (the interface is currently Bahasa Indonesia) with i18n.
+- [ ] First-class Cloudflare and Vercel deployment paths (adapter + hosted
+      database port) alongside the Bun/Docker path.
+- [ ] A tiny reference check-in client so each account can report quota
+      with one command.
+- [ ] More alert channels and per-user notification preferences.
+- [ ] Public demo instance with synthetic data.
+
+Ideas and votes live in GitHub Discussions and issues — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## FAQ
+
+**Is this affiliated with Meta or Muse?**
+No. This is an independent, community open-source project. See the
+disclaimer below.
+
+**Do I need to give it my muse.ai password or cookies?**
+Never. That is the point of the pairing design. Accounts report quota/status
+with a scoped, signed, revocable token; the dashboard stores only a hash.
+
+**How does quota data get in?**
+Through signed check-ins (`POST /api/checkin`, see
+[docs/pairing-api.md](docs/pairing-api.md)) or the built-in importer for the
+project's JSON export format. Nothing scrapes or logs into muse.ai.
+
+**Can anyone register on my instance?**
+No. After the first admin is created at `/setup`, registration is
+invite-only: single-use, 24-hour, email-bound links issued by an admin.
+
+**Why Bun only? Why no Node.js/npm?**
+One tool per job keeps the stack small, fast, and auditable: Bun runs,
+installs, scripts, and tests; Biome formats and lints. The ban is enforced
+by `bun run larangan` and CI, and the production image is `oven/bun`.
+
+**Why is the UI in Indonesian?**
+The project started for an Indonesian team. Documentation is English-first
+with an Indonesian twin, and an English UI is on the roadmap. Contributions
+welcome.
+
+**What do I need to self-host?**
+A small VPS (1 vCPU / 2 GB RAM is enough), a domain, and optionally an
+S3/R2 bucket for Litestream backups. Or just Bun on your own machine.
+
+**Is my data backed up?**
+If you enable the Litestream profile, the SQLite WAL replicates
+continuously to S3/R2 with 30-day retention, and `deploy/restore-drill.sh`
+proves restores work. A backup that has never been restored is not a
+backup — run the drill monthly.
+
+## Contributing
+
+Contributions are welcome — code, docs, translations, and check-in clients
+especially. Please read [CONTRIBUTING.md](CONTRIBUTING.md) (Bun + Biome, the
+convention bans, and how to run the gates) and our
+[Code of Conduct](CODE_OF_CONDUCT.md). Security issues go through
+[SECURITY.md](SECURITY.md), not public issues.
+
+<p align="center">
+	<img src="docs/assets/mascot.svg" alt="Pantau mascot" width="140">
+</p>
+
+## Disclaimer
+
+Pantau Akun Muse is an independent open-source project. It is **not
+affiliated with, endorsed by, or sponsored by Meta** or the Muse product
+team. “Muse” is referenced only to describe which accounts this dashboard
+helps you monitor. Use it in line with the terms of the services you
+connect it to, and only for accounts you own or are authorized to monitor.
+
+## License
+
+[MIT](LICENSE) © 2026 sandikodev

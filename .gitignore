@@ -1,20 +1,59 @@
 node_modules/
 build/
 .svelte-kit/
-data/
-backups/
+coverage/
+test-results/
+.DS_Store
+
+# Secret & kredensial lokal — jangan pernah ter-commit.
+# Hanya .env.example (placeholder) yang boleh masuk repo.
 .env
 .env.*
 !.env.example
 .env.preview
+.envrc
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+litestream.yml
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+
+# Data, database, backup, dan ekspor — berisi data akun asli.
+data/
 data/preview.db
 data/preview.db-wal
 data/preview.db-shm
-litestream.yml
-ekspor*.json
+backups/
 *.db
 *.db-wal
 *.db-shm
-coverage/
-test-results/
-.DS_Store
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.dump
+ekspor*.json
+ekspor*.csv
+export*.json
+export*.csv
+
+# Arsip & log lokal.
+*.zip
+*.tar.gz
+*.tgz
+*.log
+*.bak
+*.orig
+
+# State platform deploy lokal.
+.wrangler/
+.vercel/
+.netlify/
+__pycache__/

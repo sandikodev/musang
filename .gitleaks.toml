@@ -1,0 +1,53 @@
+# Konfigurasi gitleaks untuk Pantau Akun Muse.
+# Memakai rule bawaan gitleaks (extend) ditambah allowlist sempit untuk
+# placeholder dokumentasi, dummy CI/test, dan hash integritas lockfile.
+# Jangan menambahkan allowlist untuk secret asli; rotasi secret-nya dan
+# bersihkan riwayat git bila terlanjur ter-commit. Secret asli juga tidak
+# boleh ditaruh di file test.
+title = "Pantau Akun Muse"
+
+[extend]
+useDefault = true
+
+# Rule khusus: assignment literal panjang untuk nama secret proyek ini.
+[[rules]]
+id = "pantau-secret-assignment"
+description = "Assignment literal untuk secret Pantau Akun Muse"
+regex = '''(?i)(?:BETTER_AUTH_SECRET|PAIRING_MASTER_SECRET|SETUP_TOKEN|VAPID_PRIVATE_KEY|TELEGRAM_BOT_TOKEN|EMAIL_WEBHOOK_TOKEN|CLOUDFLARED_TUNNEL_TOKEN|LITESTREAM_SECRET_ACCESS_KEY)\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{16,})["']?'''
+secretGroup = 1
+keywords = [
+  "better_auth_secret",
+  "pairing_master_secret",
+  "setup_token",
+  "vapid_private_key",
+  "telegram_bot_token",
+  "email_webhook_token",
+  "cloudflared_tunnel_token",
+  "litestream_secret_access_key",
+]
+
+# Pengecualian hanya untuk rule khusus di atas: referensi environment
+# (env.NAMA_SECRET) dan fixture dummy di file test.
+[[rules.allowlists]]
+description = "Referensi env dan fixture test untuk rule pantau-secret-assignment"
+paths = [
+  '''\.test\.ts$''',
+]
+regexes = [
+  '''^env\.[A-Z0-9_]+$''',
+  '''(?i)(contoh|example|dummy|placeholder|changeme|ganti[-_]|test)''',
+  '''(?i)\bci-[a-z0-9][a-z0-9\-]*\b''',
+  '''\$\{[^}]+\}''',
+]
+
+[[allowlists]]
+description = "Placeholder dokumentasi/contoh, dummy CI, dan hash lockfile"
+paths = [
+  '''(^|/)bun\.lock$''',
+  '''(^|/)static/.*\.png$''',
+]
+regexes = [
+  '''(?i)(contoh|example|dummy|placeholder|changeme|ganti[-_])''',
+  '''(?i)\bci-[a-z0-9][a-z0-9\-]*\b''',
+  '''\$\{[^}]+\}''',
+]

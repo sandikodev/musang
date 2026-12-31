@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import * as v from 'valibot';
 import { derivePairingSecret, formatPairingToken, sha256Hex } from '#lib/domain/pairing';
 import type { Db } from '../db';
@@ -105,6 +105,90 @@ export async function createInviteAdmin(
 	});
 	await audit(db, actor.id, 'invite-created', email, role);
 	return { email, role, token, expiresAt: expiresAt.getTime() };
+}
+
+export interface BulkInviteResult {
+	created: { email: string; role: string; token: string; expiresAt: number }[];
+	skippedExistingUser: string[];
+	skippedActiveInvite: string[];
+	duplicates: string[];
+	invalid: string[];
+}
+
+export const MAX_BULK_INVITES = 100;
+
+/**
+ * Undangan massal dari daftar email tempelan (pola sama seperti tambah akun):
+ * satu undangan sekali pakai per email, idempoten — email yang sudah jadi
+ * pengguna atau masih punya undangan aktif dilewati, duplikat dalam tempelan
+ * dihitung sekali, email tidak valid dilaporkan. Token mentah tiap undangan
+ * hanya dikembalikan sekali ke pemanggil; DB menyimpan hash (lihat
+ * createInviteAdmin, yang juga menulis audit log per undangan).
+ */
+export async function createBulkInvitesAdmin(
+	db: Db,
+	actor: Actor,
+	rawInput: string,
+	rawRole: string
+): Promise<BulkInviteResult> {
+	requireAdmin(actor);
+	const role = v.parse(UserRoleSchema, rawRole);
+	const candidates = rawInput.split(/[\s,;]+/).filter(Boolean);
+	if (candidates.length > MAX_BULK_INVITES) {
+		throw new AdminError(`Maksimal ${MAX_BULK_INVITES} email per undangan massal.`);
+	}
+	const result: BulkInviteResult = {
+		created: [],
+		skippedExistingUser: [],
+		skippedActiveInvite: [],
+		duplicates: [],
+		invalid: []
+	};
+	const seen = new Set<string>();
+	const emails: string[] = [];
+	for (const candidate of candidates) {
+		const parsed = v.safeParse(EmailSchema, candidate);
+		if (!parsed.success) {
+			if (!result.invalid.includes(candidate)) result.invalid.push(candidate);
+			continue;
+		}
+		if (seen.has(parsed.output)) {
+			result.duplicates.push(parsed.output);
+			continue;
+		}
+		seen.add(parsed.output);
+		emails.push(parsed.output);
+	}
+	if (emails.length === 0) return result;
+
+	const existingUsers = await db
+		.select({ email: schema.user.email })
+		.from(schema.user)
+		.where(inArray(schema.user.email, emails));
+	const existingUserEmails = new Set(existingUsers.map((row) => row.email.toLowerCase()));
+	const inviteRows = await db
+		.select()
+		.from(schema.invites)
+		.where(inArray(schema.invites.email, emails));
+	const now = Date.now();
+	const activeInviteEmails = new Set(
+		inviteRows
+			.filter((row) => inviteStatus(row, now) === 'aktif')
+			.map((row) => row.email.toLowerCase())
+	);
+
+	for (const email of emails) {
+		if (existingUserEmails.has(email)) {
+			result.skippedExistingUser.push(email);
+			continue;
+		}
+		if (activeInviteEmails.has(email)) {
+			result.skippedActiveInvite.push(email);
+			continue;
+		}
+		result.created.push(await createInviteAdmin(db, actor, email, role));
+	}
+	return result;
 }
 
 export async function revokeInvite(db: Db, actor: Actor, inviteId: string): Promise<boolean> {

@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- International open-source documentation: English-first README with banner,
+  badges, demo GIF, and screenshot; Bahasa Indonesia twin (`README.id.md`);
+  architecture, configuration, pairing API, and GitHub About guides under
+  `docs/`.
+- Community files: MIT `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`
+  (Contributor Covenant 2.1), `SECURITY.md`, issue forms, and a pull
+  request template.
+
+### Changed
+
+- Nothing yet — this section collects changes since 0.1.0.
+
+## [0.1.0] - 2026-12-31
+
+First public release: a mobile-first, self-hosted dashboard for monitoring
+multiple Muse accounts without ever storing their passwords or session
+cookies.
+
+### Added
+
+- **Dashboard** — mobile-first PWA listing every monitored profile sorted by
+  readiness, with quota states (safe / low ≥ 80% / critical ≥ 95% / stale
+  after 24 hours) and mutual-monitoring alerts.
+- **Invite-only auth** — first admin via one-time `/setup` token; afterwards
+  single-use, 24-hour, email-bound invitations only. Password (min. 12
+  characters), passkey, and TOTP two-factor (QR, backup codes) via
+  Better Auth.
+- **Password-free pairing** — per-profile `checkin:write` tokens;
+  `POST /api/checkin` with HMAC-SHA256 signature, 5-minute freshness window,
+  anti-replay nonce, and idempotency key. Only SHA-256 hashes of pairing
+  secrets are stored; tokens are revocable/rotatable per profile.
+- **Admin console** (`/admin`) — add monitored accounts by email list,
+  issue/revoke invitations, manage pairing tokens and per-profile access,
+  audit log, alert-channel/outbox/backup status; roles enforced server-side.
+- **Alerts** — Web Push per device (hand-rolled WebCrypto, RFC 8291/8292),
+  optional Telegram and email-webhook fallbacks, outbox delivery with
+  dedupe keys and retry backoff, automatic cleanup of dead subscriptions.
+- **Stack** — SvelteKit 3 + Svelte 5 (runes) + TypeScript strict, Bun as the
+  only runtime/package manager/test runner, Biome as the only
+  formatter/linter, Tailwind CSS v4, Valibot, Drizzle over `bun:sqlite`
+  (WAL). Node.js/npm/yarn/pnpm/TSX/JSX/React conventions are banned and
+  enforced by a guard script and CI.
+- **Self-hosting** — Docker Compose production stack (Caddy automatic
+  HTTPS, app with no public port, alert sweep sidecar, optional Litestream
+  backup to S3/R2 with 30-day retention), guided VPS bootstrap/deploy/
+  rollback/restore-drill scripts, and a one-command Cloudflare Tunnel
+  preview (`bun run preview:tunnel`).
+- **Operations CLI** — add accounts, create/revoke pairing tokens and
+  invitations, generate secrets and VAPID keys, verify/snapshot the
+  database, sweep alerts — all via `bun run …` scripts.
+
+[Unreleased]: https://github.com/sandikodev/pantau-akun-muse/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sandikodev/pantau-akun-muse/releases/tag/v0.1.0
