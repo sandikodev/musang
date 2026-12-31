@@ -214,14 +214,14 @@ describe('token pairing dan akses profil', () => {
 
 describe('push subscription dan outbox', () => {
 	test('subscribe/unsubscribe hanya milik sendiri', async () => {
-		const endpoint = 'https://push.contoh.id/sub/milik-admin';
+		const endpoint = 'https://fcm.googleapis.com/fcm/send/milik-admin';
 		await makeSubscription(admin.id, endpoint);
 		expect(await unsubscribePush(db, member.id, endpoint)).toBe(false);
 		expect(await unsubscribePush(db, admin.id, endpoint)).toBe(true);
 	});
 
 	test('outbox terkirim sekali, 410 membersihkan subscription, retry tidak dobel', async () => {
-		await makeSubscription(admin.id, 'https://push.contoh.id/sub/utama');
+		await makeSubscription(admin.id, 'https://fcm.googleapis.com/fcm/send/utama');
 		const now = Date.now();
 		await evaluateAlerts(
 			db,
@@ -299,7 +299,7 @@ describe('push subscription dan outbox', () => {
 	});
 
 	test('kegagalan sementara di-retry dengan backoff lalu terkirim sekali', async () => {
-		await makeSubscription(admin.id, 'https://push.contoh.id/sub/retry');
+		await makeSubscription(admin.id, 'https://fcm.googleapis.com/fcm/send/retry');
 		const now = Date.now();
 		// Alert profil pertama masih aktif; buat delivery manual untuk alert itu.
 		const alerts = await db.select().from(schema.alerts);

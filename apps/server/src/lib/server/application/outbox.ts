@@ -3,8 +3,8 @@ import type { Db } from '../db';
 import { env } from '../env';
 import { type FetchFn, sendWebPush, type VapidKeys } from '../push/web-push';
 import * as schema from '../schema';
-import { setSetting } from './admin';
 import { alertRecipientUserIds } from './alerts';
+import { setSetting } from './shared';
 
 export interface OutboxDeps {
 	fetchFn?: FetchFn;
@@ -15,6 +15,8 @@ export interface OutboxDeps {
 	vapid?: VapidKeys | null;
 	telegramBotToken?: string | null;
 	emailWebhook?: { url: string; token?: string } | null;
+	/** Override untuk test; produksi 10 detik untuk semua fetch keluar. */
+	fetchTimeoutMs?: number;
 }
 
 export interface OutboxResult {
@@ -24,9 +26,15 @@ export interface OutboxResult {
 	retried: number;
 	expanded: number;
 	removedSubscriptions: number;
+	/** Delivery yang ditandai selesai tanpa kirim (alert resolved / placeholder kedaluwarsa). */
+	skipped: number;
 }
 
 const CLAIM_STALE_MS = 5 * 60 * 1000;
+const FETCH_TIMEOUT_MS = 10_000;
+/** Placeholder push tanpa subscription: tunggu perangkat terdaftar, maks 24 jam. */
+const PLACEHOLDER_TTL_MS = 24 * 60 * 60 * 1000;
+const PLACEHOLDER_DEFER_MS = 15 * 60 * 1000;
 
 function backoffMs(attempts: number): number {
 	return Math.min(60 * 60 * 1000, 60 * 1000 * 2 ** Math.max(0, attempts - 1));
@@ -76,6 +84,45 @@ async function markRetryOrFailed(
 			)
 		);
 	return terminal ? 'failed' : 'retried';
+}
+
+/** Menandai delivery selesai tanpa kirim dan tanpa menghitung attempt. */
+async function markSkipped(
+	db: Db,
+	id: string,
+	claimToken: string,
+	reason: string
+): Promise<boolean> {
+	const rows = await db
+		.update(schema.alertDeliveries)
+		.set({ state: 'skipped', lastError: reason.slice(0, 300), claimToken: null, claimedAt: null })
+		.where(
+			and(eq(schema.alertDeliveries.id, id), eq(schema.alertDeliveries.claimToken, claimToken))
+		)
+		.returning({ id: schema.alertDeliveries.id });
+	return rows.length > 0;
+}
+
+/** Menunda delivery tanpa menghitung attempt (mis. menunggu subscription). */
+async function deferDelivery(
+	db: Db,
+	id: string,
+	claimToken: string,
+	nextAttemptAt: number,
+	reason: string
+): Promise<void> {
+	await db
+		.update(schema.alertDeliveries)
+		.set({
+			state: 'pending',
+			nextAttemptAt: new Date(nextAttemptAt),
+			lastError: reason.slice(0, 300),
+			claimToken: null,
+			claimedAt: null
+		})
+		.where(
+			and(eq(schema.alertDeliveries.id, id), eq(schema.alertDeliveries.claimToken, claimToken))
+		);
 }
 
 async function expandPushDelivery(
@@ -129,13 +176,16 @@ async function sendTelegram(
 	chatId: string,
 	text: string,
 	fetchFn: FetchFn,
-	tokenOverride?: string | null
+	tokenOverride?: string | null,
+	timeoutMs: number = FETCH_TIMEOUT_MS
 ): Promise<{ ok: boolean; error: string }> {
 	const token = tokenOverride === undefined ? env().TELEGRAM_BOT_TOKEN : tokenOverride;
 	if (!token) return { ok: false, error: 'Telegram belum dikonfigurasi.' };
 	try {
 		const response = await fetchFn(`https://api.telegram.org/bot${token}/sendMessage`, {
 			method: 'POST',
+			redirect: 'manual',
+			signal: AbortSignal.timeout(timeoutMs),
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ chat_id: chatId, text })
 		});
@@ -152,7 +202,8 @@ async function sendEmailWebhook(
 	subject: string,
 	text: string,
 	fetchFn: FetchFn,
-	configOverride?: { url: string; token?: string } | null
+	configOverride?: { url: string; token?: string } | null,
+	timeoutMs: number = FETCH_TIMEOUT_MS
 ): Promise<{ ok: boolean; error: string }> {
 	const config =
 		configOverride === undefined
@@ -164,6 +215,7 @@ async function sendEmailWebhook(
 	try {
 		const response = await fetchFn(config.url, {
 			method: 'POST',
+			signal: AbortSignal.timeout(timeoutMs),
 			headers: {
 				'content-type': 'application/json',
 				...(config.token ? { authorization: `Bearer ${config.token}` } : {})
@@ -188,13 +240,15 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 	const now = deps.now ?? Date.now();
 	const limit = deps.limit ?? 50;
 	const maxAttempts = deps.maxAttempts ?? 5;
+	const fetchTimeoutMs = deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS;
 	const result: OutboxResult = {
 		claimed: 0,
 		sent: 0,
 		failed: 0,
 		retried: 0,
 		expanded: 0,
-		removedSubscriptions: 0
+		removedSubscriptions: 0,
+		skipped: 0
 	};
 	const due = await db
 		.select()
@@ -242,6 +296,13 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 			result[outcome]++;
 			continue;
 		}
+		if (alert.state !== 'active') {
+			// Alert sudah selesai sebelum terkirim: jangan kirim peringatan basi.
+			if (await markSkipped(db, delivery.id, claimToken, 'Alert sudah selesai.')) {
+				result.skipped++;
+			}
+			continue;
+		}
 		const text = alert.message;
 
 		if (delivery.channel === 'push') {
@@ -275,16 +336,29 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 					result.sent++;
 					continue;
 				}
-				// Belum ada perangkat terdaftar: coba lagi nanti, jangan hilang.
-				const outcome = await markRetryOrFailed(
-					db,
-					delivery,
-					claimToken,
-					'Belum ada subscription push penerima.',
-					now,
-					maxAttempts
-				);
-				result[outcome]++;
+				// Belum ada perangkat terdaftar: tunda tanpa menghitung attempt
+				// (bukan kegagalan kirim), sampai TTL 24 jam sejak dibuat.
+				if (now - delivery.createdAt.getTime() > PLACEHOLDER_TTL_MS) {
+					if (
+						await markSkipped(
+							db,
+							delivery.id,
+							claimToken,
+							'Tidak ada subscription push dalam 24 jam.'
+						)
+					) {
+						result.skipped++;
+					}
+				} else {
+					await deferDelivery(
+						db,
+						delivery.id,
+						claimToken,
+						now + PLACEHOLDER_DEFER_MS,
+						'Belum ada subscription push penerima.'
+					);
+					result.retried++;
+				}
 				continue;
 			}
 			const subscription = (
@@ -313,7 +387,7 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 				url: '/',
 				alertId: alert.id
 			});
-			const sent = await sendWebPush(subscription, payload, keys, fetchFn);
+			const sent = await sendWebPush(subscription, payload, keys, fetchFn, fetchTimeoutMs);
 			if (sent.ok) {
 				if (await markSent(db, delivery.id, claimToken, now)) result.sent++;
 			} else if (sent.gone) {
@@ -338,7 +412,13 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 		}
 
 		if (delivery.channel === 'telegram') {
-			const sent = await sendTelegram(delivery.target ?? '', text, fetchFn, deps.telegramBotToken);
+			const sent = await sendTelegram(
+				delivery.target ?? '',
+				text,
+				fetchFn,
+				deps.telegramBotToken,
+				fetchTimeoutMs
+			);
 			if (sent.ok) {
 				if (await markSent(db, delivery.id, claimToken, now)) result.sent++;
 			} else {
@@ -361,7 +441,8 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 				'Peringatan Musang Online',
 				text,
 				fetchFn,
-				deps.emailWebhook
+				deps.emailWebhook,
+				fetchTimeoutMs
 			);
 			if (sent.ok) {
 				if (await markSent(db, delivery.id, claimToken, now)) result.sent++;

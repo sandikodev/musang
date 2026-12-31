@@ -64,7 +64,8 @@ export function outboxStateLabel(state: string): string {
 	const label: Record<string, string> = {
 		pending: 'menunggu kirim',
 		sent: 'terkirim',
-		failed: 'gagal kirim'
+		failed: 'gagal kirim',
+		skipped: 'dilewati'
 	};
 	return label[state] ?? state;
 }

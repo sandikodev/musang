@@ -199,6 +199,36 @@ export async function encryptPushPayload(
 
 export type FetchFn = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
+/**
+ * Host push service yang dikenal. Endpoint subscription datang dari browser
+ * pengguna, jadi tanpa allowlist server bisa dipaksa POST ke alamat internal
+ * (SSRF, mis. metadata cloud 169.254.169.254). Hanya HTTPS ke host ini yang
+ * boleh; IP literal, localhost, dan host asing selalu ditolak.
+ */
+const ALLOWED_PUSH_HOSTS = new Set([
+	'fcm.googleapis.com',
+	'updates.push.services.mozilla.com',
+	'web.push.apple.com'
+]);
+
+export function isAllowedPushEndpoint(endpoint: string): boolean {
+	let url: URL;
+	try {
+		url = new URL(endpoint);
+	} catch {
+		return false;
+	}
+	if (url.protocol !== 'https:') return false;
+	if (url.username || url.password) return false;
+	if (url.port && url.port !== '443') return false;
+	const host = url.hostname.toLowerCase();
+	if (ALLOWED_PUSH_HOSTS.has(host)) return true;
+	// Windows Notification Service: sub-domain per wilayah.
+	return host === 'notify.windows.com' || host.endsWith('.notify.windows.com');
+}
+
+export const PUSH_FETCH_TIMEOUT_MS = 10_000;
+
 export type PushSendResult =
 	{ ok: true; status: number } | { ok: false; status: number | null; error: string; gone: boolean };
 
@@ -206,12 +236,26 @@ export async function sendWebPush(
 	subscription: PushSubscriptionKeys,
 	payload: string,
 	keys: VapidKeys,
-	fetchFn: FetchFn = fetch
+	fetchFn: FetchFn = fetch,
+	timeoutMs: number = PUSH_FETCH_TIMEOUT_MS
 ): Promise<PushSendResult> {
+	if (!isAllowedPushEndpoint(subscription.endpoint)) {
+		// Endpoint di luar allowlist tidak pernah di-fetch; anggap subscription
+		// mati agar outbox membersihkannya.
+		return {
+			ok: false,
+			status: null,
+			error: 'Endpoint push tidak diizinkan.',
+			gone: true
+		};
+	}
 	try {
 		const body = await encryptPushPayload(subscription, encoder.encode(payload));
 		const response = await fetchFn(subscription.endpoint, {
 			method: 'POST',
+			// Redirect tidak diikuti: tujuan redirect bisa keluar allowlist.
+			redirect: 'manual',
+			signal: AbortSignal.timeout(timeoutMs),
 			headers: {
 				Authorization: await vapidAuthorization(subscription.endpoint, keys),
 				'Content-Encoding': 'aes128gcm',

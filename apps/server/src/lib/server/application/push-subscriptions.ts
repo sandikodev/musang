@@ -1,9 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import * as v from 'valibot';
 import type { Db } from '../db';
-import { base64UrlDecode } from '../push/web-push';
+import { base64UrlDecode, isAllowedPushEndpoint } from '../push/web-push';
 import * as schema from '../schema';
-import { audit } from './admin';
+import { audit } from './shared';
 
 const base64UrlField = v.pipe(
 	v.string(),
@@ -23,10 +23,8 @@ export const PushSubscriptionSchema = v.object({
 export type PushSubscriptionInput = v.InferOutput<typeof PushSubscriptionSchema>;
 
 function validateKeys(input: PushSubscriptionInput): void {
-	const url = new URL(input.endpoint);
-	const isLocalhost = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	if (url.protocol !== 'https:' && !isLocalhost) {
-		throw new Error('Endpoint push harus HTTPS.');
+	if (!isAllowedPushEndpoint(input.endpoint)) {
+		throw new Error('Endpoint push tidak dikenal. Hanya push service resmi browser yang diterima.');
 	}
 	const p256dh = base64UrlDecode(input.keys.p256dh.replaceAll('=', ''));
 	const auth = base64UrlDecode(input.keys.auth.replaceAll('=', ''));

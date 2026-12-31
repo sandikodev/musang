@@ -16,7 +16,7 @@ async function subscriptionKeys() {
 	return {
 		pair,
 		subscription: {
-			endpoint: 'https://push.contoh.id/sub/1',
+			endpoint: 'https://fcm.googleapis.com/fcm/send/sub-1',
 			p256dh: base64UrlEncode(publicRaw),
 			auth: base64UrlEncode(crypto.getRandomValues(new Uint8Array(16)))
 		}
@@ -37,7 +37,7 @@ describe('Web Push RFC 8291/8292', () => {
 
 	test('VAPID JWT ES256 dapat diverifikasi dengan kunci publik', async () => {
 		const keys = await generateVapidKeys();
-		const header = await vapidAuthorization('https://push.contoh.id/x', {
+		const header = await vapidAuthorization('https://fcm.googleapis.com/x', {
 			...keys,
 			subject: 'mailto:admin@contoh.id'
 		});
@@ -49,7 +49,7 @@ describe('Web Push RFC 8291/8292', () => {
 			aud: string;
 			sub: string;
 		};
-		expect(claims.aud).toBe('https://push.contoh.id');
+		expect(claims.aud).toBe('https://fcm.googleapis.com');
 		expect(claims.sub).toBe('mailto:admin@contoh.id');
 		const publicRaw = base64UrlDecode(keys.publicKey);
 		const publicKey = await crypto.subtle.importKey(
