@@ -2,9 +2,23 @@
  * Gate statis situs: memeriksa hasil build di dist/ tanpa dependensi baru.
  * Dijalankan `bun run verify` sesudah build. Gagal (exit 1) bila ada
  * temuan; ukuran HTML/CSS/JS/gambar per halaman selalu dilaporkan.
+ * Logika parsing/resolusi murni ada di tools/gate.ts (+ gate.test.ts):
+ * href/src/srcset kuotasi ganda/tunggal/tanpa kuotasi, anchor same-page
+ * dan href relatif di-resolve terhadap halaman asal, dimensi ikon PNG
+ * dibaca dari header IHDR berkas aktual.
  */
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import {
+  getAttr,
+  idsInHtml,
+  parseRefs,
+  parseSizes,
+  parseSrcsetGroups,
+  pngSize,
+  resolveRef,
+  stripNonMarkup,
+} from "./gate";
 
 const dist = new URL("../dist/", import.meta.url).pathname;
 const failures: string[] = [];
@@ -26,6 +40,53 @@ async function sizeOf(rel: string): Promise<number> {
     return (await stat(join(dist, rel))).size;
   } catch {
     return 0;
+  }
+}
+
+async function distFileExists(rel: string): Promise<boolean> {
+  try {
+    return (await stat(join(dist, rel))).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/** Dimensi PNG aktual dist/<rel> dari header IHDR; null bila bukan PNG. */
+async function pngSizeOf(rel: string): Promise<{ width: number; height: number } | null> {
+  try {
+    const head = await Bun.file(join(dist, rel)).slice(0, 24).arrayBuffer();
+    return pngSize(new Uint8Array(head));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ikon yang mengklaim sizes WxH wajib berdimensi aktual persis itu.
+ * sizes="any" hanya sah untuk SVG; PNG tanpa sizes eksplisit ditolak
+ * agar klaim dimensi tidak bisa lolos tanpa diperiksa.
+ */
+async function checkIconDims(
+  label: string,
+  rel: string,
+  sizes: string | null,
+  type: string | null,
+): Promise<void> {
+  const isPng = rel.toLowerCase().endsWith(".png") || type === "image/png";
+  if (!isPng) return;
+  const actual = await pngSizeOf(rel);
+  check(actual !== null, `${label}: ${rel} diklaim PNG tetapi header IHDR tidak valid`);
+  if (!actual) return;
+  const parsed = parseSizes(sizes ?? "");
+  check(
+    !parsed.any && parsed.dims.length > 0,
+    `${label}: ikon PNG ${rel} wajib sizes eksplisit WxH (bukan "any"/kosong)`,
+  );
+  for (const dim of parsed.dims) {
+    check(
+      dim.width === actual.width && dim.height === actual.height,
+      `${label}: sizes ${dim.width}x${dim.height} != dimensi PNG aktual ${actual.width}x${actual.height} (${rel})`,
+    );
   }
 }
 
@@ -84,14 +145,36 @@ for (const page of pages) {
   check(html.includes('rel="manifest"'), `${page.name}: manifest tidak tertaut`);
   check(html.includes('property="og:image"'), `${page.name}: og:image hilang`);
   check(html.includes('name="twitter:card"'), `${page.name}: twitter:card hilang`);
+  const ids = idsInHtml(html);
+  check(
+    new Set(ids).size === ids.length,
+    `${page.name}: id duplikat (${ids.filter((id, i) => ids.indexOf(id) !== i).join(", ")})`,
+  );
   for (const anchor of page.anchors) {
-    check(html.includes(`id="${anchor}"`), `${page.name}: anchor lama #${anchor} hilang`);
+    check(ids.includes(anchor), `${page.name}: anchor lama #${anchor} hilang`);
   }
-  for (const img of html.match(/<img[^>]*>/g) ?? []) {
-    check(/\balt="/.test(img), `${page.name}: img tanpa alt: ${img.slice(0, 80)}`);
+  for (const img of stripNonMarkup(html).match(/<img[^>]*>/g) ?? []) {
+    check(getAttr(img, "alt") !== null, `${page.name}: img tanpa alt: ${img.slice(0, 80)}`);
     check(
-      /\bwidth="\d+"/.test(img) && /\bheight="\d+"/.test(img),
-      `${page.name}: img tanpa width/height: ${img.slice(0, 80)}`,
+      /^\d+$/.test(getAttr(img, "width") ?? "") && /^\d+$/.test(getAttr(img, "height") ?? ""),
+      `${page.name}: img tanpa width/height numerik: ${img.slice(0, 80)}`,
+    );
+  }
+  // Ikon <link> (apple-touch-icon dll.): sizes wajib cocok dimensi PNG aktual.
+  for (const link of stripNonMarkup(html).match(/<link[^>]*>/g) ?? []) {
+    const relAttr = (getAttr(link, "rel") ?? "").toLowerCase();
+    if (!relAttr.split(/\s+/).some((token) => token === "icon" || token === "apple-touch-icon")) {
+      continue;
+    }
+    const href = getAttr(link, "href") ?? "";
+    const resolved = resolveRef(page.rel, href);
+    if (resolved.kind !== "internal") continue;
+    const target = resolved.candidates[0] ?? "";
+    await checkIconDims(
+      `${page.name} <link rel="${relAttr}">`,
+      target,
+      getAttr(link, "sizes"),
+      getAttr(link, "type"),
     );
   }
   // JSON-LD harus parse.
@@ -174,16 +257,23 @@ try {
   );
   check(Array.isArray(manifest.icons) && manifest.icons.length > 0, "manifest: icons kosong");
   check(manifest.lang === "id", "manifest: lang harus id");
-  const iconSrcs = (manifest.icons ?? []).map((icon: { src?: string }) => icon.src);
+  const icons: { src?: string; sizes?: string; type?: string; purpose?: string }[] =
+    manifest.icons ?? [];
+  const iconSrcs = icons.map((icon) => icon.src);
   check(iconSrcs.includes("/musang/icon-512.png"), "manifest: ikon PNG 512 hilang");
   check(iconSrcs.includes("/musang/icon-maskable-512.png"), "manifest: ikon maskable 512 hilang");
-  for (const src of iconSrcs) {
-    if (typeof src === "string" && src.startsWith("/musang/")) {
-      check(
-        await distFileExists(src.replace("/musang/", "")),
-        `manifest: berkas ikon tidak ada di dist: ${src}`,
-      );
-    }
+  for (const icon of icons) {
+    const src = icon.src ?? "";
+    const resolved = resolveRef("index.html", src);
+    check(
+      resolved.kind === "internal",
+      `manifest: src ikon harus internal di bawah /musang/: ${src}`,
+    );
+    if (resolved.kind !== "internal") continue;
+    const rel = resolved.candidates[0] ?? "";
+    check(await distFileExists(rel), `manifest: berkas ikon tidak ada di dist: ${src}`);
+    // Dimensi aktual (IHDR) wajib persis sizes yang diklaim manifest.
+    await checkIconDims("manifest", rel, icon.sizes ?? null, icon.type ?? null);
   }
 } catch {
   failures.push("manifest.webmanifest: JSON tidak valid");
@@ -200,65 +290,58 @@ for (const url of [
   check(sitemap.includes(`<loc>${url}</loc>`), `sitemap: ${url} hilang`);
 }
 
-// Tautan/aset internal: href, src, dan tiap kandidat srcset di bawah
-// /musang/ harus menunjuk berkas yang ada di dist; anchor tujuan harus
-// ada. Tautan absolut di luar /musang/ adalah kebocoran base.
-const fileForPath = (path: string) =>
-  path === "" || path === "/"
-    ? "index.html"
-    : path.endsWith("/")
-      ? `${path.slice(1)}index.html`
-      : path.slice(1);
-
-async function distFileExists(rel: string): Promise<boolean> {
-  try {
-    return (await stat(join(dist, rel))).isFile();
-  } catch {
-    return false;
+// Tautan/aset internal: tiap href/src/kandidat srcset (kuotasi ganda,
+// tunggal, atau tanpa kuotasi) di-resolve terhadap halaman asalnya —
+// termasuk anchor same-page (#hilang) dan href relatif (docs/, ../).
+// Internal wajib menunjuk berkas dist yang ada dan fragment-nya wajib
+// ada sebagai id halaman tujuan. Path yang resolve keluar base
+// /musang adalah kebocoran base; URL penuh ke host/path lain eksternal.
+const targetHtmlCache = new Map<string, string>(htmlByPage);
+async function targetIds(rel: string): Promise<Set<string> | null> {
+  let html = targetHtmlCache.get(rel);
+  if (html === undefined) {
+    if (!(await distFileExists(rel))) return null;
+    html = await Bun.file(join(dist, rel)).text();
+    targetHtmlCache.set(rel, html);
   }
-}
-
-function internalRefs(html: string): { attr: string; value: string }[] {
-  const refs: { attr: string; value: string }[] = [];
-  for (const match of html.matchAll(/\b(href|src)="([^"]*)"/g)) {
-    refs.push({ attr: match[1], value: match[2] });
-  }
-  for (const match of html.matchAll(/\bsrcset="([^"]*)"/g)) {
-    for (const candidate of match[1].split(",")) {
-      const value = candidate.trim().split(/\s+/)[0];
-      if (value) refs.push({ attr: "srcset", value });
-    }
-  }
-  return refs;
+  return new Set(idsInHtml(html));
 }
 
 for (const page of pages) {
   const html = htmlByPage.get(page.rel) ?? "";
-  for (const { attr, value } of internalRefs(html)) {
-    if (!value.startsWith("/")) continue; // eksternal, #anchor, mailto:, data:
-    check(
-      value === "/musang" || value.startsWith("/musang/"),
-      `${page.name}: ${attr} absolut di luar base /musang/: ${value}`,
-    );
-    if (!value.startsWith("/musang/") && value !== "/musang") continue;
-    const [pathPart, anchor] = value.split("#", 2);
-    const cleanPath = (pathPart ?? "").split("?")[0] ?? "";
-    let decoded = cleanPath;
-    try {
-      decoded = decodeURIComponent(cleanPath);
-    } catch {
-      failures.push(`${page.name}: ${attr} tidak dapat di-decode: ${value}`);
+  for (const { attr, value } of parseRefs(html)) {
+    const resolved = resolveRef(page.rel, value);
+    if (resolved.kind === "external") continue;
+    if (resolved.kind === "invalid") {
+      failures.push(`${page.name}: ${attr} ${resolved.reason}`);
       continue;
     }
-    const rel = fileForPath(decoded.replace("/musang", ""));
+    if (resolved.kind === "leak") {
+      failures.push(
+        `${page.name}: ${attr} resolve keluar base /musang: ${value} -> ${resolved.pathname}`,
+      );
+      continue;
+    }
+    let found: string | null = null;
+    for (const candidate of resolved.candidates) {
+      if (await distFileExists(candidate)) {
+        found = candidate;
+        break;
+      }
+    }
     check(
-      await distFileExists(rel),
-      `${page.name}: ${attr} internal rusak ${value} (dist/${rel} tidak ada)`,
+      found !== null,
+      `${page.name}: ${attr} internal rusak ${value} (tidak ada di dist: ${resolved.candidates.join(" | ")})`,
     );
-    if (anchor) {
-      const target = htmlByPage.get(rel) ?? "";
-      if (target) {
-        check(target.includes(`id="${anchor}"`), `${page.name}: anchor tujuan hilang ${value}`);
+    if (found && resolved.fragment) {
+      // Fragment hanya bermakna di dokumen HTML; aset lain (svg#id dsb.)
+      // tidak diperiksa id-nya di sini.
+      if (found.endsWith(".html")) {
+        const ids = await targetIds(found);
+        check(
+          ids?.has(resolved.fragment) ?? false,
+          `${page.name}: anchor tujuan hilang ${value} (id="${resolved.fragment}" tidak ada di dist/${found})`,
+        );
       }
     }
   }
@@ -285,44 +368,45 @@ for (const path of await walk(dist)) {
 // Laporan ukuran per halaman (HTML + aset yang dirujuk halaman itu).
 // <picture> dihitung SATU pilihan (img fallback-nya), bukan source+img
 // sekaligus; srcset dihitung satu kandidat pertamanya.
-function referencedAssets(html: string): Set<string> {
+function referencedAssets(pageRel: string, html: string): Set<string> {
   const refs = new Set<string>();
-  const pictureRefs = new Set<string>();
-  for (const picture of html.matchAll(/<picture[\s\S]*?<\/picture>/g)) {
+  const pictureValues = new Set<string>();
+  const toRel = (value: string): string | null => {
+    const resolved = resolveRef(pageRel, value);
+    return resolved.kind === "internal" ? (resolved.candidates[0] ?? null) : null;
+  };
+  for (const picture of stripNonMarkup(html).matchAll(/<picture[\s\S]*?<\/picture>/g)) {
     const block = picture[0];
-    const candidates = internalRefs(block)
-      .map(({ value }) => value)
-      .filter((value) => value.startsWith("/musang/"));
-    for (const candidate of candidates) pictureRefs.add(candidate);
-    const imgSrc = block.match(/<img[^>]*\bsrc="([^"]*)"/)?.[1];
-    const chosen = imgSrc?.startsWith("/musang/") ? imgSrc : candidates[0];
-    if (chosen) refs.add(chosen.replace("/musang/", "").split(/[?#]/)[0] ?? "");
+    const values = parseRefs(block).map(({ value }) => value);
+    for (const value of values) pictureValues.add(value);
+    const imgTag = block.match(/<img[^>]*>/)?.[0] ?? "";
+    const chosen = getAttr(imgTag, "src") ?? values[0];
+    const rel = chosen ? toRel(chosen) : null;
+    if (rel) refs.add(rel);
   }
   // srcset di luar <picture>: satu kandidat (pertama) per atribut.
-  for (const match of html.matchAll(/\bsrcset="([^"]*)"/g)) {
-    const candidates = match[1]
-      .split(",")
-      .map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
-      .filter((value) => value.startsWith("/musang/") && !pictureRefs.has(value));
-    const first = candidates[0];
-    if (first) refs.add(first.replace("/musang/", "").split(/[?#]/)[0] ?? "");
+  for (const group of parseSrcsetGroups(html)) {
+    const first = group.find((value) => !pictureValues.has(value));
+    const rel = first ? toRel(first) : null;
+    if (rel) refs.add(rel);
   }
   const imgSrcWithSrcset = new Set<string>();
-  for (const img of html.matchAll(/<img[^>]*>/g)) {
-    if (/\bsrcset="/.test(img[0])) {
-      const src = img[0].match(/\bsrc="([^"]*)"/)?.[1];
+  for (const img of stripNonMarkup(html).matchAll(/<img[^>]*>/g)) {
+    if (getAttr(img[0], "srcset") !== null) {
+      const src = getAttr(img[0], "src");
       if (src) imgSrcWithSrcset.add(src);
     }
   }
-  for (const { attr, value } of internalRefs(html)) {
+  for (const { attr, value } of parseRefs(html)) {
     if (attr === "srcset") continue; // sudah dihitung satu per atribut di atas
-    if (!value.startsWith("/musang/") || pictureRefs.has(value)) continue;
+    if (pictureValues.has(value)) continue;
     if (attr === "src" && imgSrcWithSrcset.has(value)) {
       // img dengan srcset: browser memilih satu kandidat, src fallback
       // tidak ikut terunduh bersama pilihan srcset itu.
       continue;
     }
-    refs.add(value.replace("/musang/", "").split(/[?#]/)[0] ?? "");
+    const rel = toRel(value);
+    if (rel) refs.add(rel);
   }
   return refs;
 }
@@ -333,7 +417,7 @@ for (const page of pages) {
   let css = 0;
   let js = 0;
   let img = 0;
-  for (const ref of referencedAssets(html)) {
+  for (const ref of referencedAssets(page.rel, html)) {
     const size = await sizeOf(ref);
     if (ref.endsWith(".css")) css += size;
     else if (ref.endsWith(".js")) js += size;
@@ -360,5 +444,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  "\nGate dist lolos: llms, manifest, robots (dokumentasi niat subpath), sitemap, JSON-LD, canonical persis, anchor, href/src/srcset internal, budget CSS/gambar.",
+  "\nGate dist lolos: llms, manifest+dimensi ikon PNG aktual, robots (dokumentasi niat subpath), sitemap, JSON-LD, canonical persis, anchor same-page/relatif, href/src/srcset internal (semua kuotasi), budget CSS/gambar.",
 );
