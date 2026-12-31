@@ -22,20 +22,39 @@ function baseUrl(raw: string): string {
 	return url.toString().replace(/\/+$/, '');
 }
 
-async function request(options: DaemonOptions, path: string, auth: boolean): Promise<unknown> {
+export interface BridgePersona {
+	profileId: string;
+	label: string;
+	name: string;
+	role: string;
+	skills: string[];
+	presence: string;
+	registered: boolean;
+}
+
+async function request(
+	options: DaemonOptions,
+	path: string,
+	auth: boolean,
+	init: { method?: string; body?: unknown; token?: string | undefined } = {}
+): Promise<unknown> {
 	const fetchFn = options.fetchFn ?? fetch;
 	const headers: Record<string, string> = { accept: 'application/json' };
 	if (auth) {
-		if (!options.token) {
+		const token = init.token ?? options.token;
+		if (!token) {
 			throw new DaemonError(
-				'MUSANG_TOKEN belum diisi. Isi token permukaan yang sama dengan MUSANG_SURFACE_TOKEN di server.'
+				'MUSANG_TOKEN belum diisi (status read-only) atau MUSANG_BRIDGE_TOKEN belum diisi (bridge). Isi token yang sama dengan nilai di server.'
 			);
 		}
-		headers.authorization = `Bearer ${options.token}`;
+		headers.authorization = `Bearer ${token}`;
 	}
+	if (init.body !== undefined) headers['content-type'] = 'application/json';
 	let response: Response;
 	try {
 		response = await fetchFn(`${baseUrl(options.url)}${path}`, {
+			method: init.method ?? 'GET',
+			...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
 			headers,
 			signal: AbortSignal.timeout(options.timeoutMs ?? 10_000)
 		});
@@ -62,4 +81,33 @@ export async function fetchStatus(options: DaemonOptions): Promise<SurfaceStatus
 export async function fetchHealth(options: DaemonOptions): Promise<boolean> {
 	const body = (await request(options, '/healthz', false)) as { ok?: unknown };
 	return body.ok === true;
+}
+
+export async function fetchPersonas(
+	options: DaemonOptions,
+	bridgeToken: string | undefined
+): Promise<BridgePersona[]> {
+	const body = (await request(options, '/api/v1/personas', true, {
+		token: bridgeToken
+	})) as { personas: BridgePersona[] };
+	return body.personas;
+}
+
+export async function fetchInbox(
+	options: DaemonOptions,
+	bridgeToken: string | undefined,
+	profileId: string
+): Promise<unknown> {
+	return request(options, `/api/v1/inbox?profileId=${encodeURIComponent(profileId)}`, true, {
+		token: bridgeToken
+	});
+}
+
+export async function postBridge(
+	options: DaemonOptions,
+	bridgeToken: string | undefined,
+	path: string,
+	body: unknown
+): Promise<unknown> {
+	return request(options, path, true, { method: 'POST', body, token: bridgeToken });
 }

@@ -4,7 +4,15 @@ import Badge from './Badge.svelte';
 import Card from './Card.svelte';
 import { dataAge, formatPercent, formatTimestamp, relativeReset, remainingPercent } from './format';
 
-let { profile, now }: { profile: ProfileSnapshot; now: number } = $props();
+let {
+	profile,
+	now,
+	persona = null
+}: {
+	profile: ProfileSnapshot;
+	now: number;
+	persona?: { name: string; role: string; presence: string } | null;
+} = $props();
 
 const state = $derived(quotaState(profile, now));
 const sisa = $derived(profile.usedPercent === null ? null : remainingPercent(profile.usedPercent));
@@ -30,6 +38,11 @@ const barClass = $derived(
 			<p class="mt-0.5 text-xs text-fg-muted">
 				Status {profile.status}{profile.claimed ? ' · terhubung' : ''}
 			</p>
+			{#if persona}
+				<p class="mt-0.5 text-xs text-fg-muted">
+					Persona {persona.name}{persona.role ? ` · ${persona.role}` : ''} · {persona.presence}
+				</p>
+			{/if}
 		</div>
 		<Badge tone={state === 'belum-ada-data' ? 'netral' : state} label={QUOTA_LABEL[state]} />
 	</div>

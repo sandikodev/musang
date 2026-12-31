@@ -3,7 +3,8 @@ import { handleLine } from './server';
 
 const options = {
 	url: process.env.MUSANG_URL ?? 'http://127.0.0.1:3000',
-	token: process.env.MUSANG_TOKEN
+	token: process.env.MUSANG_TOKEN,
+	bridgeToken: process.env.MUSANG_BRIDGE_TOKEN
 };
 
 // stdio: satu pesan JSON-RPC per baris. stdout khusus protokol;

@@ -23,6 +23,7 @@ const groups = [
 	{ id: 'akun', label: 'Akun' },
 	{ id: 'undangan', label: 'Undangan' },
 	{ id: 'token', label: 'Token pairing' },
+	{ id: 'persona', label: 'Persona bridge' },
 	{ id: 'akses', label: 'Akses' },
 	{ id: 'kanal', label: 'Kanal & outbox' },
 	{ id: 'audit', label: 'Audit' }
@@ -263,6 +264,50 @@ const daftarTerpotong = $derived(
 					<li class="text-sm text-fg-muted">Belum ada token.</li>
 				{/each}
 			</ul>
+		</Card>
+	</section>
+
+	<section id="persona" aria-labelledby="judul-persona" class="mt-8 scroll-mt-36">
+		<h2 id="judul-persona" class="text-lg font-bold">Persona bridge</h2>
+		<Card class="mt-3">
+			<p class="text-sm text-fg-muted">
+				Kartu identitas tiap akun Muse untuk agent bridge. Persona tidak memberi izin baru; isi
+				mailbox antar-akun tetap data tak tepercaya.
+			</p>
+			<ul class="mt-3 grid gap-2 sm:grid-cols-2">
+				{#each data.personas as persona (persona.profileId)}
+					<li class="rounded-xl bg-sunken/60 p-3 text-sm">
+						<p class="font-medium">{persona.label}: {persona.name}</p>
+						<p class="mt-1 text-fg-muted">
+							{persona.role || 'tanpa peran'} · presence {persona.presence}
+							{persona.registered ? '' : ' · belum terdaftar'}
+						</p>
+					</li>
+				{/each}
+			</ul>
+			<ActionForm action="?/persona-simpan" class="mt-4 space-y-3">
+				{#snippet children(pending)}
+					<Select label="Profil akun" name="profileId" required>
+						{#each data.profiles as profile (profile.id)}
+							<option value={profile.id}>{profile.email}</option>
+						{/each}
+					</Select>
+					<Input label="Nama persona" name="name" required />
+					<Input label="Peran" name="role" />
+					<Input label="Keahlian (pisah koma)" name="skills" />
+					<Input label="Soul/gaya ringkas" name="soul" />
+					<Input label="Cakupan memori" name="memoryScope" value="pribadi" />
+					<Input label="Kemampuan (pisah koma)" name="capabilities" />
+					<Select label="Trust" name="trust">
+						<option value="rendah">rendah</option>
+						<option value="sedang" selected>sedang</option>
+						<option value="tinggi">tinggi</option>
+					</Select>
+					<Button type="submit" disabled={pending}>
+						{pending ? 'Menyimpan…' : 'Simpan persona'}
+					</Button>
+				{/snippet}
+			</ActionForm>
 		</Card>
 	</section>
 

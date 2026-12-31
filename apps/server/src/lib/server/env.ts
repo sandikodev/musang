@@ -67,6 +67,11 @@ const EnvSchema = v.pipe(
 		// API permukaan nonaktif. Minimal 32 karakter bila diisi.
 		MUSANG_SURFACE_TOKEN: v.optional(
 			v.pipe(v.string(), v.minLength(32, 'MUSANG_SURFACE_TOKEN minimal 32 karakter'))
+		),
+		// Token bridge terpisah scope tulis mailbox (ADR 0008). Kosong =
+		// API bridge nonaktif. Token permukaan read-only tidak bisa menulis.
+		MUSANG_BRIDGE_TOKEN: v.optional(
+			v.pipe(v.string(), v.minLength(32, 'MUSANG_BRIDGE_TOKEN minimal 32 karakter'))
 		)
 	}),
 	v.check(
@@ -105,7 +110,8 @@ export function env(): Env {
 		EMAIL_WEBHOOK_TOKEN: process.env.EMAIL_WEBHOOK_TOKEN || undefined,
 		EMAIL_ALERT_TO: process.env.EMAIL_ALERT_TO || undefined,
 		LITESTREAM_REPLICA_URL: process.env.LITESTREAM_REPLICA_URL || undefined,
-		MUSANG_SURFACE_TOKEN: process.env.MUSANG_SURFACE_TOKEN || undefined
+		MUSANG_SURFACE_TOKEN: process.env.MUSANG_SURFACE_TOKEN || undefined,
+		MUSANG_BRIDGE_TOKEN: process.env.MUSANG_BRIDGE_TOKEN || undefined
 	});
 	if (!parsed.success) {
 		const issues = parsed.issues.map((issue) => issue.message).join('; ');

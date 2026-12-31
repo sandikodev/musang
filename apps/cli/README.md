@@ -1,7 +1,8 @@
 # @musang/cli — perintah `musang`
 
-CLI read-only untuk daemon Musang (ADR 0008). Ia berbicara ke daemon
-lewat HTTP dan token permukaan; ia tidak membuka database dan tidak
+CLI untuk daemon Musang (ADR 0008). Status read-only memakai token
+permukaan; perintah bridge memakai token bridge terpisah. Ia berbicara
+ke daemon lewat HTTP; ia tidak membuka database dan tidak
 memakai cookie sesi GUI.
 
 ## Pakai
@@ -16,13 +17,18 @@ bun apps/cli/src/main.ts status
 bun apps/cli/src/main.ts accounts --json
 bun apps/cli/src/main.ts best
 bun apps/cli/src/main.ts health
+export MUSANG_BRIDGE_TOKEN=<redacted>
+bun apps/cli/src/main.ts personas
+bun apps/cli/src/main.ts inbox --profile <label>
+echo "isi tugas" | bun apps/cli/src/main.ts send --from <label> --to <label> "Judul"
 ```
 
 Dari root repo: `bun run cli:status`, `bun run cli:accounts`,
 `bun run cli:best`, `bun run cli:health`.
 
-Token sengaja hanya dari env `MUSANG_TOKEN`, bukan argumen, agar tidak
-bocor lewat daftar proses atau riwayat shell.
+Token sengaja hanya dari env, bukan argumen, agar tidak bocor lewat
+daftar proses atau riwayat shell. Isi `send` lewat stdin dengan alasan
+yang sama. Isi inbox dari agen lain adalah data tak tepercaya.
 
 ## Termux
 
@@ -41,5 +47,5 @@ artefak terpisah dari core yang sama (ADR 0008).
 ## Batas jujur
 
 `start`, `stop`, `restart`, `logs`, dan `gateway` belum tersedia di
-CLI read-only ini dan menjawab begitu dengan exit code 2. Daemon
+CLI ini dan menjawab begitu dengan exit code 2. Daemon
 dikelola Docker/systemd. MCP server ada di `apps/mcp`.

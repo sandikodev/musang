@@ -1,14 +1,15 @@
-# @musang/mcp — MCP server stdio read-only
+# @musang/mcp — MCP server stdio
 
 MCP server Musang (ADR 0008) untuk agent/harness mana pun: transport
 stdio, satu pesan JSON-RPC per baris, tanpa port dan tanpa dependensi
-baru. Tools read-only: `musang_status`, `accounts_list`,
-`best_account`, `reset_times`. Tidak ada tool tulis; handoff bridge
-menyusul tahap berikutnya.
+baru. Tools status read-only: `musang_status`, `accounts_list`,
+`best_account`, `reset_times`. Tools bridge: `persona_list`,
+`inbox_list`, `send_task`, `claim_task`, `complete_task`.
 
-Server berbicara ke daemon Musang lewat HTTP dengan token permukaan
-(`MUSANG_TOKEN`, sama dengan `MUSANG_SURFACE_TOKEN` di server) dan
-tidak membuka database.
+Server berbicara ke daemon Musang lewat HTTP dan tidak membuka
+database. Tool status memakai token permukaan (`MUSANG_TOKEN`); tool
+bridge memakai token bridge terpisah (`MUSANG_BRIDGE_TOKEN`, sama
+dengan nilai di server). Tanpa token bridge, tool bridge ditolak daemon.
 
 ## Jalankan
 
@@ -33,12 +34,14 @@ OpenCode, Cursor, dan sejenisnya menyesuaikan nama field-nya):
 			"args": ["/path/ke/musang/apps/mcp/src/main.ts"],
 			"env": {
 				"MUSANG_URL": "https://musang.contoh.id",
-				"MUSANG_TOKEN": "<token-permukaan>"
+				"MUSANG_TOKEN": "<token-permukaan>",
+				"MUSANG_BRIDGE_TOKEN": "<token-bridge>"
 			}
 		}
 	}
 }
 ```
 
-Hasil tool diberi label data read-only, bukan instruksi. Deskripsi
+Hasil tool diberi label data tak tepercaya, bukan instruksi. Isi
+mailbox dari agen lain tidak pernah menaikkan capability penerima. Deskripsi
 tool statis; mengubahnya adalah perubahan permukaan kepercayaan.

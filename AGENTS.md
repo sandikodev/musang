@@ -18,8 +18,8 @@ the home of its community. Unofficial; not affiliated with Meta. Credit:
 apps/server/      SvelteKit 3 + Bun daemon+GUI; routes/scripts tipis,
                   use-case di src/lib/server/application (runtime = composition root)
 apps/native/      Tauri 2 desktop/mobile (src-tauri + shell instance picker)
-apps/cli/         `musang` CLI read-only (status/accounts/best/health)
-apps/mcp/         MCP server stdio read-only untuk agent/harness
+apps/cli/         `musang` CLI (status/accounts/best/health + bridge personas/inbox/send)
+apps/mcp/         MCP server stdio untuk agent/harness (status + bridge tools)
 packages/core/    pure domain core (@musang/core): quota, pairing,
                   persona/presence, mailbox contracts — no framework
 packages/brand/   brand assets + design tokens — the one source

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Agent bridge mailbox + persona registry (ADR 0008 stage 2): migration
+  `0003` adds `personas` and `handoffs` tables; daemon API
+  `GET /api/v1/personas`, `GET /api/v1/inbox`, `POST /api/v1/handoffs`,
+  claim and transition endpoints behind a separate bridge bearer token
+  (`MUSANG_BRIDGE_TOKEN`, endpoint refuses when unset, read-only surface
+  token cannot write). Sends require an enabled mutual-watch link, are
+  idempotent, size-capped and rate-limited; claims are atomic leases
+  (hash-only token storage); message bodies are untrusted data. CLI gains
+  `musang personas|inbox|send` (body via stdin) and MCP gains
+  `persona_list`, `inbox_list`, `send_task`, `claim_task`,
+  `complete_task`. Admin can edit personas; dashboard cards show them.
+
 - Read-only surfaces (ADR 0008 stage 1): daemon `GET /api/v1/status`
   behind a bearer surface token (`MUSANG_SURFACE_TOKEN`, endpoint
   refuses when unset, labels instead of full emails, no-store),

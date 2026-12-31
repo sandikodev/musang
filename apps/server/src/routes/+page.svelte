@@ -158,7 +158,7 @@ const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data
 		{/if}
 		<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each gridProfiles as profile (profile.profileId)}
-				<ProfileCard {profile} now={data.now} />
+				<ProfileCard {profile} now={data.now} persona={data.personas[profile.profileId] ?? null} />
 			{/each}
 		</div>
 	</section>

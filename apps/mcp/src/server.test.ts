@@ -21,9 +21,14 @@ const statusBody = {
 	counts: { total: 1, withData: 1, stale: 0, critical: 0 }
 };
 const fetchFn = (async () => Response.json(statusBody)) as unknown as typeof fetch;
-const options = { url: 'http://127.0.0.1:3000', token: 'token-uji', fetchFn };
+const options = {
+	url: 'http://127.0.0.1:3000',
+	token: 'token-uji',
+	bridgeToken: 'token-bridge-uji',
+	fetchFn
+};
 
-describe('MCP stdio read-only', () => {
+describe('MCP stdio status + bridge', () => {
 	test('initialize, tools/list, notifikasi diam', async () => {
 		const init = JSON.parse(
 			(await handleLine(
@@ -47,6 +52,11 @@ describe('MCP stdio read-only', () => {
 			'musang_status',
 			'accounts_list',
 			'best_account',
+			'persona_list',
+			'inbox_list',
+			'send_task',
+			'claim_task',
+			'complete_task',
 			'reset_times'
 		]);
 		expect(
@@ -57,7 +67,7 @@ describe('MCP stdio read-only', () => {
 		).toBeNull();
 	});
 
-	test('tools/call best_account berlabel data, tool tulis tidak ada', async () => {
+	test('tools/call best_account berlabel data tak tepercaya, tool asing ditolak', async () => {
 		const call = JSON.parse(
 			(await handleLine(
 				JSON.stringify({
@@ -77,11 +87,44 @@ describe('MCP stdio read-only', () => {
 					jsonrpc: '2.0',
 					id: 4,
 					method: 'tools/call',
-					params: { name: 'send_task', arguments: {} }
+					params: { name: 'hapus_semua', arguments: {} }
 				}),
 				options
 			)) ?? '{}'
 		) as { error: { code: number } };
 		expect(write.error.code).toBe(-32602);
+	});
+
+	test('send_task memakai token bridge terpisah', async () => {
+		let seenAuth = '';
+		let seenBody = '';
+		const bridgeFetch = (async (_url: string, init?: RequestInit) => {
+			seenAuth = String((init?.headers as Record<string, string>)?.authorization ?? '');
+			seenBody = String(init?.body ?? '');
+			return Response.json({ handoff: { id: 'h1' }, duplicate: false }, { status: 201 });
+		}) as unknown as typeof fetch;
+		const call = JSON.parse(
+			(await handleLine(
+				JSON.stringify({
+					jsonrpc: '2.0',
+					id: 5,
+					method: 'tools/call',
+					params: {
+						name: 'send_task',
+						arguments: {
+							fromProfileId: 'p-a',
+							toProfileId: 'p-b',
+							title: 'Judul',
+							body: 'isi',
+							idempotencyKey: 'k1'
+						}
+					}
+				}),
+				{ ...options, fetchFn: bridgeFetch }
+			)) ?? '{}'
+		) as { result: { content: { text: string }[] } };
+		expect(seenAuth).toBe('Bearer token-bridge-uji');
+		expect(seenBody).toContain('p-b');
+		expect(call.result.content[0]?.text).toContain('tak tepercaya');
 	});
 });

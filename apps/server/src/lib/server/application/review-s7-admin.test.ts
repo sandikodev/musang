@@ -285,7 +285,7 @@ describe('S7 M7 migrasi 0002 index', () => {
 			.run();
 
 		const applied = migrate(sqlite);
-		expect(applied).toEqual(['0002_index_review.sql']);
+		expect(applied).toEqual(['0002_index_review.sql', '0003_bridge_persona_mailbox.sql']);
 		expect(migrate(sqlite)).toEqual([]);
 		const profile = sqlite.query('SELECT email FROM monitored_profiles WHERE id = ?').get('p1') as {
 			email: string;

@@ -41,7 +41,11 @@ describe('parseArgs', () => {
 		expect(parseArgs(['status', '--json'], {})).toEqual({
 			command: 'status',
 			json: true,
-			url: 'http://127.0.0.1:3000'
+			url: 'http://127.0.0.1:3000',
+			rest: [],
+			from: '',
+			to: '',
+			profile: ''
 		});
 		expect(parseArgs(['best', '--url=https://x.id'], { MUSANG_URL: 'https://y.id' }).url).toBe(
 			'https://x.id'
@@ -83,5 +87,51 @@ describe('run', () => {
 		const { err, options } = io(fetchFn);
 		expect(await run(['best'], options)).toBe(1);
 		expect(err.join('\n')).toContain('tidak valid');
+	});
+
+	test('send memakai token bridge, label diterjemahkan, isi dari stdin', async () => {
+		const seen: { url: string; auth: string; body: string }[] = [];
+		const fetchFn = (async (url: string, init?: RequestInit) => {
+			seen.push({
+				url: String(url),
+				auth: String((init?.headers as Record<string, string>)?.authorization ?? ''),
+				body: String(init?.body ?? '')
+			});
+			if (String(url).endsWith('/api/v1/personas')) {
+				return Response.json({
+					personas: [
+						{
+							profileId: 'p-a',
+							label: 'a',
+							name: 'A',
+							role: '',
+							skills: [],
+							presence: 'online',
+							registered: true
+						},
+						{
+							profileId: 'p-b',
+							label: 'b',
+							name: 'B',
+							role: '',
+							skills: [],
+							presence: 'basi',
+							registered: true
+						}
+					]
+				});
+			}
+			return Response.json({ handoff: { id: 'h1' }, duplicate: false }, { status: 201 });
+		}) as unknown as typeof fetch;
+		const { out, options } = io(fetchFn, { MUSANG_BRIDGE_TOKEN: 'token-bridge-uji' });
+		const code = await run(['send', '--from', 'a', '--to', 'b', 'Judul', 'tugas'], {
+			...options,
+			readStdin: async () => 'isi rahasia dari stdin'
+		});
+		expect(code).toBe(0);
+		expect(out.join('\n')).toContain('terkirim');
+		expect(seen[1]?.auth).toBe('Bearer token-bridge-uji');
+		expect(seen[1]?.body).toContain('isi rahasia dari stdin');
+		expect(seen[1]?.body).toContain('p-b');
 	});
 });

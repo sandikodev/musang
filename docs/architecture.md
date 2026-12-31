@@ -75,8 +75,8 @@ apps/server/           SvelteKit + Bun server (workspace @musang/server)
   drizzle/             committed, hand-written, reviewed SQL migrations
   static/              PWA icons + manifest
 apps/native/           Tauri 2 shell (workspace @musang/native)
-apps/cli/              `musang` CLI read-only (workspace @musang/cli)
-apps/mcp/              MCP server stdio read-only (workspace @musang/mcp)
+apps/cli/              `musang` CLI status + bridge (workspace @musang/cli)
+apps/mcp/              MCP server stdio status + bridge (workspace @musang/mcp)
   src-tauri/           Rust core, identifier dev.sandiko.musang
   shell/               static instance-picker page bundled into native builds
 packages/core/         pure domain (@musang/core): quota, pairing,
@@ -131,7 +131,9 @@ and every surface is a client of it:
   Pooling muse.ai/Muse Code subscription credentials or session
   cookies is refused.
 
-Implementation order: MCP read-only + CLI → mailbox bridge → PAYG
+Implementation order: MCP read-only + CLI (done) → mailbox bridge
+(done, `MUSANG_BRIDGE_TOKEN` separate from the read-only surface
+token) → PAYG
 gateway → provider adapters. Tokens are scoped per surface and per
 account, HMAC-signed like check-ins, and capability never rises through
 a bridge message.

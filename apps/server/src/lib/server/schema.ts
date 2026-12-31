@@ -345,3 +345,53 @@ export const settings = sqliteTable('settings', {
 	value: text('value').notNull(),
 	updatedAt: ts('updated_at').notNull()
 });
+
+export const personas = sqliteTable('personas', {
+	profileId: text('profile_id')
+		.primaryKey()
+		.references(() => monitoredProfiles.id, { onDelete: 'cascade' }),
+	name: text('name').notNull(),
+	role: text('role').notNull().default(''),
+	skillsJson: text('skills_json').notNull().default('[]'),
+	soul: text('soul'),
+	memoryScope: text('memory_scope').notNull().default('pribadi'),
+	capabilitiesJson: text('capabilities_json').notNull().default('[]'),
+	trust: text('trust').notNull().default('sedang'),
+	updatedByUserId: text('updated_by_user_id').references(() => user.id, {
+		onDelete: 'set null'
+	}),
+	createdAt: ts('created_at').notNull(),
+	updatedAt: ts('updated_at').notNull()
+});
+
+export const handoffs = sqliteTable(
+	'handoffs',
+	{
+		id: text('id').primaryKey(),
+		fromProfileId: text('from_profile_id')
+			.notNull()
+			.references(() => monitoredProfiles.id, { onDelete: 'cascade' }),
+		toProfileId: text('to_profile_id')
+			.notNull()
+			.references(() => monitoredProfiles.id, { onDelete: 'cascade' }),
+		kind: text('kind').notNull().default('task'),
+		title: text('title').notNull(),
+		body: text('body').notNull(),
+		status: text('status').notNull().default('submitted'),
+		idempotencyKey: text('idempotency_key').notNull(),
+		leaseHolderProfileId: text('lease_holder_profile_id').references(() => monitoredProfiles.id, {
+			onDelete: 'set null'
+		}),
+		leaseTokenHash: text('lease_token_hash'),
+		leaseExpiresAt: ts('lease_expires_at'),
+		acknowledgedAt: ts('acknowledged_at'),
+		result: text('result'),
+		createdAt: ts('created_at').notNull(),
+		updatedAt: ts('updated_at').notNull()
+	},
+	(table) => [
+		uniqueIndex('handoffs_idempotency').on(table.fromProfileId, table.idempotencyKey),
+		index('handoffs_inbox').on(table.toProfileId, table.status, table.createdAt),
+		index('handoffs_outbox').on(table.fromProfileId, table.createdAt)
+	]
+);

@@ -32,3 +32,8 @@ export function publicBaseUrl(): string {
 export function surfaceToken(): string | undefined {
 	return env().MUSANG_SURFACE_TOKEN;
 }
+
+/** Token bridge mailbox; undefined berarti API bridge nonaktif. */
+export function bridgeToken(): string | undefined {
+	return env().MUSANG_BRIDGE_TOKEN;
+}

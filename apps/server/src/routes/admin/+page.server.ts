@@ -17,6 +17,7 @@ import {
 	rotatePairingToken
 } from '#lib/server/application/admin';
 import { addAccountsNotice, bulkInviteNotice } from '#lib/server/application/admin-notices';
+import { BridgeError, listPersonas, upsertPersona } from '#lib/server/application/bridge';
 import { getDb, publicBaseUrl } from '#lib/server/application/runtime';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -33,18 +34,21 @@ export const load: PageServerLoad = async ({ locals, setHeaders }) => {
 	const admin = actor(locals);
 	setHeaders({ 'cache-control': 'no-store' });
 	const db = getDb();
-	const [invites, tokens, usersAndAccess, overview] = await Promise.all([
+	const [invites, tokens, usersAndAccess, overview, personas] = await Promise.all([
 		listInvites(db, admin),
 		listPairingTokens(db, admin),
 		listUsersAndAccess(db, admin),
-		adminOverview(db, admin)
+		adminOverview(db, admin),
+		listPersonas(db)
 	]);
-	return { invites, tokens, ...usersAndAccess, overview };
+	return { invites, tokens, ...usersAndAccess, overview, personas };
 };
 
 function guard<T>(run: () => Promise<T>) {
 	return run().catch((cause: unknown) => {
-		if (cause instanceof AdminError) return fail(cause.status, { error: cause.message });
+		if (cause instanceof AdminError || cause instanceof BridgeError) {
+			return fail(cause.status, { error: cause.message });
+		}
 		return fail(400, {
 			error: cause instanceof Error ? cause.message : 'Permintaan tidak valid.'
 		});
@@ -160,6 +164,27 @@ export const actions: Actions = {
 		return guard(async () => {
 			const result = await addAccountsAdmin(getDb(), admin, String(form.get('emails') ?? ''));
 			return { notice: addAccountsNotice(result) };
+		});
+	},
+	'persona-simpan': async ({ locals, request }) => {
+		const admin = actor(locals);
+		const form = await request.formData();
+		return guard(async () => {
+			const split = (name: string) =>
+				String(form.get(name) ?? '')
+					.split(',')
+					.map((item) => item.trim())
+					.filter(Boolean);
+			const persona = await upsertPersona(getDb(), admin, String(form.get('profileId') ?? ''), {
+				name: String(form.get('name') ?? ''),
+				role: String(form.get('role') ?? ''),
+				skills: split('skills'),
+				soul: String(form.get('soul') ?? '') || null,
+				memoryScope: String(form.get('memoryScope') ?? 'pribadi'),
+				capabilities: split('capabilities'),
+				trust: String(form.get('trust') ?? 'sedang')
+			});
+			return { notice: `Persona ${persona.name} tersimpan untuk ${persona.label}.` };
 		});
 	}
 };
