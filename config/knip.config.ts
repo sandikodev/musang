@@ -11,9 +11,8 @@ const config: KnipConfig = {
 		'apps/server': {
 			entry: ['scripts/*.ts', 'src/**/*.test.ts'],
 			project: ['src/**/*.ts', 'src/**/*.svelte', 'scripts/*.ts'],
-			// tailwindcss dipakai lewat plugin Vite; @musang/brand hanya lewat
-			// @import CSS di app.css (Knip tidak mengikuti impor CSS).
-			ignoreDependencies: ['tailwindcss', '@musang/brand'],
+			// tailwindcss dipakai lewat plugin Vite (Knip tidak melihatnya).
+			ignoreDependencies: ['tailwindcss'],
 			// Tabel Better Auth dipakai lewat namespace schema oleh drizzle adapter.
 			ignoreIssues: { 'src/lib/server/schema.ts': ['exports'] }
 		},

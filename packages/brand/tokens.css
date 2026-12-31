@@ -32,11 +32,17 @@
 	--brand-blush: #e88b6d;
 	--brand-white: #fff9ee;
 
-	/* Warna status kuota (dashboard + shell native). */
+	/* Warna status kuota (dashboard + shell native). Varian -gelap adalah
+	   padanan terang untuk latar gelap: nilai dasar di latar gelap hanya
+	   3,0–3,9:1, varian ini lolos AA sebagai teks di stone-900/950. */
 	--status-aman: #15803d;
 	--status-menipis: #b45309;
 	--status-kritis: #b91c1c;
 	--status-basi: #6d28d9;
+	--status-aman-gelap: #4ade80;
+	--status-menipis-gelap: #fbbf24;
+	--status-kritis-gelap: #f87171;
+	--status-basi-gelap: #c4b5fd;
 
 	--font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif;
 }

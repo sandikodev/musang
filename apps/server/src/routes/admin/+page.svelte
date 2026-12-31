@@ -1,24 +1,20 @@
 <script lang="ts">
+import ActionForm from '#lib/ui/ActionForm.svelte';
+import ConfirmAction from '#lib/ui/ConfirmAction.svelte';
+import CopyButton from '#lib/ui/CopyButton.svelte';
+import { channelLabel, formatTimestamp, outboxStateLabel } from '#lib/ui/format';
 import type { ActionData, PageData } from './$types';
 
 let { data, form }: { data: PageData; form: ActionData } = $props();
 
-const fmt = (ms: number | null) =>
-	ms === null
-		? '-'
-		: new Intl.DateTimeFormat('id-ID', {
-				dateStyle: 'medium',
-				timeStyle: 'short',
-				timeZone: 'Asia/Jakarta'
-			}).format(ms);
 const userEmail = (id: string) => data.users.find((user) => user.id === id)?.email ?? id;
 const profileEmail = (id: string) =>
 	data.profiles.find((profile) => profile.id === id)?.email ?? id;
 const inputClass =
 	'min-h-11 w-full rounded-xl border border-stone-300 bg-white px-3 dark:border-stone-700 dark:bg-stone-900';
-const buttonClass = 'min-h-11 rounded-xl bg-teal-700 px-4 font-semibold text-white';
-const smallButton =
-	'min-h-11 rounded-full px-3 text-sm text-red-700 underline-offset-4 hover:underline dark:text-red-300';
+const buttonClass =
+	'min-h-11 rounded-xl bg-teal-700 px-4 font-semibold text-white disabled:opacity-50';
+const labelClass = 'mb-1 block text-sm font-medium';
 const sectionClass =
 	'rounded-2xl bg-white p-4 ring-1 ring-stone-200 dark:bg-stone-900 dark:ring-stone-800';
 </script>
@@ -30,6 +26,7 @@ const sectionClass =
 
 {#if form?.error}
 	<p
+		role="alert"
 		class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
 	>
 		{form.error}
@@ -39,163 +36,240 @@ const sectionClass =
 	<div
 		class="mb-4 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900 dark:bg-teal-950 dark:text-teal-100"
 	>
-		<p>{form.notice}</p>
+		<p role="status">{form.notice}</p>
 		{#if form.secretOnce}
 			<p
+				id="secret-once"
 				class="mt-2 break-all whitespace-pre-line rounded-lg bg-white/70 p-2 font-mono text-xs dark:bg-black/30"
 			>
 				{form.secretOnce}
 			</p>
+			<div class="mt-2">
+				<CopyButton text={form.secretOnce} label="Salin secret" targetId="secret-once" />
+			</div>
 		{/if}
 	</div>
 {/if}
 
 <div class="space-y-4">
 	<details class={sectionClass} open>
-		<summary class="min-h-11 cursor-pointer font-semibold">Tambah akun</summary>
-		<form method="POST" action="?/akun-tambah" class="mt-3 space-y-3">
-			<label class="block">
-				<span class="mb-1 block text-sm">Tempel daftar email, satu per baris</span>
-				<textarea name="emails" rows="4" required class={inputClass}></textarea>
-			</label>
-			<button type="submit" class={buttonClass}>Tambahkan</button>
-		</form>
+		<summary class="flex min-h-11 cursor-pointer items-center font-semibold">Tambah akun</summary>
+		<ActionForm action="?/akun-tambah" class="mt-3 space-y-3">
+			{#snippet children(pending)}
+				<label class="block">
+					<span class={labelClass}>Tempel daftar email, satu per baris</span>
+					<textarea name="emails" rows="4" required class={inputClass}></textarea>
+				</label>
+				<button type="submit" disabled={pending} class={buttonClass}>
+					{pending ? 'Menambahkan…' : 'Tambahkan'}
+				</button>
+			{/snippet}
+		</ActionForm>
 	</details>
 
 	<details class={sectionClass} open>
-		<summary class="min-h-11 cursor-pointer font-semibold">Undangan pengguna</summary>
-		<form method="POST" action="?/undangan-buat" class="mt-3 space-y-3">
-			<input name="email" type="email" required placeholder="email@contoh.id" class={inputClass}>
-			<select name="role" class={inputClass} aria-label="Peran">
-				<option value="member">Member</option>
-				<option value="viewer">Viewer</option>
-				<option value="admin">Admin</option>
-			</select>
-			<button type="submit" class={buttonClass}>Buat undangan 24 jam</button>
-		</form>
-		<form method="POST" action="?/undangan-massal" class="mt-4 space-y-3">
-			<label class="block">
-				<span class="mb-1 block text-sm">
-					Atau undangan massal: tempel daftar email, satu per baris. Email yang sudah jadi pengguna
-					atau masih punya undangan aktif dilewati; tautan hasil hanya tampil sekali.
-				</span>
-				<textarea name="emails" rows="4" required class={inputClass}></textarea>
-			</label>
-			<select name="role" class={inputClass} aria-label="Peran undangan massal">
-				<option value="member">Member</option>
-				<option value="viewer">Viewer</option>
-				<option value="admin">Admin</option>
-			</select>
-			<button type="submit" class={buttonClass}>Buat undangan massal</button>
-		</form>
+		<summary class="flex min-h-11 cursor-pointer items-center font-semibold">
+			Undangan pengguna
+		</summary>
+		<ActionForm action="?/undangan-buat" class="mt-3 space-y-3">
+			{#snippet children(pending)}
+				<label class="block">
+					<span class={labelClass}>Email yang diundang</span>
+					<input
+						name="email"
+						type="email"
+						required
+						placeholder="email@contoh.id"
+						class={inputClass}
+					>
+				</label>
+				<label class="block">
+					<span class={labelClass}>Peran</span>
+					<select name="role" class={inputClass}>
+						<option value="member">Member</option>
+						<option value="viewer">Viewer</option>
+						<option value="admin">Admin</option>
+					</select>
+				</label>
+				<button type="submit" disabled={pending} class={buttonClass}>
+					{pending ? 'Membuat undangan…' : 'Buat undangan 24 jam'}
+				</button>
+			{/snippet}
+		</ActionForm>
+		<ActionForm action="?/undangan-massal" class="mt-4 space-y-3">
+			{#snippet children(pending)}
+				<label class="block">
+					<span class={labelClass}>
+						Atau undangan massal: tempel daftar email, satu per baris. Email yang sudah jadi
+						pengguna atau masih punya undangan aktif dilewati; tautan hasil hanya tampil sekali.
+					</span>
+					<textarea name="emails" rows="4" required class={inputClass}></textarea>
+				</label>
+				<label class="block">
+					<span class={labelClass}>Peran undangan massal</span>
+					<select name="role" class={inputClass}>
+						<option value="member">Member</option>
+						<option value="viewer">Viewer</option>
+						<option value="admin">Admin</option>
+					</select>
+				</label>
+				<button type="submit" disabled={pending} class={buttonClass}>
+					{pending ? 'Membuat undangan…' : 'Buat undangan massal'}
+				</button>
+			{/snippet}
+		</ActionForm>
 		<ul class="mt-4 space-y-2 text-sm">
 			{#each data.invites as invite (invite.id)}
-				<li
-					class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 dark:border-stone-800"
-				>
-					<span
-						>{invite.email} · {invite.role} · <strong>{invite.status}</strong><br>
-						<span class="text-stone-500">kedaluwarsa {fmt(invite.expiresAt)}</span></span
-					>
+				<li class="border-t border-stone-100 pt-2 dark:border-stone-800">
+					<span>
+						{invite.email} · {invite.role} · <strong>{invite.status}</strong><br>
+						<span class="text-stone-500 tabular-nums dark:text-stone-400">
+							kedaluwarsa {formatTimestamp(invite.expiresAt)}
+						</span>
+					</span>
 					{#if invite.status === 'aktif'}
-						<form method="POST" action="?/undangan-cabut">
+						<ConfirmAction
+							action="?/undangan-cabut"
+							label="Cabut undangan…"
+							confirmLabel="Ya, cabut undangan"
+							description="Tautan undangan untuk {invite.email} langsung tidak berlaku. Tindakan ini tidak bisa dibatalkan."
+						>
 							<input type="hidden" name="id" value={invite.id}>
-							<button type="submit" class={smallButton}>Cabut</button>
-						</form>
+						</ConfirmAction>
 					{/if}
 				</li>
 			{:else}
-				<li class="text-stone-500">Belum ada undangan.</li>
+				<li class="text-stone-500 dark:text-stone-400">Belum ada undangan.</li>
 			{/each}
 		</ul>
 	</details>
 
 	<details class={sectionClass}>
-		<summary class="min-h-11 cursor-pointer font-semibold">Token check-in per akun</summary>
-		<form method="POST" action="?/token-buat" class="mt-3 space-y-3">
-			<select name="profileId" required class={inputClass} aria-label="Profil">
-				{#each data.profiles as profile (profile.id)}
-					<option value={profile.id}>{profile.email}</option>
-				{/each}
-			</select>
-			<div class="flex flex-wrap gap-2">
-				<button type="submit" class={buttonClass}>Buat token</button>
-				<button
-					type="submit"
-					formaction="?/token-rotasi"
-					class="min-h-11 rounded-xl px-4 font-semibold ring-1 ring-stone-300 dark:ring-stone-700"
-				>
-					Rotasi (cabut lama)
+		<summary class="flex min-h-11 cursor-pointer items-center font-semibold">
+			Token check-in per akun
+		</summary>
+		<ActionForm action="?/token-buat" class="mt-3 space-y-3">
+			{#snippet children(pending)}
+				<label class="block">
+					<span class={labelClass}>Profil akun</span>
+					<select name="profileId" required class={inputClass}>
+						{#each data.profiles as profile (profile.id)}
+							<option value={profile.id}>{profile.email}</option>
+						{/each}
+					</select>
+				</label>
+				<button type="submit" disabled={pending} class={buttonClass}>
+					{pending ? 'Membuat token…' : 'Buat token'}
 				</button>
-			</div>
-		</form>
+			{/snippet}
+		</ActionForm>
+		<div class="mt-4 border-t border-stone-100 pt-2 dark:border-stone-800">
+			<ConfirmAction
+				action="?/token-rotasi"
+				label="Rotasi token (cabut yang lama)…"
+				confirmLabel="Ya, rotasi token"
+				description="Semua token lama profil terpilih langsung dicabut dan diganti token baru yang hanya tampil sekali. Klien check-in yang memakai token lama akan berhenti sampai diperbarui."
+				summaryClass="text-stone-700 dark:text-stone-200"
+			>
+				<label class="block">
+					<span class={labelClass}>Profil yang tokennya dirotasi</span>
+					<select name="profileId" required class={inputClass}>
+						{#each data.profiles as profile (profile.id)}
+							<option value={profile.id}>{profile.email}</option>
+						{/each}
+					</select>
+				</label>
+			</ConfirmAction>
+		</div>
 		<ul class="mt-4 space-y-2 text-sm">
 			{#each data.tokens as token (token.id)}
-				<li
-					class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 dark:border-stone-800"
-				>
-					<span
-						>{token.profileEmail} · {token.active ? 'aktif' : 'tidak aktif'}<br>
-						<span class="text-stone-500"
-							>dibuat {fmt(token.createdAt)} · terakhir dipakai {fmt(token.lastUsedAt)}</span
-						></span
-					>
+				<li class="border-t border-stone-100 pt-2 dark:border-stone-800">
+					<span>
+						{token.profileEmail} · {token.active ? 'aktif' : 'tidak aktif'}<br>
+						<span class="text-stone-500 tabular-nums dark:text-stone-400">
+							dibuat {formatTimestamp(token.createdAt)} · terakhir dipakai
+							{formatTimestamp(token.lastUsedAt)}
+						</span>
+					</span>
 					{#if token.active}
-						<form method="POST" action="?/token-cabut">
+						<ConfirmAction
+							action="?/token-cabut"
+							label="Cabut token…"
+							confirmLabel="Ya, cabut token"
+							description="Token check-in {token.profileEmail} ini langsung mati. Akun itu tidak bisa check-in lagi sampai dibuatkan token baru."
+						>
 							<input type="hidden" name="id" value={token.id}>
-							<button type="submit" class={smallButton}>Cabut</button>
-						</form>
+						</ConfirmAction>
 					{/if}
 				</li>
 			{:else}
-				<li class="text-stone-500">Belum ada token.</li>
+				<li class="text-stone-500 dark:text-stone-400">Belum ada token.</li>
 			{/each}
 		</ul>
 	</details>
 
 	<details class={sectionClass}>
-		<summary class="min-h-11 cursor-pointer font-semibold">Akses per profil</summary>
-		<p class="mt-2 text-sm text-stone-500">
+		<summary class="flex min-h-11 cursor-pointer items-center font-semibold">
+			Akses per profil
+		</summary>
+		<p class="mt-2 text-sm text-stone-500 dark:text-stone-400">
 			Admin melihat semua. Member/viewer hanya profil yang diberikan di sini.
 		</p>
-		<form method="POST" action="?/akses-beri" class="mt-3 space-y-3">
-			<select name="userId" required class={inputClass} aria-label="Pengguna">
-				{#each data.users as user (user.id)}
-					<option value={user.id}>{user.email} ({user.role})</option>
-				{/each}
-			</select>
-			<select name="profileId" required class={inputClass} aria-label="Profil">
-				{#each data.profiles as profile (profile.id)}
-					<option value={profile.id}>{profile.email}</option>
-				{/each}
-			</select>
-			<select name="role" class={inputClass} aria-label="Peran akses">
-				<option value="viewer">Viewer</option>
-				<option value="member">Member</option>
-			</select>
-			<button type="submit" class={buttonClass}>Beri akses</button>
-		</form>
+		<ActionForm action="?/akses-beri" class="mt-3 space-y-3">
+			{#snippet children(pending)}
+				<label class="block">
+					<span class={labelClass}>Pengguna</span>
+					<select name="userId" required class={inputClass}>
+						{#each data.users as user (user.id)}
+							<option value={user.id}>{user.email} ({user.role})</option>
+						{/each}
+					</select>
+				</label>
+				<label class="block">
+					<span class={labelClass}>Profil akun</span>
+					<select name="profileId" required class={inputClass}>
+						{#each data.profiles as profile (profile.id)}
+							<option value={profile.id}>{profile.email}</option>
+						{/each}
+					</select>
+				</label>
+				<label class="block">
+					<span class={labelClass}>Peran akses</span>
+					<select name="role" class={inputClass}>
+						<option value="viewer">Viewer</option>
+						<option value="member">Member</option>
+					</select>
+				</label>
+				<button type="submit" disabled={pending} class={buttonClass}>
+					{pending ? 'Memberi akses…' : 'Beri akses'}
+				</button>
+			{/snippet}
+		</ActionForm>
 		<ul class="mt-4 space-y-2 text-sm">
 			{#each data.access as row (`${row.userId}-${row.profileId}`)}
-				<li
-					class="flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-2 dark:border-stone-800"
-				>
+				<li class="border-t border-stone-100 pt-2 dark:border-stone-800">
 					<span>{userEmail(row.userId)} → {profileEmail(row.profileId)} · {row.role}</span>
-					<form method="POST" action="?/akses-cabut">
+					<ConfirmAction
+						action="?/akses-cabut"
+						label="Cabut akses…"
+						confirmLabel="Ya, cabut akses"
+						description="{userEmail(row.userId)} langsung kehilangan akses ke profil {profileEmail(
+							row.profileId
+						)}."
+					>
 						<input type="hidden" name="userId" value={row.userId}>
 						<input type="hidden" name="profileId" value={row.profileId}>
-						<button type="submit" class={smallButton}>Cabut</button>
-					</form>
+					</ConfirmAction>
 				</li>
 			{:else}
-				<li class="text-stone-500">Belum ada akses per profil.</li>
+				<li class="text-stone-500 dark:text-stone-400">Belum ada akses per profil.</li>
 			{/each}
 		</ul>
 	</details>
 
 	<section class={sectionClass}>
-		<h2 class="font-semibold">Status kanal, outbox, dan backup</h2>
-		<ul class="mt-3 space-y-1 text-sm">
+		<h2 class="font-semibold">Status kanal, antrean kirim, dan backup</h2>
+		<ul class="mt-3 space-y-1 text-sm tabular-nums">
 			<li>
 				Push: {data.overview.channels.push ? 'aktif' : 'belum dikonfigurasi (VAPID)'} ·
 				{data.overview.channels.pushSubscriptions} perangkat terdaftar
@@ -203,27 +277,32 @@ const sectionClass =
 			<li>Telegram: {data.overview.channels.telegram ? 'aktif' : 'belum dikonfigurasi'}</li>
 			<li>Email: {data.overview.channels.email ? 'aktif' : 'belum dikonfigurasi'}</li>
 			<li>
-				Outbox: {data.overview.outbox.total} baris
+				Antrean kirim alert: {data.overview.outbox.total} baris
 				{#each Object.entries(data.overview.outbox.byState) as [state, count] (state)}
-					· {state} {count}
+					· {outboxStateLabel(state)} {count}
 				{/each}
 			</li>
-			<li>Sweep terakhir: {data.overview.backup.lastSweepAt ?? 'belum pernah'}</li>
-			<li>Pengiriman terakhir: {data.overview.backup.lastOutboxAt ?? 'belum pernah'}</li>
+			<li>Pemeriksaan alert terakhir: {formatTimestamp(data.overview.backup.lastSweepAt)}</li>
+			<li>Pengiriman terakhir: {formatTimestamp(data.overview.backup.lastOutboxAt)}</li>
 			<li>
-				Litestream:
+				Backup Litestream:
 				{data.overview.backup.litestreamConfigured ? 'terkonfigurasi' : 'belum dikonfigurasi'} ·
-				backup terakhir {data.overview.backup.lastBackupAt ?? 'tidak diketahui'} · uji restore
-				{data.overview.backup.lastRestoreTestAt ?? 'belum pernah'}
+				backup terakhir
+				{data.overview.backup.lastBackupAt
+					? formatTimestamp(data.overview.backup.lastBackupAt)
+					: 'tidak diketahui'}
+				· uji restore
+				{formatTimestamp(data.overview.backup.lastRestoreTestAt)}
 			</li>
 		</ul>
 		{#if data.overview.outbox.recent.length > 0}
 			<h3 class="mt-4 text-sm font-semibold">Pengiriman terbaru</h3>
-			<ul class="mt-2 space-y-1 text-sm text-stone-600 dark:text-stone-300">
+			<ul class="mt-2 space-y-1 text-sm text-stone-600 tabular-nums dark:text-stone-300">
 				{#each data.overview.outbox.recent as row (row.id)}
 					<li>
-						{fmt(row.createdAt)} · {row.channel} · {row.state} · percobaan
-						{row.attempts}{row.lastError ? ` · ${row.lastError}` : ''}
+						{formatTimestamp(row.createdAt)} · {channelLabel(row.channel)} ·
+						{outboxStateLabel(row.state)} · percobaan
+						{row.attempts}{row.lastError ? ` · galat terakhir: ${row.lastError}` : ''}
 					</li>
 				{/each}
 			</ul>
@@ -231,16 +310,16 @@ const sectionClass =
 	</section>
 
 	<details class={sectionClass}>
-		<summary class="min-h-11 cursor-pointer font-semibold">Audit log</summary>
-		<ul class="mt-3 space-y-1 text-sm">
+		<summary class="flex min-h-11 cursor-pointer items-center font-semibold">Audit log</summary>
+		<ul class="mt-3 space-y-1 text-sm tabular-nums">
 			{#each data.overview.audit as row (row.id)}
 				<li>
-					{fmt(row.createdAt)} · {row.action}{row.target ? ` · ${row.target}` : ''}{row.detail
-						? ` · ${row.detail}`
-						: ''}
+					{formatTimestamp(row.createdAt)} · {row.action}{row.target
+						? ` · ${row.target}`
+						: ''}{row.detail ? ` · ${row.detail}` : ''}
 				</li>
 			{:else}
-				<li class="text-stone-500">Belum ada catatan audit.</li>
+				<li class="text-stone-500 dark:text-stone-400">Belum ada catatan audit.</li>
 			{/each}
 		</ul>
 	</details>

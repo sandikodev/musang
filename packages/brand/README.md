@@ -29,7 +29,12 @@ karena disajikan sebagai aset statis aplikasi.
   logo/maskot/banner tidak bisa melenceng dari token.
 - Shell native (`apps/native/shell/shell.css`) halaman statis tanpa build
   step, jadi ia menyalin nilai token yang dipakainya manual — bila token
-  berubah, samakan salinan di sana.
+  berubah, samakan salinan di sana. `apps/native/shell/logo.svg` juga
+  salinan identik byte-per-byte dari `assets/logo.svg` (cek dengan
+  `cmp packages/brand/assets/logo.svg apps/native/shell/logo.svg`) dan
+  `theme-color` shell sama dengan server (`--brand-ink`).
+- Header dan login server mengimpor `assets/logo.svg` langsung lewat
+  workspace (`@musang/brand/assets/logo.svg`), tanpa salinan.
 
 Jangan mendefinisikan ulang warna brand di tempat lain.
 

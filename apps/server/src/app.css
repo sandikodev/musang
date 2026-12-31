@@ -6,9 +6,26 @@
 	--color-menipis: var(--status-menipis);
 	--color-kritis: var(--status-kritis);
 	--color-basi: var(--status-basi);
+	--color-aman-gelap: var(--status-aman-gelap);
+	--color-menipis-gelap: var(--status-menipis-gelap);
+	--color-kritis-gelap: var(--status-kritis-gelap);
+	--color-basi-gelap: var(--status-basi-gelap);
 	--font-sans: var(--font-sans);
 }
 
 body {
 	@apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}
+
+/* Fokus keyboard selalu terlihat jelas di semua elemen interaktif. */
+:focus-visible {
+	outline: 3px solid var(--brand-teal-dark);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+	:focus-visible {
+		outline-color: var(--brand-teal);
+	}
 }

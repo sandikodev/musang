@@ -9,7 +9,14 @@ export type Filter = (typeof FILTERS)[number];
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = locals.user;
 	if (!user)
-		return { profiles: [], alerts: [], filter: 'semua' as Filter, now: Date.now(), total: 0 };
+		return {
+			profiles: [],
+			alerts: [],
+			filter: 'semua' as Filter,
+			now: Date.now(),
+			total: 0,
+			counts: { semua: 0, 'ada-data': 0, 'belum-ada-data': 0, terhubung: 0 }
+		};
 	const raw = url.searchParams.get('saring') ?? 'semua';
 	const filter: Filter = (FILTERS as readonly string[]).includes(raw) ? (raw as Filter) : 'semua';
 	const now = Date.now();
@@ -24,5 +31,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const alerts = (await listActiveAlerts(getDb()))
 		.filter((alert) => visibleIds.has(alert.profileId))
 		.map((alert) => ({ id: alert.id, kind: alert.kind, message: alert.message }));
-	return { profiles, alerts, filter, now, total: all.length };
+	const counts = {
+		semua: all.length,
+		'ada-data': all.filter((profile) => profile.usedPercent !== null).length,
+		'belum-ada-data': all.filter((profile) => profile.usedPercent === null).length,
+		terhubung: all.filter((profile) => profile.claimed || profile.lastSeenAt !== null).length
+	};
+	return { profiles, alerts, filter, now, total: all.length, counts };
 };
