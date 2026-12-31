@@ -227,20 +227,6 @@ export const alerts = sqliteTable(
 	(table) => [index('alerts_profile_state').on(table.profileId, table.state)]
 );
 
-export const alertDeliveries = sqliteTable('alert_deliveries', {
-	id: text('id').primaryKey(),
-	alertId: text('alert_id')
-		.notNull()
-		.references(() => alerts.id, { onDelete: 'cascade' }),
-	channel: text('channel').notNull(),
-	state: text('state').notNull().default('pending'),
-	attempts: integer('attempts').notNull().default(0),
-	nextAttemptAt: ts('next_attempt_at'),
-	lastError: text('last_error'),
-	createdAt: ts('created_at').notNull(),
-	sentAt: ts('sent_at')
-});
-
 export const pushSubscriptions = sqliteTable('push_subscriptions', {
 	id: text('id').primaryKey(),
 	userId: text('user_id')
@@ -249,8 +235,38 @@ export const pushSubscriptions = sqliteTable('push_subscriptions', {
 	endpoint: text('endpoint').notNull().unique(),
 	p256dh: text('p256dh').notNull(),
 	auth: text('auth').notNull(),
-	createdAt: ts('created_at').notNull()
+	userAgent: text('user_agent'),
+	createdAt: ts('created_at').notNull(),
+	updatedAt: ts('updated_at')
 });
+
+export const alertDeliveries = sqliteTable(
+	'alert_deliveries',
+	{
+		id: text('id').primaryKey(),
+		alertId: text('alert_id')
+			.notNull()
+			.references(() => alerts.id, { onDelete: 'cascade' }),
+		channel: text('channel').notNull(),
+		recipientUserId: text('recipient_user_id').references(() => user.id, {
+			onDelete: 'set null'
+		}),
+		subscriptionId: text('subscription_id').references(() => pushSubscriptions.id, {
+			onDelete: 'set null'
+		}),
+		target: text('target'),
+		dedupeKey: text('dedupe_key').unique(),
+		claimToken: text('claim_token'),
+		claimedAt: ts('claimed_at'),
+		state: text('state').notNull().default('pending'),
+		attempts: integer('attempts').notNull().default(0),
+		nextAttemptAt: ts('next_attempt_at'),
+		lastError: text('last_error'),
+		createdAt: ts('created_at').notNull(),
+		sentAt: ts('sent_at')
+	},
+	(table) => [index('alert_deliveries_due').on(table.state, table.nextAttemptAt)]
+);
 
 export const invites = sqliteTable('invites', {
 	id: text('id').primaryKey(),
@@ -260,6 +276,7 @@ export const invites = sqliteTable('invites', {
 	createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
 	expiresAt: ts('expires_at').notNull(),
 	usedAt: ts('used_at'),
+	revokedAt: ts('revoked_at'),
 	createdAt: ts('created_at').notNull()
 });
 

@@ -1,0 +1,8 @@
+[Unit]
+Description=Sweep alert dan pengiriman outbox Pantau Akun Muse
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pantau-akun-muse
+ExecStart=/usr/bin/docker compose exec -T app bun scripts/sweep-alerts.ts

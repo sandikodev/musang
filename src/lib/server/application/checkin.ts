@@ -11,7 +11,7 @@ import {
 import type { Db } from '../db';
 import { env } from '../env';
 import * as schema from '../schema';
-import { evaluateAlerts } from './alerts';
+import { configuredAlertChannels, evaluateAlerts } from './alerts';
 import { listProfiles } from './profiles';
 
 export const CheckinPayloadSchema = v.object({
@@ -171,6 +171,6 @@ export async function handleCheckin(
 	});
 
 	const profiles = await listProfiles(db, { id: 'system', role: 'admin' }, now);
-	await evaluateAlerts(db, profiles, now);
+	await evaluateAlerts(db, profiles, now, configuredAlertChannels());
 	return { ok: true, duplicate: false, profileEmail: profile.email };
 }

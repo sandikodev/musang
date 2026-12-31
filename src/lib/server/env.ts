@@ -1,15 +1,62 @@
 import * as v from 'valibot';
 
-const EnvSchema = v.object({
-	DATABASE_PATH: v.optional(v.string(), './data/app.db'),
-	BETTER_AUTH_URL: v.optional(v.pipe(v.string(), v.url()), 'http://localhost:3000'),
-	BETTER_AUTH_SECRET: v.pipe(v.string(), v.minLength(32, 'BETTER_AUTH_SECRET minimal 32 karakter')),
-	SETUP_TOKEN: v.pipe(v.string(), v.minLength(16, 'SETUP_TOKEN minimal 16 karakter')),
-	PAIRING_MASTER_SECRET: v.pipe(
-		v.string(),
-		v.minLength(32, 'PAIRING_MASTER_SECRET minimal 32 karakter')
+const optionalSecret = v.optional(v.pipe(v.string(), v.minLength(1)));
+const base64Url = (label: string, min: number, max: number) =>
+	v.optional(
+		v.pipe(
+			v.string(),
+			v.minLength(min, `${label} tidak valid`),
+			v.maxLength(max, `${label} tidak valid`),
+			v.regex(/^[A-Za-z0-9_-]+$/, `${label} harus base64url tanpa padding`)
+		)
+	);
+
+const EnvSchema = v.pipe(
+	v.object({
+		DATABASE_PATH: v.optional(v.string(), './data/app.db'),
+		BETTER_AUTH_URL: v.optional(v.pipe(v.string(), v.url()), 'http://localhost:3000'),
+		BETTER_AUTH_SECRET: v.pipe(
+			v.string(),
+			v.minLength(32, 'BETTER_AUTH_SECRET minimal 32 karakter')
+		),
+		SETUP_TOKEN: v.pipe(v.string(), v.minLength(16, 'SETUP_TOKEN minimal 16 karakter')),
+		PAIRING_MASTER_SECRET: v.pipe(
+			v.string(),
+			v.minLength(32, 'PAIRING_MASTER_SECRET minimal 32 karakter')
+		),
+		// Web Push (opsional; tanpa ini kanal push nonaktif dan terlihat di admin).
+		// Buat pasangan kunci: bun run vapid:buat
+		VAPID_PUBLIC_KEY: base64Url('VAPID_PUBLIC_KEY', 80, 100),
+		VAPID_PRIVATE_KEY: base64Url('VAPID_PRIVATE_KEY', 40, 60),
+		VAPID_SUBJECT: v.optional(
+			v.pipe(
+				v.string(),
+				v.regex(/^(mailto:.+@.+|https:\/\/.+)$/, 'VAPID_SUBJECT harus mailto: atau https://')
+			),
+			'mailto:admin@localhost'
+		),
+		// Kanal fallback opsional. Token tidak pernah ditampilkan di UI/log.
+		TELEGRAM_BOT_TOKEN: optionalSecret,
+		TELEGRAM_CHAT_ID: v.optional(v.pipe(v.string(), v.regex(/^-?\d+$/))),
+		EMAIL_WEBHOOK_URL: v.optional(v.pipe(v.string(), v.url())),
+		EMAIL_WEBHOOK_TOKEN: optionalSecret,
+		EMAIL_ALERT_TO: v.optional(v.pipe(v.string(), v.email())),
+		// Hanya penanda konfigurasi backup untuk halaman admin; URL tidak diekspos.
+		LITESTREAM_REPLICA_URL: optionalSecret
+	}),
+	v.check(
+		(input) => Boolean(input.VAPID_PUBLIC_KEY) === Boolean(input.VAPID_PRIVATE_KEY),
+		'VAPID_PUBLIC_KEY dan VAPID_PRIVATE_KEY harus diisi berpasangan'
+	),
+	v.check(
+		(input) => Boolean(input.TELEGRAM_BOT_TOKEN) === Boolean(input.TELEGRAM_CHAT_ID),
+		'TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID harus diisi berpasangan'
+	),
+	v.check(
+		(input) => !input.EMAIL_WEBHOOK_URL || Boolean(input.EMAIL_ALERT_TO),
+		'EMAIL_ALERT_TO wajib bila EMAIL_WEBHOOK_URL diisi'
 	)
-});
+);
 
 export type Env = v.InferOutput<typeof EnvSchema>;
 
@@ -23,7 +70,16 @@ export function env(): Env {
 		BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
 		BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
 		SETUP_TOKEN: process.env.SETUP_TOKEN,
-		PAIRING_MASTER_SECRET: process.env.PAIRING_MASTER_SECRET
+		PAIRING_MASTER_SECRET: process.env.PAIRING_MASTER_SECRET,
+		VAPID_PUBLIC_KEY: process.env.VAPID_PUBLIC_KEY || undefined,
+		VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY || undefined,
+		VAPID_SUBJECT: process.env.VAPID_SUBJECT || undefined,
+		TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || undefined,
+		TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || undefined,
+		EMAIL_WEBHOOK_URL: process.env.EMAIL_WEBHOOK_URL || undefined,
+		EMAIL_WEBHOOK_TOKEN: process.env.EMAIL_WEBHOOK_TOKEN || undefined,
+		EMAIL_ALERT_TO: process.env.EMAIL_ALERT_TO || undefined,
+		LITESTREAM_REPLICA_URL: process.env.LITESTREAM_REPLICA_URL || undefined
 	});
 	if (!parsed.success) {
 		const issues = parsed.issues.map((issue) => issue.message).join('; ');

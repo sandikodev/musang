@@ -79,7 +79,13 @@ export function createAuth(db: Db) {
 							.where(eq(schema.invites.tokenHash, tokenHash))
 							.limit(1);
 						const invite = rows[0];
-						if (!invite || invite.usedAt || invite.expiresAt.getTime() < Date.now()) return false;
+						if (
+							!invite ||
+							invite.usedAt ||
+							invite.revokedAt ||
+							invite.expiresAt.getTime() < Date.now()
+						)
+							return false;
 						if (invite.email.toLowerCase() !== newUser.email.toLowerCase()) return false;
 						return;
 					},
@@ -102,7 +108,7 @@ export function createAuth(db: Db) {
 								.where(eq(schema.invites.tokenHash, tokenHash))
 								.limit(1);
 							const invite = rows[0];
-							if (invite && !invite.usedAt) {
+							if (invite && !invite.usedAt && !invite.revokedAt) {
 								await db
 									.update(schema.invites)
 									.set({ usedAt: new Date() })

@@ -28,6 +28,22 @@ bun ./build            # http://127.0.0.1:3000
 Pertama kali buka `/setup` untuk membuat admin pertama dengan `SETUP_TOKEN`.
 Setelah itu registrasi publik tertutup: pengguna baru hanya lewat undangan.
 
+## Fase 4: admin, keamanan, push
+
+- `/admin` (hanya role admin, ditegakkan di server): tambah akun cukup tempel
+  daftar email, undangan sekali pakai 24 jam (tautan tampil sekali, bisa
+  dicabut), token pairing per profil (secret tampil sekali, cabut/rotasi),
+  akses per profil, audit log, status kanal/outbox/backup.
+- `/keamanan`: daftarkan/hapus passkey, aktifkan TOTP (QR + secret + backup
+  code tampil sekali, verifikasi sebelum aktif, matikan dengan kata sandi),
+  dan aktifkan notifikasi push per perangkat. Login passkey tersedia di
+  `/login`.
+- Web Push: buat kunci dengan `bun run vapid:buat`, isi `VAPID_*` di `.env`.
+  Alert kuota kritis masuk outbox per penerima/subscription lalu dikirim
+  sweep dengan retry backoff; subscription mati (404/410) dibersihkan.
+  Telegram dan email webhook adalah kanal fallback opsional lewat env.
+- Ikon PWA PNG dibuat ulang dengan `bun run ikon:buat`.
+
 Untuk pengembangan: `bun run dev`.
 
 ## Perintah sehari-hari
@@ -41,7 +57,9 @@ Untuk pengembangan: `bun run dev`.
 | `bun run token:buat email@x.id`           | Buat token pairing check-in (tampil sekali)                                      |
 | `bun run token:cabut email@x.id`          | Cabut semua token pairing profil                                                 |
 | `bun run undangan:buat email@x.id member` | Buat tautan undangan 24 jam                                                      |
-| `bun run alert:sweep`                     | Evaluasi alert kuota/basi (systemd timer di produksi)                            |
+| `bun run alert:sweep`                     | Evaluasi alert + kirim outbox push/telegram/email (systemd timer)                |
+| `bun run vapid:buat`                      | Buat pasangan kunci VAPID untuk Web Push                                         |
+| `bun run ikon:buat`                       | Buat ulang ikon PWA PNG 192/512/maskable                                         |
 | `bun run audit`                           | `bun audit --audit-level=high`                                                   |
 
 ## Check-in akun

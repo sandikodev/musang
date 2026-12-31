@@ -1,7 +1,27 @@
 <script lang="ts">
+import { authClient } from '#lib/auth-client';
 import type { ActionData } from './$types';
 
 let { form }: { form: ActionData } = $props();
+let galatPasskey = $state('');
+let sibuk = $state(false);
+
+async function masukPasskey() {
+	sibuk = true;
+	galatPasskey = '';
+	try {
+		const hasil = await authClient.signIn.passkey();
+		if (hasil.error) {
+			galatPasskey = 'Login passkey gagal atau dibatalkan.';
+			return;
+		}
+		window.location.href = '/';
+	} catch {
+		galatPasskey = 'Perangkat ini tidak mendukung passkey.';
+	} finally {
+		sibuk = false;
+	}
+}
 </script>
 
 <h1 class="mb-1 text-2xl font-bold">Masuk</h1>
@@ -51,3 +71,21 @@ let { form }: { form: ActionData } = $props();
 		Masuk
 	</button>
 </form>
+
+<div class="mt-4 space-y-3">
+	<button
+		type="button"
+		disabled={sibuk}
+		onclick={masukPasskey}
+		class="min-h-11 w-full rounded-xl font-semibold ring-1 ring-stone-300 disabled:opacity-50 dark:ring-stone-700"
+	>
+		Masuk dengan passkey
+	</button>
+	{#if galatPasskey}
+		<p
+			class="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200"
+		>
+			{galatPasskey}
+		</p>
+	{/if}
+</div>
