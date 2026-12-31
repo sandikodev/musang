@@ -1,12 +1,13 @@
 import { listActiveAlerts } from '#lib/server/application/alerts';
 import { listProfiles } from '#lib/server/application/profiles';
-import { getDb } from '#lib/server/db';
+import { getDb } from '#lib/server/application/runtime';
 import type { PageServerLoad } from './$types';
 
 const FILTERS = ['semua', 'ada-data', 'belum-ada-data', 'terhubung'] as const;
 export type Filter = (typeof FILTERS)[number];
 
-export const load: PageServerLoad = async ({ locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
+	setHeaders({ 'cache-control': 'no-store' });
 	const user = locals.user;
 	if (!user)
 		return {
@@ -28,9 +29,11 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return true;
 	});
 	const visibleIds = new Set(all.map((profile) => profile.profileId));
-	const alerts = (await listActiveAlerts(getDb()))
-		.filter((alert) => visibleIds.has(alert.profileId))
-		.map((alert) => ({ id: alert.id, kind: alert.kind, message: alert.message }));
+	const alerts = (await listActiveAlerts(getDb(), [...visibleIds])).map((alert) => ({
+		id: alert.id,
+		kind: alert.kind,
+		message: alert.message
+	}));
 	const counts = {
 		semua: all.length,
 		'ada-data': all.filter((profile) => profile.usedPercent !== null).length,

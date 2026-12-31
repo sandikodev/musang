@@ -16,7 +16,7 @@ import {
 	revokeProfileAccess,
 	rotatePairingToken
 } from '#lib/server/application/admin';
-import { getDb } from '#lib/server/db';
+import { getDb } from '#lib/server/application/runtime';
 import { env } from '#lib/server/env';
 import type { Actions, PageServerLoad } from './$types';
 

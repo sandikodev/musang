@@ -56,7 +56,7 @@
 		"check:lint": "bun x --bun biome ci .",
 		"check:format": "bun x --bun biome check --write .",
 		"check:types": "bun run server:check",
-		"check:deps": "bun x --bun depcruise apps/server/src apps/server/scripts tools deploy packages/brand/scripts --config config/dependency-cruiser.config.mjs",
+		"check:deps": "bun x --bun depcruise apps/server/src apps/server/scripts apps/native/shell tools deploy packages/brand/scripts --config config/dependency-cruiser.config.mjs",
 		"check:knip": "bun x --bun knip --config config/knip.config.ts",
 		"check:forbidden": "bun tools/check/cek-larangan.ts",
 		"check:audit": "bun audit --audit-level=high"

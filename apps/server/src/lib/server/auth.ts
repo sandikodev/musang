@@ -4,6 +4,8 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { count, eq } from 'drizzle-orm';
 import { sha256Hex, timingSafeEqualHex } from '#lib/domain/pairing';
+import { claimInviteUse, claimSetupAdmin, setupClaimEmail } from './application/auth-claims';
+import { audit } from './application/shared';
 import { type Db, getDb } from './db';
 import { env } from './env';
 import * as schema from './schema';
@@ -67,6 +69,9 @@ export function createAuth(db: Db) {
 								await sha256Hex(config.SETUP_TOKEN)
 							);
 							if (!ok) return false;
+							// Klaim atomik admin pertama: pendaftaran konkuren dengan
+							// token setup yang sama hanya satu yang boleh lanjut.
+							if (!(await claimSetupAdmin(db, newUser.email))) return false;
 							return;
 						}
 						const token =
@@ -92,7 +97,10 @@ export function createAuth(db: Db) {
 					after: async (createdUser, context) => {
 						const headers = (context as { headers?: Headers } | null)?.headers;
 						const total = await userCount(db);
-						if (total === 1) {
+						const claimEmail = await setupClaimEmail(db);
+						const isSetupAdmin =
+							claimEmail !== null ? claimEmail === createdUser.email.toLowerCase() : total === 1;
+						if (isSetupAdmin) {
 							await db
 								.update(schema.user)
 								.set({ role: 'admin' })
@@ -108,24 +116,21 @@ export function createAuth(db: Db) {
 								.where(eq(schema.invites.tokenHash, tokenHash))
 								.limit(1);
 							const invite = rows[0];
-							if (invite && !invite.usedAt && !invite.revokedAt) {
-								await db
-									.update(schema.invites)
-									.set({ usedAt: new Date() })
-									.where(eq(schema.invites.id, invite.id));
+							// Klaim undangan atomik: hanya pemenang yang dapat role
+							// undangan; yang kalah tetap member biasa.
+							if (invite && (await claimInviteUse(db, invite.id))) {
 								await db
 									.update(schema.user)
 									.set({ role: invite.role })
 									.where(eq(schema.user.id, createdUser.id));
 							}
 						}
-						await db.insert(schema.auditLog).values({
-							id: crypto.randomUUID(),
-							actorUserId: createdUser.id,
-							action: total === 1 ? 'setup-admin' : 'invite-accepted',
-							target: createdUser.email,
-							createdAt: new Date()
-						});
+						await audit(
+							db,
+							createdUser.id,
+							isSetupAdmin ? 'setup-admin' : 'invite-accepted',
+							createdUser.email
+						);
 					}
 				}
 			}

@@ -1,6 +1,6 @@
 import { error, json } from '@sveltejs/kit';
 import { subscribePush, unsubscribePush } from '#lib/server/application/push-subscriptions';
-import { getDb } from '#lib/server/db';
+import { getDb } from '#lib/server/application/runtime';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, request }) => {

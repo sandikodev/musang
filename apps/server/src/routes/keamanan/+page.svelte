@@ -1,12 +1,12 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import { renderSVG } from 'uqr';
 import { authClient } from '#lib/auth-client';
 import Alert from '#lib/ui/Alert.svelte';
 import Badge from '#lib/ui/Badge.svelte';
 import Button from '#lib/ui/Button.svelte';
 import CopyButton from '#lib/ui/CopyButton.svelte';
 import Input from '#lib/ui/Input.svelte';
+import { enhance, type SubmitFunction } from '$app/forms';
 import type { PageData } from './$types';
 
 let { data }: { data: PageData } = $props();
@@ -23,6 +23,7 @@ let kataSandi = $state('');
 let kodeTotp = $state('');
 let namaPasskey = $state('');
 let totpUri = $state('');
+let qrSvg = $state('');
 let backupCodes = $state<string[]>([]);
 let pushAktif = $state(untrack(() => data.pushSubscriptions.length > 0));
 
@@ -68,18 +69,26 @@ async function hapusPasskey(id: string) {
 	}
 }
 
-async function mulaiTotp() {
+// Mulai TOTP lewat action server: QR dirender server, library QR tidak
+// masuk bundle client. Hasil action mengisi state yang sama seperti dulu.
+const mulaiTotpEnhance: SubmitFunction = () => {
 	sibukAksi = 'mulai-totp';
-	try {
-		const hasil = await authClient.twoFactor.enable({ password: kataSandi, method: 'totp' });
-		if (tampilkan(hasil, 'Pindai QR, simpan backup code, lalu verifikasi kode TOTP.')) {
-			totpUri = hasil.data && 'totpURI' in hasil.data ? hasil.data.totpURI : '';
-			backupCodes = hasil.data && 'backupCodes' in hasil.data ? hasil.data.backupCodes : [];
-		}
-	} finally {
+	galat = '';
+	return async ({ result, update }) => {
 		sibukAksi = null;
-	}
-}
+		if (result.type === 'success' && result.data) {
+			totpUri = String(result.data.totpUri ?? '');
+			qrSvg = String(result.data.qrSvg ?? '');
+			backupCodes = Array.isArray(result.data.backupCodes)
+				? (result.data.backupCodes as string[])
+				: [];
+			pesan = 'Pindai QR, simpan backup code, lalu verifikasi kode TOTP.';
+		} else if (result.type === 'failure') {
+			galat = String(result.data?.error ?? 'Gagal menyiapkan TOTP.');
+		}
+		await update({ reset: false });
+	};
+};
 
 async function verifikasiTotp() {
 	sibukAksi = 'verifikasi-totp';
@@ -305,22 +314,28 @@ const bagian = $derived([
 			<p class="mt-1 text-sm text-fg-muted">
 				Kode sekali pakai dari aplikasi autentikator. Aksi TOTP butuh kata sandi Anda.
 			</p>
-			<div class="mt-3 space-y-3">
+			<form
+				method="POST"
+				action="?/totp-mulai"
+				{@attach enhance(mulaiTotpEnhance)}
+				class="mt-3 space-y-3"
+			>
 				<Input
 					label="Kata sandi (untuk aksi TOTP)"
+					name="password"
 					bind:value={kataSandi}
 					type="password"
 					autocomplete="current-password"
 				/>
 				{#if !data.twoFactorEnabled && !totpUri}
-					<Button disabled={sibukAksi !== null || !kataSandi} onclick={mulaiTotp} variant="primary">
+					<Button type="submit" disabled={sibukAksi !== null || !kataSandi} variant="primary">
 						{sibukAksi === 'mulai-totp' ? 'Menyiapkan TOTP…' : 'Mulai aktifkan TOTP'}
 					</Button>
 				{/if}
 				{#if totpUri}
 					<div class="rounded-xl bg-raised p-3 bg-raised">
-						<!-- QR dibuat lokal dari URI TOTP oleh uqr; tidak ada data yang dikirim keluar. -->
-						{@html renderSVG(totpUri, { border: 2 })}
+						<!-- QR dirender server dari URI TOTP milik sesi ini. -->
+						{@html qrSvg}
 					</div>
 					<p class="break-all text-sm">Secret manual: <code id="secret-totp">{secretTotp}</code></p>
 					<CopyButton text={secretTotp} label="Salin secret TOTP" targetId="secret-totp" />
@@ -421,7 +436,7 @@ const bagian = $derived([
 						</div>
 					{/if}
 				{/if}
-			</div>
+			</form>
 		</section>
 
 		<section id="push" class="{sectionClass} scroll-mt-24">

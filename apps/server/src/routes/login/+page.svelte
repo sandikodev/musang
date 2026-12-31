@@ -1,6 +1,5 @@
 <script lang="ts">
 import mascotUrl from '@musang/brand/assets/mascot.svg';
-import { authClient } from '#lib/auth-client';
 import ActionForm from '#lib/ui/ActionForm.svelte';
 import Alert from '#lib/ui/Alert.svelte';
 import Button from '#lib/ui/Button.svelte';
@@ -23,6 +22,8 @@ async function masukPasskey() {
 	sibuk = true;
 	galatPasskey = '';
 	try {
+		// Klien Better Auth dimuat malas: halaman login tidak memikulnya di awal.
+		const { authClient } = await import('#lib/auth-client');
 		const hasil = await authClient.signIn.passkey();
 		if (hasil.error) {
 			galatPasskey = 'Login passkey gagal atau dibatalkan.';

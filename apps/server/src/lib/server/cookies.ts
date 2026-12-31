@@ -32,3 +32,14 @@ export function cookieHeaderFromSetCookie(headers: Headers): string {
 		.filter(Boolean)
 		.join('; ');
 }
+
+/**
+ * Menggabungkan header request asli (IP dari x-forwarded-for, user-agent —
+ * dibutuhkan rate limit/audit Better Auth) dengan override khusus panggilan
+ * (cookie sesi hasil sign-in, token setup/undangan). Override menang.
+ */
+export function withHeaders(base: Headers, overrides: Record<string, string>): Headers {
+	const merged = new Headers(base);
+	for (const [name, value] of Object.entries(overrides)) merged.set(name, value);
+	return merged;
+}

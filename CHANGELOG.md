@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Code-review hardening (S7): atomic check-in writes with race-safe
+  duplicate/replay handling, concurrent alert evaluation without duplicates,
+  latest-snapshot SQL instead of loading full history, outbox fetch timeouts,
+  Web Push endpoint allowlist (SSRF guard), security headers (CSP,
+  no-store, noindex + robots disallow for private instances), atomic
+  first-admin/invite claims, request headers forwarded to Better Auth for
+  rate limiting/audit, admin aggregate queries with list limits, and a
+  `0002` index migration. Client JS trimmed back under the +10% budget
+  (TOTP QR now rendered server-side).
+
 ### Added
 
 - International open-source documentation: English-first README with banner,

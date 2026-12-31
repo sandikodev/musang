@@ -1,13 +1,12 @@
 import { json } from '@sveltejs/kit';
-import { getSqlite } from '#lib/server/db';
+import { readiness } from '#lib/server/application/health';
+import { getDb } from '#lib/server/application/runtime';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = () => {
+export const GET: RequestHandler = async () => {
 	try {
-		const row = getSqlite().query('SELECT COUNT(*) AS total FROM monitored_profiles').get() as {
-			total: number;
-		};
-		return json({ ok: true, profiles: row.total, version: '0.1.0' });
+		const { profiles } = await readiness(getDb());
+		return json({ ok: true, profiles, version: '0.1.0' });
 	} catch {
 		return json({ ok: false }, { status: 503 });
 	}

@@ -9,7 +9,12 @@ const config: KnipConfig = {
 			project: ['tools/**/*.ts', 'deploy/*.test.ts']
 		},
 		'apps/server': {
-			entry: ['scripts/*.ts', 'src/**/*.test.ts'],
+			entry: [
+				'scripts/*.ts',
+				'src/**/*.test.ts',
+				'src/service-worker/index.ts',
+				'src/hooks.server.ts'
+			],
 			project: ['src/**/*.ts', 'src/**/*.svelte', 'scripts/*.ts'],
 			// tailwindcss dipakai lewat plugin Vite (Knip tidak melihatnya).
 			ignoreDependencies: ['tailwindcss'],

@@ -16,6 +16,21 @@ export default {
 			to: { path: '^apps/server/src/lib/server' }
 		},
 		{
+			name: 'routes-tanpa-db-schema',
+			severity: 'error',
+			comment:
+				'Routes tidak mengimpor db/schema langsung; query lewat application, database lewat application/runtime.',
+			from: { path: '^apps/server/src/routes' },
+			to: { path: '^apps/server/src/lib/server/(db|schema)\\.ts$' }
+		},
+		{
+			name: 'application-tanpa-routes-ui',
+			severity: 'error',
+			comment: 'Lapisan application tidak boleh bergantung pada routes atau UI.',
+			from: { path: '^apps/server/src/lib/server/application' },
+			to: { path: '^apps/server/src/(routes|lib/ui)' }
+		},
+		{
 			name: 'tanpa-sirkular',
 			severity: 'error',
 			comment: 'Dependensi sirkular dilarang.',
