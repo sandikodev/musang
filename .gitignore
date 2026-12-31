@@ -22,3 +22,4 @@ node_modules/
 
 # local symlink workaround
 node_modules
+.lighthouseci/

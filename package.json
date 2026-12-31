@@ -13,7 +13,10 @@
     "preview": "bun x --bun astro preview",
     "check": "bun x --bun biome check .",
     "format": "bun x --bun biome check --write .",
-    "verify": "bun run check && bun run build"
+    "verify": "bun run check && bun test && bun run build && bun run cek:dist",
+    "test": "bun test",
+    "cek:dist": "bun run tools/cek-dist.ts",
+    "serve:dist": "bun run tools/serve-dist.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.8",
