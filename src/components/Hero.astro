@@ -99,18 +99,18 @@ const toneText = {
           height="640"
           class="animate-floaty absolute -top-10 -right-2 z-10 w-20 drop-shadow-[0_16px_32px_rgba(0,0,0,0.45)] sm:w-24"
         />
-        <div
-          class="rounded-3xl bg-night-900 p-5 ring-1 ring-night-600 sm:p-6"
-          role="group"
-          aria-label="Ilustrasi dashboard Musang Online dengan data contoh: sisa kuota empat akun contoh berstatus aman, menipis, kritis, dan basi"
-        >
+        {/* Tanpa role=group/aria-label: figcaption + teks di dalam mock
+            sudah memberi konteks; label grup hanya mengulanginya. */}
+        <div class="rounded-3xl bg-night-900 p-5 ring-1 ring-night-600 sm:p-6">
           <div class="flex items-center gap-4">
             <div
-              aria-hidden="true"
+              role="img"
+              aria-label="Sisa kuota akun contoh 82 persen (data contoh)"
               class="grid h-20 w-20 shrink-0 place-items-center rounded-full"
               style="background: conic-gradient(var(--color-status-aman) 0 82%, var(--color-night-700) 82% 100%)"
             >
               <span
+                aria-hidden="true"
                 class="grid h-14 w-14 place-items-center rounded-full bg-night-900 text-sm font-extrabold text-cream-50"
               >
                 82%

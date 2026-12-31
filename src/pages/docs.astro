@@ -87,9 +87,13 @@ const searchIndex = docs.map(({ entry }) => ({
             placeholder="mis. docker, signing, passkey"
             class="mt-2 min-h-11 w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-cream-50 placeholder:text-cream-100/80"
           />
-          <p id="cari-status" class="mt-2 px-1 text-sm text-cream-100/70" aria-live="polite">
+          {/* Status visual berubah tiap ketikan; pengumuman aria-live
+              terpisah dan di-debounce agar screen reader hanya mendengar
+              hasil akhir, bukan tiap ketikan. */}
+          <p id="cari-status" class="mt-2 px-1 text-sm text-cream-100/70">
             Menampilkan {docs.length} seksi dokumentasi.
           </p>
+          <p id="cari-status-live" class="sr-only" aria-live="polite"></p>
         </form>
       </aside>
 
@@ -140,10 +144,24 @@ const searchIndex = docs.map(({ entry }) => ({
     const form = document.getElementById("cari-form");
     const input = document.getElementById("cari-docs") as HTMLInputElement | null;
     const status = document.getElementById("cari-status");
+    const statusLive = document.getElementById("cari-status-live");
     const empty = document.getElementById("cari-kosong");
     const entries = indexEl ? JSON.parse(indexEl.textContent ?? "[]") : [];
 
-    const applySearch = (query: string) => {
+    let announceTimer: ReturnType<typeof setTimeout> | undefined;
+    const announce = (text: string, immediate = false) => {
+      clearTimeout(announceTimer);
+      if (immediate) {
+        if (statusLive) statusLive.textContent = text;
+        return;
+      }
+      // Debounce: umumkan hanya hasil akhir setelah berhenti mengetik.
+      announceTimer = setTimeout(() => {
+        if (statusLive) statusLive.textContent = text;
+      }, 600);
+    };
+
+    const applySearch = (query: string, immediate = false) => {
       const visible = new Set(filterDocs(entries, query).map((entry) => entry.id));
       for (const article of document.querySelectorAll<HTMLElement>("[data-doc]")) {
         article.hidden = !visible.has(article.dataset.doc ?? "");
@@ -152,12 +170,12 @@ const searchIndex = docs.map(({ entry }) => ({
         link.hidden = !visible.has(link.dataset.toc ?? "");
       }
       if (empty) empty.hidden = visible.size > 0;
-      if (status) {
-        status.textContent =
-          visible.size === entries.length
-            ? `Menampilkan ${entries.length} seksi dokumentasi.`
-            : `${visible.size} dari ${entries.length} seksi cocok dengan pencarian.`;
-      }
+      const text =
+        visible.size === entries.length
+          ? `Menampilkan ${entries.length} seksi dokumentasi.`
+          : `${visible.size} dari ${entries.length} seksi cocok dengan pencarian.`;
+      if (status) status.textContent = text;
+      announce(text, immediate);
     };
 
     // Baca ?q= awal (tautan pencarian yang dibagikan) dan tulis balik
@@ -165,11 +183,11 @@ const searchIndex = docs.map(({ entry }) => ({
     const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
     if (input && initialQuery) {
       input.value = initialQuery;
-      applySearch(initialQuery);
+      applySearch(initialQuery, true);
     }
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
-      applySearch(input?.value ?? "");
+      applySearch(input?.value ?? "", true);
     });
     input?.addEventListener("input", () => {
       applySearch(input.value);
