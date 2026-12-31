@@ -163,7 +163,7 @@ const signature = [...new Uint8Array(signatureBytes)]
 	.map((byte) => byte.toString(16).padStart(2, '0'))
 	.join('');
 
-const response = await fetch('https://pantau.example.com/api/checkin', {
+const response = await fetch('https://musang.example.com/api/checkin', {
 	method: 'POST',
 	headers: {
 		authorization: `Bearer ${token}`,

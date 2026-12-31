@@ -1,6 +1,6 @@
 # Security Policy
 
-Pantau Akun Muse is a self-hosted dashboard that watches over people's
+Musang Online is a self-hosted dashboard that watches over people's
 accounts. Its core promise is that it **never accepts, stores, or transmits
 a monitored account's muse.ai password or session cookie** — accounts
 report in with scoped, HMAC-signed, revocable pairing tokens, and dashboard
@@ -25,7 +25,7 @@ run it behind HTTPS (the bundled Caddy setup does this), and keep your
 
 Instead, use GitHub's private vulnerability reporting on this repository:
 **Security → Report a vulnerability**
-(<https://github.com/sandikodev/pantau-akun-muse/security/advisories/new>).
+(<https://github.com/sandikodev/musang-online/security/advisories/new>).
 That opens a private advisory visible only to you and the maintainers.
 
 Please include, as far as you can:

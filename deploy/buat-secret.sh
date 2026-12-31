@@ -4,7 +4,7 @@
 # Secret tidak pernah dicetak ke layar/log.
 #
 # Pakai dari direktori aplikasi:
-#   sh deploy/buat-secret.sh --domain pantau.contoh.id --email admin@contoh.id
+#   sh deploy/buat-secret.sh --domain musang.contoh.id --email admin@contoh.id
 set -eu
 
 cd "$(dirname "$0")/.."

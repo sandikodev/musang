@@ -7,7 +7,7 @@ import { generateVapidKeys } from '../src/lib/server/push/web-push';
  * Nilai yang sudah ada dipertahankan; yang kosong saja yang diisi.
  *
  * Pakai (di dalam container app atau mesin dengan Bun):
- *   bun scripts/buat-secret.ts --domain pantau.contoh.id --email admin@contoh.id
+ *   bun scripts/buat-secret.ts --domain musang.contoh.id --email admin@contoh.id
  */
 
 export function parseEnvText(text: string): Map<string, string> {
@@ -77,7 +77,7 @@ export async function buildEnv(
 		values.set('DOMAIN', options.domain);
 		values.set('BETTER_AUTH_URL', `https://${options.domain}`);
 	}
-	setIfEmpty('DOMAIN', 'pantau.contoh.id');
+	setIfEmpty('DOMAIN', 'musang.contoh.id');
 	setIfEmpty('BETTER_AUTH_URL', `https://${values.get('DOMAIN')}`);
 	setIfEmpty('BETTER_AUTH_SECRET', randomSecret());
 	setIfEmpty('SETUP_TOKEN', randomSecret(32));
@@ -99,7 +99,7 @@ export async function buildEnv(
 	setIfEmpty('LITESTREAM_REGION', 'auto');
 
 	const lines = [
-		'# Konfigurasi produksi Pantau Akun Muse. JANGAN commit, JANGAN kirim lewat chat.',
+		'# Konfigurasi produksi Musang Online. JANGAN commit, JANGAN kirim lewat chat.',
 		'# Dibuat/ditambal oleh scripts/buat-secret.ts; nilai lama dipertahankan.',
 		''
 	];

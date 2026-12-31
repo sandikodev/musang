@@ -12,7 +12,7 @@ RUN bun run --bun build
 FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4 AS runtime
 ARG APP_VERSION=dev
 ARG GIT_SHA=unknown
-LABEL org.opencontainers.image.title="Pantau Akun Muse" \
+LABEL org.opencontainers.image.title="Musang Online" \
 	org.opencontainers.image.version="${APP_VERSION}" \
 	org.opencontainers.image.revision="${GIT_SHA}"
 WORKDIR /app

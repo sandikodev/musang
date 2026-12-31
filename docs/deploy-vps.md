@@ -1,6 +1,6 @@
 # Deploy ke VPS — langkah demi langkah
 
-Panduan ini untuk memasang Pantau Akun Muse di satu VPS kecil. Semua
+Panduan ini untuk memasang Musang Online di satu VPS kecil. Semua
 perintah dijalankan di VPS lewat SSH. Tidak ada yang perlu dipasang manual
 selain yang dilakukan script bootstrap.
 
@@ -11,7 +11,7 @@ server**, tidak pernah dikirim lewat chat.
 
 1. **VPS** — akses SSH (alamat IP/host, user awal biasanya `root`, dan kunci
    SSH). Spesifikasi minimum di bawah.
-2. **Domain/subdomain** — mis. `pantau.contoh.id`, yang DNS-nya bisa Anda
+2. **Domain/subdomain** — mis. `musang.contoh.id`, yang DNS-nya bisa Anda
    arahkan ke VPS. Passkey terikat ke domain ini, jadi pilih yang tetap.
 3. **Bucket object storage** untuk backup (S3 atau Cloudflare R2) —
    nama bucket, region/endpoint, access key, dan secret key khusus bucket
@@ -40,7 +40,7 @@ Di pengelola domain, buat record:
 - `A` — nama subdomain (mis. `pantau`) → IPv4 VPS.
 - `AAAA` — hanya bila VPS punya IPv6 dan Anda yakin; bila ragu, lewati.
 
-Tunggu sampai `ping pantau.contoh.id` menunjukkan IP VPS. Sertifikat HTTPS
+Tunggu sampai `ping musang.contoh.id` menunjukkan IP VPS. Sertifikat HTTPS
 tidak bisa terbit sebelum DNS benar.
 
 ## Langkah 2 — Bootstrap VPS
@@ -49,14 +49,14 @@ Masuk SSH sebagai root, unggah repo ini ke VPS (git clone atau salin
 arsip zip), lalu:
 
 ```sh
-cd pantau-akun-muse-app
+cd musang-online-app
 sh deploy/bootstrap-vps.sh
 ```
 
 Script ini idempoten (aman diulang) dan tidak menghapus data. Ia memasang
 Docker + Compose dari repo resmi Docker, membuat user `deploy`, menyalakan
 firewall (hanya SSH, 80, 443), fail2ban, zona waktu Asia/Jakarta, dan
-direktori `/opt/pantau-akun-muse`.
+direktori `/opt/musang-online`.
 
 Setelah itu keluar dan masuk lagi sebagai user deploy:
 
@@ -70,19 +70,19 @@ Pilih salah satu:
 
 ```sh
 # Dari git (bila repo sudah ada di GitHub/GitLab privat Anda)
-git clone <url-repo> /opt/pantau-akun-muse
-cd /opt/pantau-akun-muse
+git clone <url-repo> /opt/musang-online
+cd /opt/musang-online
 
 # Atau dari arsip zip yang Anda unggah ke VPS
-mkdir -p /opt/pantau-akun-muse
-unzip pantau-akun-muse-app.zip -d /opt/pantau-akun-muse
-cd /opt/pantau-akun-muse
+mkdir -p /opt/musang-online
+unzip musang-online-app.zip -d /opt/musang-online
+cd /opt/musang-online
 ```
 
 ## Langkah 4 — Buat secret di server
 
 ```sh
-sh deploy/buat-secret.sh --domain pantau.contoh.id --email admin@contoh.id
+sh deploy/buat-secret.sh --domain musang.contoh.id --email admin@contoh.id
 ```
 
 Ini membuat `.env` dengan izin 600 berisi secret acak kuat dan pasangan
@@ -95,7 +95,7 @@ Bila kanal Telegram/email diinginkan, edit `.env` dan isi bagian
 ## Langkah 5 — Deploy pertama + impor 24 akun
 
 Unggah file ekspor akun (`ekspor-space-v1.json`) ke VPS, mis. ke
-`/opt/pantau-akun-muse/ekspor-space-v1.json`, lalu:
+`/opt/musang-online/ekspor-space-v1.json`, lalu:
 
 ```sh
 sh deploy/deploy.sh --ekspor ekspor-space-v1.json
@@ -112,7 +112,7 @@ di luar direktori aplikasi — isinya daftar email akun Anda.
 
 ## Langkah 6 — Buat admin pertama
 
-Buka `https://pantau.contoh.id/setup` di browser. Isi nama, email, kata
+Buka `https://musang.contoh.id/setup` di browser. Isi nama, email, kata
 sandi kuat (minimal 12 karakter), dan `SETUP_TOKEN` dari `.env` server
 (lihat dengan `grep SETUP_TOKEN .env` di SSH, jangan kirim ke siapa pun).
 
@@ -124,7 +124,7 @@ Simpan backup code di tempat aman.
 
 ## Langkah 7 — Aktifkan backup Litestream
 
-1. Buat bucket khusus, mis. `pantau-akun-muse-backup`, dan kredensial
+1. Buat bucket khusus, mis. `musang-online-backup`, dan kredensial
    yang hanya boleh membaca/menulis bucket itu.
 2. Di server, salin contoh konfigurasi dan isi `.env`:
 
@@ -167,7 +167,7 @@ Checklist paritas sebelum cutover penuh:
 ## Update versi berikutnya
 
 ```sh
-cd /opt/pantau-akun-muse
+cd /opt/musang-online
 sh deploy/deploy.sh            # atau --arsip <file.zip> untuk arsip baru
 ```
 
@@ -177,7 +177,7 @@ Snapshot pra-deploy tersimpan di `backups/`, riwayat di
 ## Rollback manual
 
 ```sh
-docker images pantau-akun-muse          # lihat tag versi yang ada
+docker images musang-online          # lihat tag versi yang ada
 cat backups/riwayat-deploy.txt           # versi + snapshot tiap deploy
 sh deploy/rollback.sh <tag-lama> backups/pra-deploy-<stamp>.db
 ```

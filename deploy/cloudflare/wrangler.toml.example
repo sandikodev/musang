@@ -6,7 +6,7 @@
 # for: BETTER_AUTH_SECRET, SETUP_TOKEN, PAIRING_MASTER_SECRET,
 # VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (and optional alert-channel secrets).
 
-name = "pantau-akun-muse"
+name = "musang-online"
 # Output of @sveltejs/adapter-cloudflare (replaces adapter-bun in vite.config.ts).
 main = ".svelte-kit/cloudflare/_worker.js"
 compatibility_date = "2026-12-31"
@@ -18,16 +18,16 @@ binding = "ASSETS"
 
 [vars]
 # Must exactly match the public origin; passkeys are bound to this host.
-BETTER_AUTH_URL = "https://pantau.example.id"
+BETTER_AUTH_URL = "https://musang.example.id"
 VAPID_SUBJECT = "mailto:admin@example.id"
 
 # D1 replaces the bun:sqlite file. Create it first:
-#   wrangler d1 create pantau-akun-muse
+#   wrangler d1 create musang-online
 # then paste the returned database_id below and apply drizzle/*.sql with
-#   wrangler d1 migrations apply pantau-akun-muse --remote
+#   wrangler d1 migrations apply musang-online --remote
 [[d1_databases]]
 binding = "DB"
-database_name = "pantau-akun-muse"
+database_name = "musang-online"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "drizzle"
 

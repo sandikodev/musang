@@ -74,20 +74,20 @@ dengan domain sendiri (di bawah) atau deployment VPS.
 
 Bila domain Anda sudah di Cloudflare, buat tunnel di dashboard Cloudflare
 (Zero Trust → Networks → Tunnels), arahkan public hostname
-(mis. `pantau.contoh.id`) ke `http://127.0.0.1:4173`, lalu jalankan dengan
+(mis. `musang.contoh.id`) ke `http://127.0.0.1:4173`, lalu jalankan dengan
 token tunnel lewat environment — token tidak disimpan ke repo dan tidak
 dicetak:
 
 ```sh
 CLOUDFLARED_TUNNEL_TOKEN=<token-dari-dashboard> \
-  bun run preview:tunnel -- --hostname pantau.contoh.id
+  bun run preview:tunnel -- --hostname musang.contoh.id
 ```
 
 Di Windows PowerShell:
 
 ```powershell
 $env:CLOUDFLARED_TUNNEL_TOKEN = "<token-dari-dashboard>"
-bun run preview:tunnel -- --hostname pantau.contoh.id
+bun run preview:tunnel -- --hostname musang.contoh.id
 ```
 
 Alternatif bila tunnel lokal sudah dikonfigurasi dengan
@@ -95,10 +95,10 @@ Alternatif bila tunnel lokal sudah dikonfigurasi dengan
 `http://127.0.0.1:4173`:
 
 ```sh
-bun run preview:tunnel -- --hostname pantau.contoh.id --tunnel-name pantau
+bun run preview:tunnel -- --hostname musang.contoh.id --tunnel-name musang
 ```
 
-Dengan hostname tetap, `BETTER_AUTH_URL` menjadi `https://pantau.contoh.id`
+Dengan hostname tetap, `BETTER_AUTH_URL` menjadi `https://musang.contoh.id`
 sejak awal, jadi URL tidak berubah dan passkey tetap berlaku.
 
 ## Tanpa tunnel (lokal saja)

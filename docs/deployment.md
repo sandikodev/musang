@@ -1,6 +1,6 @@
 # Deployment
 
-Pantau Akun Muse is a single Bun process with a SQLite file
+Musang Online is a single Bun process with a SQLite file
 (`bun:sqlite` + Drizzle, SvelteKit `adapter-bun`), a one-minute alert sweep,
 and optional Litestream backup. That shape decides where it can run as-is:
 

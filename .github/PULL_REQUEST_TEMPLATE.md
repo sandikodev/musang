@@ -1,5 +1,5 @@
 <!--
-Thanks for contributing to Pantau Akun Muse!
+Thanks for contributing to Musang Online!
 Please read CONTRIBUTING.md first — Bun + Biome only, and the banned
 conventions (Node/npm/yarn/pnpm/TSX/JSX/React/CommonJS, monitored-account
 passwords/cookies) are enforced by tooling.

@@ -4,103 +4,130 @@
 	role="img"
 	aria-labelledby="title desc"
 >
-	<title id="title">Panta, the Pantau Akun Muse mascot</title>
+	<title id="title">Musang, the Musang Online mascot</title>
 	<desc id="desc">
-		An original friendly radar guardian with one big lens eye, an antenna, and a quota gauge on its
-		belly.
+		An original friendly civet night-watchman with a dark mask, wide amber eyes, a striped curling
+		tail, and a quota gauge on its belly.
 	</desc>
 	<defs>
-		<linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-			<stop offset="0" stop-color="#14b8a6" />
-			<stop offset="1" stop-color="#0f766e" />
+		<linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#a87c4f" />
+			<stop offset="1" stop-color="#926840" />
 		</linearGradient>
 	</defs>
-	<!-- radar rings behind -->
-	<circle
-		cx="240"
-		cy="238"
-		r="196"
-		fill="none"
-		stroke="#99f6e4"
-		stroke-width="10"
-		stroke-dasharray="4 26"
-		stroke-linecap="round"
-	/>
-	<circle cx="240" cy="238" r="158" fill="none" stroke="#ccfbf1" stroke-width="10" />
-	<!-- antenna -->
+	<!-- night sky dots + moon -->
+	<circle cx="52" cy="70" r="6" fill="#99f6e4" />
+	<circle cx="110" cy="38" r="4" fill="#ccfbf1" />
+	<circle cx="428" cy="52" r="5" fill="#99f6e4" />
+	<path d="M412 96 A34 34 0 1 1 412 164 A27 27 0 1 0 412 96 Z" fill="#fde68a" />
+	<!-- striped curling tail -->
 	<path
-		d="M240 96 Q244 56 282 42"
+		d="M330 402 Q452 392 438 268 Q430 196 372 186"
 		fill="none"
-		stroke="#094a44"
-		stroke-width="14"
+		stroke="#926840"
+		stroke-width="52"
 		stroke-linecap="round"
 	/>
-	<circle cx="292" cy="40" r="22" fill="#f59e0b" />
-	<circle cx="285" cy="33" r="7" fill="#fffbeb" />
+	<path
+		d="M392 386 Q430 366 436 322"
+		fill="none"
+		stroke="#543824"
+		stroke-width="52"
+		stroke-dasharray="26 44"
+		stroke-linecap="round"
+	/>
+	<path
+		d="M438 268 Q430 196 372 186"
+		fill="none"
+		stroke="#543824"
+		stroke-width="52"
+		stroke-dasharray="24 52"
+		stroke-linecap="round"
+	/>
 	<!-- feet -->
-	<ellipse cx="176" cy="424" rx="46" ry="20" fill="#094a44" />
-	<ellipse cx="304" cy="424" rx="46" ry="20" fill="#094a44" />
-	<!-- arms -->
+	<ellipse cx="168" cy="434" rx="50" ry="20" fill="#543824" />
+	<ellipse cx="296" cy="434" rx="50" ry="20" fill="#543824" />
+	<!-- arms: left down, right waving -->
 	<path
-		d="M112 292 Q64 316 58 362"
+		d="M128 300 Q76 330 66 378"
 		fill="none"
-		stroke="#0f766e"
-		stroke-width="34"
+		stroke="#926840"
+		stroke-width="38"
 		stroke-linecap="round"
 	/>
+	<circle cx="64" cy="386" r="26" fill="#543824" />
 	<path
-		d="M368 292 Q424 262 428 206"
+		d="M336 296 Q398 262 404 196"
 		fill="none"
-		stroke="#0f766e"
-		stroke-width="34"
+		stroke="#926840"
+		stroke-width="38"
 		stroke-linecap="round"
 	/>
-	<circle cx="58" cy="368" r="24" fill="#14b8a6" />
-	<circle cx="428" cy="198" r="24" fill="#14b8a6" />
-	<!-- side pods (ears) -->
-	<circle cx="104" cy="238" r="34" fill="#094a44" />
-	<circle cx="104" cy="238" r="16" fill="#5eead4" />
-	<circle cx="376" cy="238" r="34" fill="#094a44" />
-	<circle cx="376" cy="238" r="16" fill="#5eead4" />
-	<!-- body dome -->
+	<circle cx="406" cy="186" r="27" fill="#543824" />
+	<!-- body -->
 	<path
-		d="M104 400 L104 246 A136 136 0 0 1 376 246 L376 400 Q376 424 352 424 L128 424 Q104 424 104 400 Z"
-		fill="url(#body)"
+		d="M116 420 L116 282 A116 116 0 0 1 348 282 L348 420 Q348 444 324 444 L140 444 Q116 444 116 420 Z"
+		fill="url(#fur)"
 	/>
-	<!-- belly panel -->
-	<rect x="160" y="316" width="160" height="82" rx="41" fill="#f0fdfa" />
+	<!-- belly -->
+	<ellipse cx="232" cy="366" rx="76" ry="66" fill="#eddcc4" />
 	<!-- quota gauge on belly -->
 	<path
-		d="M196 372 A48 48 0 0 1 284 372"
+		d="M188 392 A48 48 0 0 1 276 392"
 		fill="none"
 		stroke="#ccfbf1"
-		stroke-width="17"
+		stroke-width="16"
 		stroke-linecap="round"
 	/>
 	<path
-		d="M196 372 A48 48 0 0 1 262 330"
+		d="M188 392 A48 48 0 0 1 254 350"
 		fill="none"
 		stroke="#f59e0b"
-		stroke-width="17"
+		stroke-width="16"
 		stroke-linecap="round"
 	/>
-	<circle cx="240" cy="372" r="10" fill="#094a44" />
-	<!-- big radar-lens eye -->
-	<circle cx="240" cy="218" r="72" fill="#ffffff" />
-	<circle cx="240" cy="218" r="72" fill="none" stroke="#094a44" stroke-width="8" />
-	<circle cx="240" cy="218" r="46" fill="none" stroke="#99f6e4" stroke-width="8" />
-	<path d="M240 218 L240 172 A46 46 0 0 1 276 192 Z" fill="#5eead4" opacity="0.55" />
-	<circle cx="240" cy="218" r="24" fill="#0f766e" />
-	<circle cx="240" cy="218" r="11" fill="#062f2c" />
-	<circle cx="252" cy="204" r="8" fill="#ffffff" />
-	<!-- blush + smile -->
-	<ellipse cx="152" cy="292" rx="22" ry="12" fill="#fda4af" opacity="0.85" />
-	<ellipse cx="328" cy="292" rx="22" ry="12" fill="#fda4af" opacity="0.85" />
+	<circle cx="232" cy="392" r="10" fill="#543824" />
+	<!-- ears -->
+	<polygon points="118,168 142,58 216,140" fill="#543824" />
+	<polygon points="346,168 322,58 248,140" fill="#543824" />
+	<polygon points="145,150 158,92 196,138" fill="#fdbabe" />
+	<polygon points="319,150 306,92 268,138" fill="#fdbabe" />
+	<!-- head -->
+	<ellipse cx="232" cy="212" rx="128" ry="112" fill="url(#fur)" />
+	<!-- dark civet mask -->
+	<path d="M104 196 A128 112 0 0 1 360 196 L360 232 A128 60 0 0 1 104 232 Z" fill="#543824" />
+	<!-- cream muzzle -->
+	<polygon points="166,238 298,238 232,332" fill="#eddcc4" />
+	<ellipse cx="232" cy="292" rx="24" ry="17" fill="#2b1e18" />
 	<path
-		d="M220 296 Q240 314 260 296"
+		d="M202 312 A30 24 0 0 0 232 330"
 		fill="none"
-		stroke="#062f2c"
-		stroke-width="9"
+		stroke="#543824"
+		stroke-width="8"
 		stroke-linecap="round"
 	/>
+	<path
+		d="M262 312 A30 24 0 0 1 232 330"
+		fill="none"
+		stroke="#543824"
+		stroke-width="8"
+		stroke-linecap="round"
+	/>
+	<!-- whiskers -->
+	<path
+		d="M150 282 L96 272 M152 300 L102 304 M314 282 L368 272 M312 300 L362 304"
+		stroke="#eddcc4"
+		stroke-width="5"
+		stroke-linecap="round"
+	/>
+	<!-- wide amber eyes -->
+	<circle cx="172" cy="202" r="31" fill="#f59e0b" />
+	<circle cx="292" cy="202" r="31" fill="#f59e0b" />
+	<circle cx="172" cy="202" r="16" fill="#2b1e18" />
+	<circle cx="292" cy="202" r="16" fill="#2b1e18" />
+	<circle cx="183" cy="189" r="9" fill="#ffffff" />
+	<circle cx="303" cy="189" r="9" fill="#ffffff" />
+	<!-- blush -->
+	<ellipse cx="132" cy="262" rx="20" ry="11" fill="#fda4af" opacity="0.8" />
+	<ellipse cx="332" cy="262" rx="20" ry="11" fill="#fda4af" opacity="0.8" />
 </svg>

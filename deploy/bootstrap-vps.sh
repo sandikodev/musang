@@ -1,14 +1,14 @@
 #!/bin/sh
-# Bootstrap VPS Debian/Ubuntu untuk Pantau Akun Muse.
+# Bootstrap VPS Debian/Ubuntu untuk Musang Online.
 # Idempoten: aman dijalankan ulang, tidak menghapus data apa pun.
 #
 # Pakai sebagai root di VPS baru:
 #   sh deploy/bootstrap-vps.sh
-# Opsi lewat env: DEPLOY_USER=deploy APP_DIR=/opt/pantau-akun-muse SSH_PORT=22
+# Opsi lewat env: DEPLOY_USER=deploy APP_DIR=/opt/musang-online SSH_PORT=22
 set -eu
 
 DEPLOY_USER="${DEPLOY_USER:-deploy}"
-APP_DIR="${APP_DIR:-/opt/pantau-akun-muse}"
+APP_DIR="${APP_DIR:-/opt/musang-online}"
 SSH_PORT="${SSH_PORT:-22}"
 
 gagal() {

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Membuat aset branding open-source Pantau Akun Muse secara deterministik.
+"""Membuat aset branding open-source Musang Online secara deterministik.
 
 Semua data pada gambar adalah demo fiktif (alice@example.com, dst.).
-Maskot "Panta" dan logo radar di berkas ini orisinal untuk proyek ini;
+Maskot musang (civet) penjaga malam dan logo wajah musang di berkas ini orisinal;
 bukan logo Muse/Meta.
 
 Kenapa Python + Pillow, bukan Bun/TypeScript: menggambar raster + GIF
@@ -31,10 +31,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "docs" / "assets"
 STATIC = ROOT / "static"
 
-NAME = "Pantau Akun Muse"
+NAME = "Musang Online"
 TAGLINE = (
-    "Watch every Muse account you own — quota, resets, "
-    "and alerts in one mobile-first dashboard."
+    "Muse you musti liat, Muse watcher — multi-account Muse quota watch: "
+    "weekly usage, additional tokens, reset countdowns & mutual alerts."
 )
 
 # --- Palet (selaras theme_color PWA yang sudah ada: #0f766e) ---
@@ -53,6 +53,10 @@ AMBER = (245, 158, 11)
 AMBER_BG = (255, 251, 235)
 CORAL = (239, 68, 68)
 GREEN = (22, 163, 74)
+FUR = (146, 104, 64)       # cokelat musang
+FUR_DARK = (84, 56, 36)    # topeng musang
+FUR_LIGHT = (237, 220, 196)  # krem wajah/perut
+NOSE = (43, 30, 24)
 
 FONT_BOLD_CANDIDATES = [
     "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
@@ -158,9 +162,9 @@ def sweep(d_img: Image.Image, cx, cy, r, angle_deg, color=(94, 234, 212, 90)):
 
 # ---------------------------------------------------------------- logo
 def draw_logo_mark(img: Image.Image, x, y, size, radius_ratio=0.24, full_bleed=False):
-    """Mark radar/kuota: cincin radar, sapuan, titik akun, busur kuota."""
+    """Mark Musang Online: wajah musang (civet) bermata awas + busur kuota."""
     s = size
-    tile = gradient(s, s, (13, 108, 100), (9, 72, 66)).convert("RGBA")
+    tile = gradient(s, s, (13, 108, 100), (6, 47, 44)).convert("RGBA")
     mask = Image.new("L", (s, s), 0)
     md = ImageDraw.Draw(mask)
     if full_bleed:
@@ -168,126 +172,163 @@ def draw_logo_mark(img: Image.Image, x, y, size, radius_ratio=0.24, full_bleed=F
     else:
         md.rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * radius_ratio), fill=255)
     tile.putalpha(mask)
-
     d = ImageDraw.Draw(tile)
     cx = cy = s / 2
-    # busur kuota luar (mint, ~72%)
-    r_out = s * 0.375
-    d.arc([cx - r_out, cy - r_out, cx + r_out, cy + r_out], start=-90, end=170,
-          fill=MINT, width=max(4, int(s * 0.045)))
-    # cincin radar
-    for r, col, wdt in [(0.30, (153, 246, 228), 0.028), (0.205, (153, 246, 228), 0.028)]:
-        rr_ = s * r
-        d.ellipse([cx - rr_, cy - rr_, cx + rr_, cy + rr_], outline=col,
-                  width=max(3, int(s * wdt)))
-    # sapuan
-    sweep(tile, cx, cy, s * 0.30, -38, color=(94, 234, 212, 110))
-    d = ImageDraw.Draw(tile)
-    # garis sapuan
-    ang = math.radians(-38)
-    d.line([cx, cy, cx + s * 0.30 * math.cos(ang), cy + s * 0.30 * math.sin(ang)],
-           fill=MINT, width=max(3, int(s * 0.03)))
-    # titik-titik akun yang terpantau
-    for dx, dy, r, col in [(-0.17, -0.13, 0.045, AMBER), (0.20, 0.10, 0.04, PAPER),
-                           (-0.08, 0.20, 0.035, MINT)]:
+    # bintang malam
+    for dx, dy, r in [(-0.36, -0.34, 0.016), (0.34, -0.38, 0.02), (0.40, 0.30, 0.014),
+                      (-0.40, 0.24, 0.014)]:
         px, py, pr = cx + s * dx, cy + s * dy, s * r
-        d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=col)
-    # pusat
-    pr = s * 0.065
-    d.ellipse([cx - pr, cy - pr, cx + pr, cy + pr], fill=PAPER)
-    pr = s * 0.032
-    d.ellipse([cx - pr, cy - pr, cx + pr, cy + pr], fill=TEAL_DARK)
-
+        d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=MINT_SOFT)
+    # busur kuota luar (mint, ~72%)
+    r_out = s * 0.415
+    d.arc([cx - r_out, cy - r_out, cx + r_out, cy + r_out], start=-90, end=170,
+          fill=MINT, width=max(4, int(s * 0.04)))
+    # telinga runcing
+    for sign in (-1, 1):
+        ex = cx + sign * s * 0.21
+        d.polygon([(ex - s * 0.11, cy - s * 0.16), (ex + sign * s * 0.05, cy - s * 0.40),
+                   (ex + s * 0.12, cy - s * 0.13)], fill=FUR_DARK)
+        d.polygon([(ex - s * 0.045, cy - s * 0.19), (ex + sign * s * 0.035, cy - s * 0.32),
+                   (ex + s * 0.06, cy - s * 0.17)], fill=(253, 186, 190))
+    # wajah
+    fw, fh = s * 0.62, s * 0.56
+    d.ellipse([cx - fw / 2, cy - fh / 2, cx + fw / 2, cy + fh / 2], fill=FUR)
+    # topeng gelap khas musang melintasi mata
+    d.chord([cx - fw / 2, cy - fh * 0.34, cx + fw / 2, cy + fh * 0.30],
+            start=0, end=180, fill=FUR_DARK)
+    d.rectangle([cx - fw / 2, cy - fh * 0.34, cx + fw / 2, cy - fh * 0.02], fill=FUR_DARK)
+    # moncong krem runcing
+    d.polygon([(cx - s * 0.17, cy + s * 0.02), (cx + s * 0.17, cy + s * 0.02),
+               (cx, cy + s * 0.30)], fill=FUR_LIGHT)
+    d.ellipse([cx - s * 0.055, cy + s * 0.13, cx + s * 0.055, cy + s * 0.21], fill=NOSE)
+    d.arc([cx - s * 0.07, cy + s * 0.16, cx, cy + s * 0.27], start=20, end=160,
+          fill=FUR_DARK, width=max(2, int(s * 0.016)))
+    d.arc([cx, cy + s * 0.16, cx + s * 0.07, cy + s * 0.27], start=20, end=160,
+          fill=FUR_DARK, width=max(2, int(s * 0.016)))
+    # mata amber besar bermata awas + kilau
+    for sign in (-1, 1):
+        ex, ey, er = cx + sign * s * 0.155, cy - s * 0.085, s * 0.075
+        d.ellipse([ex - er, ey - er, ex + er, ey + er], fill=AMBER)
+        pr = er * 0.52
+        d.ellipse([ex - pr, ey - pr, ex + pr, ey + pr], fill=NOSE)
+        hr = er * 0.30
+        d.ellipse([ex + er * 0.18 - hr, ey - er * 0.42 - hr,
+                   ex + er * 0.18 + hr, ey - er * 0.42 + hr], fill=PAPER)
     img.alpha_composite(tile, (int(x), int(y)))
 
 
 LOGO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
-  <title id="title">Pantau Akun Muse</title>
-  <desc id="desc">Radar quota mark: concentric radar rings, a sweep, watched-account dots, and an outer quota arc.</desc>
+  <title id="title">Musang Online</title>
+  <desc id="desc">A wide-eyed civet (musang) night-watchman face with a dark mask, amber eyes, and an outer quota arc.</desc>
   <defs>
     <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0d6c64"/>
-      <stop offset="1" stop-color="#094842"/>
+      <stop offset="1" stop-color="#062f2c"/>
     </linearGradient>
+    <clipPath id="face"><ellipse cx="256" cy="256" rx="159" ry="143"/></clipPath>
   </defs>
   <rect width="512" height="512" rx="123" fill="url(#tile)"/>
+  <circle cx="72" cy="82" r="8" fill="#ccfbf1"/>
+  <circle cx="430" cy="62" r="10" fill="#ccfbf1"/>
+  <circle cx="461" cy="410" r="7" fill="#ccfbf1"/>
+  <circle cx="51" cy="379" r="7" fill="#ccfbf1"/>
   <!-- outer quota arc (~72%) -->
-  <path d="M 256 64 A 192 192 0 1 1 67 289" fill="none" stroke="#5eead4" stroke-width="23" stroke-linecap="round"/>
-  <!-- radar rings -->
-  <circle cx="256" cy="256" r="154" fill="none" stroke="#99f6e4" stroke-width="14"/>
-  <circle cx="256" cy="256" r="105" fill="none" stroke="#99f6e4" stroke-width="14"/>
-  <!-- sweep -->
-  <path d="M 256 256 L 256 102 A 154 154 0 0 1 377 161 Z" fill="#5eead4" opacity="0.35"/>
-  <line x1="256" y1="256" x2="377" y2="161" stroke="#5eead4" stroke-width="15" stroke-linecap="round"/>
-  <!-- watched accounts -->
-  <circle cx="169" cy="189" r="23" fill="#f59e0b"/>
-  <circle cx="358" cy="307" r="20" fill="#ffffff"/>
-  <circle cx="215" cy="358" r="18" fill="#5eead4"/>
-  <!-- centre -->
-  <circle cx="256" cy="256" r="33" fill="#ffffff"/>
-  <circle cx="256" cy="256" r="16" fill="#094a44"/>
+  <path d="M 256 44 A 212 212 0 1 1 47 293" fill="none" stroke="#5eead4" stroke-width="20" stroke-linecap="round"/>
+  <!-- pointy ears -->
+  <polygon points="92,174 123,51 210,189" fill="#543824"/>
+  <polygon points="420,174 389,51 302,189" fill="#543824"/>
+  <polygon points="125,159 141,92 187,169" fill="#fdbabe"/>
+  <polygon points="387,159 371,92 325,169" fill="#fdbabe"/>
+  <!-- face -->
+  <ellipse cx="256" cy="256" rx="159" ry="143" fill="#926840"/>
+  <g clip-path="url(#face)">
+    <rect x="97" y="159" width="318" height="92" fill="#543824"/>
+  </g>
+  <!-- cream muzzle -->
+  <polygon points="169,266 343,266 256,410" fill="#eddcc4"/>
+  <ellipse cx="256" cy="343" rx="28" ry="20" fill="#2b1e18"/>
+  <path d="M220 368 A36 28 0 0 0 256 392" fill="none" stroke="#543824" stroke-width="8" stroke-linecap="round"/>
+  <path d="M292 368 A36 28 0 0 1 256 392" fill="none" stroke="#543824" stroke-width="8" stroke-linecap="round"/>
+  <!-- wide amber eyes -->
+  <circle cx="177" cy="212" r="38" fill="#f59e0b"/>
+  <circle cx="335" cy="212" r="38" fill="#f59e0b"/>
+  <circle cx="177" cy="212" r="20" fill="#2b1e18"/>
+  <circle cx="335" cy="212" r="20" fill="#2b1e18"/>
+  <circle cx="190" cy="196" r="11" fill="#ffffff"/>
+  <circle cx="348" cy="196" r="11" fill="#ffffff"/>
 </svg>
 """
 
 # ---------------------------------------------------------------- mascot
-# "Panta" — penjaga kuota orisinal: badan kubah teal, mata lensa radar,
-# antena berujung titik peringatan, perut pengukur kuota.
+# Musang penjaga malam orisinal: topeng gelap, mata amber awas,
+# ekor bergaris melengkung, perut pengukur kuota.
 MASCOT_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-labelledby="title desc">
-  <title id="title">Panta, the Pantau Akun Muse mascot</title>
-  <desc id="desc">An original friendly radar guardian with one big lens eye, an antenna, and a quota gauge on its belly.</desc>
+  <title id="title">Musang, the Musang Online mascot</title>
+  <desc id="desc">An original friendly civet night-watchman with a dark mask, wide amber eyes, a striped curling tail, and a quota gauge on its belly.</desc>
   <defs>
-    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#14b8a6"/>
-      <stop offset="1" stop-color="#0f766e"/>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a87c4f"/>
+      <stop offset="1" stop-color="#926840"/>
     </linearGradient>
   </defs>
-  <!-- radar rings behind -->
-  <circle cx="240" cy="238" r="196" fill="none" stroke="#99f6e4" stroke-width="10" stroke-dasharray="4 26" stroke-linecap="round"/>
-  <circle cx="240" cy="238" r="158" fill="none" stroke="#ccfbf1" stroke-width="10"/>
-  <!-- antenna -->
-  <path d="M240 96 Q244 56 282 42" fill="none" stroke="#094a44" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="292" cy="40" r="22" fill="#f59e0b"/>
-  <circle cx="285" cy="33" r="7" fill="#fffbeb"/>
+  <!-- night sky dots + moon -->
+  <circle cx="52" cy="70" r="6" fill="#99f6e4"/>
+  <circle cx="110" cy="38" r="4" fill="#ccfbf1"/>
+  <circle cx="428" cy="52" r="5" fill="#99f6e4"/>
+  <path d="M412 96 A34 34 0 1 1 412 164 A27 27 0 1 0 412 96 Z" fill="#fde68a"/>
+  <!-- striped curling tail -->
+  <path d="M330 402 Q452 392 438 268 Q430 196 372 186" fill="none" stroke="#926840" stroke-width="52" stroke-linecap="round"/>
+  <path d="M392 386 Q430 366 436 322" fill="none" stroke="#543824" stroke-width="52" stroke-dasharray="26 44" stroke-linecap="round"/>
+  <path d="M438 268 Q430 196 372 186" fill="none" stroke="#543824" stroke-width="52" stroke-dasharray="24 52" stroke-linecap="round"/>
   <!-- feet -->
-  <ellipse cx="176" cy="424" rx="46" ry="20" fill="#094a44"/>
-  <ellipse cx="304" cy="424" rx="46" ry="20" fill="#094a44"/>
-  <!-- arms -->
-  <path d="M112 292 Q64 316 58 362" fill="none" stroke="#0f766e" stroke-width="34" stroke-linecap="round"/>
-  <path d="M368 292 Q424 262 428 206" fill="none" stroke="#0f766e" stroke-width="34" stroke-linecap="round"/>
-  <circle cx="58" cy="368" r="24" fill="#14b8a6"/>
-  <circle cx="428" cy="198" r="24" fill="#14b8a6"/>
-  <!-- side pods (ears) -->
-  <circle cx="104" cy="238" r="34" fill="#094a44"/>
-  <circle cx="104" cy="238" r="16" fill="#5eead4"/>
-  <circle cx="376" cy="238" r="34" fill="#094a44"/>
-  <circle cx="376" cy="238" r="16" fill="#5eead4"/>
-  <!-- body dome -->
-  <path d="M104 400 L104 246 A136 136 0 0 1 376 246 L376 400 Q376 424 352 424 L128 424 Q104 424 104 400 Z" fill="url(#body)"/>
-  <!-- belly panel -->
-  <rect x="160" y="316" width="160" height="82" rx="41" fill="#f0fdfa"/>
+  <ellipse cx="168" cy="434" rx="50" ry="20" fill="#543824"/>
+  <ellipse cx="296" cy="434" rx="50" ry="20" fill="#543824"/>
+  <!-- arms: left down, right waving -->
+  <path d="M128 300 Q76 330 66 378" fill="none" stroke="#926840" stroke-width="38" stroke-linecap="round"/>
+  <circle cx="64" cy="386" r="26" fill="#543824"/>
+  <path d="M336 296 Q398 262 404 196" fill="none" stroke="#926840" stroke-width="38" stroke-linecap="round"/>
+  <circle cx="406" cy="186" r="27" fill="#543824"/>
+  <!-- body -->
+  <path d="M116 420 L116 282 A116 116 0 0 1 348 282 L348 420 Q348 444 324 444 L140 444 Q116 444 116 420 Z" fill="url(#fur)"/>
+  <!-- belly -->
+  <ellipse cx="232" cy="366" rx="76" ry="66" fill="#eddcc4"/>
   <!-- quota gauge on belly -->
-  <path d="M196 372 A48 48 0 0 1 284 372" fill="none" stroke="#ccfbf1" stroke-width="17" stroke-linecap="round"/>
-  <path d="M196 372 A48 48 0 0 1 262 330" fill="none" stroke="#f59e0b" stroke-width="17" stroke-linecap="round"/>
-  <circle cx="240" cy="372" r="10" fill="#094a44"/>
-  <!-- big radar-lens eye -->
-  <circle cx="240" cy="218" r="72" fill="#ffffff"/>
-  <circle cx="240" cy="218" r="72" fill="none" stroke="#094a44" stroke-width="8"/>
-  <circle cx="240" cy="218" r="46" fill="none" stroke="#99f6e4" stroke-width="8"/>
-  <path d="M240 218 L240 172 A46 46 0 0 1 276 192 Z" fill="#5eead4" opacity="0.55"/>
-  <circle cx="240" cy="218" r="24" fill="#0f766e"/>
-  <circle cx="240" cy="218" r="11" fill="#062f2c"/>
-  <circle cx="252" cy="204" r="8" fill="#ffffff"/>
-  <!-- blush + smile -->
-  <ellipse cx="152" cy="292" rx="22" ry="12" fill="#fda4af" opacity="0.85"/>
-  <ellipse cx="328" cy="292" rx="22" ry="12" fill="#fda4af" opacity="0.85"/>
-  <path d="M220 296 Q240 314 260 296" fill="none" stroke="#062f2c" stroke-width="9" stroke-linecap="round"/>
+  <path d="M188 392 A48 48 0 0 1 276 392" fill="none" stroke="#ccfbf1" stroke-width="16" stroke-linecap="round"/>
+  <path d="M188 392 A48 48 0 0 1 254 350" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="232" cy="392" r="10" fill="#543824"/>
+  <!-- ears -->
+  <polygon points="118,168 142,58 216,140" fill="#543824"/>
+  <polygon points="346,168 322,58 248,140" fill="#543824"/>
+  <polygon points="145,150 158,92 196,138" fill="#fdbabe"/>
+  <polygon points="319,150 306,92 268,138" fill="#fdbabe"/>
+  <!-- head -->
+  <ellipse cx="232" cy="212" rx="128" ry="112" fill="url(#fur)"/>
+  <!-- dark civet mask -->
+  <path d="M104 196 A128 112 0 0 1 360 196 L360 232 A128 60 0 0 1 104 232 Z" fill="#543824"/>
+  <!-- cream muzzle -->
+  <polygon points="166,238 298,238 232,332" fill="#eddcc4"/>
+  <ellipse cx="232" cy="292" rx="24" ry="17" fill="#2b1e18"/>
+  <path d="M202 312 A30 24 0 0 0 232 330" fill="none" stroke="#543824" stroke-width="8" stroke-linecap="round"/>
+  <path d="M262 312 A30 24 0 0 1 232 330" fill="none" stroke="#543824" stroke-width="8" stroke-linecap="round"/>
+  <!-- whiskers -->
+  <path d="M150 282 L96 272 M152 300 L102 304 M314 282 L368 272 M312 300 L362 304" stroke="#eddcc4" stroke-width="5" stroke-linecap="round"/>
+  <!-- wide amber eyes -->
+  <circle cx="172" cy="202" r="31" fill="#f59e0b"/>
+  <circle cx="292" cy="202" r="31" fill="#f59e0b"/>
+  <circle cx="172" cy="202" r="16" fill="#2b1e18"/>
+  <circle cx="292" cy="202" r="16" fill="#2b1e18"/>
+  <circle cx="183" cy="189" r="9" fill="#ffffff"/>
+  <circle cx="303" cy="189" r="9" fill="#ffffff"/>
+  <!-- blush -->
+  <ellipse cx="132" cy="262" rx="20" ry="11" fill="#fda4af" opacity="0.8"/>
+  <ellipse cx="332" cy="262" rx="20" ry="11" fill="#fda4af" opacity="0.8"/>
 </svg>
 """
 
 
 def draw_mascot(img: Image.Image, cx, cy, size, wave=0.0, blink=False):
-    """Versi raster Panta. size = lebar badan; wave 0..1 mengangkat tangan kanan."""
-    u = size / 480.0  # satuan mengikuti viewBox SVG
+    """Versi raster musang penjaga malam. size = lebar badan; wave 0..1."""
+    u = size / 480.0
 
     def X(v):
         return cx + (v - 240) * u
@@ -300,69 +341,91 @@ def draw_mascot(img: Image.Image, cx, cy, size, wave=0.0, blink=False):
 
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
-    # cincin radar putus-putus di belakang
-    for i in range(28):
-        a = math.radians(i * 360 / 28)
-        px, py = X(240) + S(196) * math.cos(a), Y(238) + S(196) * math.sin(a)
-        r = S(6)
-        d.ellipse([px - r, py - r, px + r, py + r], fill=(153, 246, 228, 255))
-    d.ellipse([X(240 - 158), Y(238 - 158), X(240 + 158), Y(238 + 158)],
-              outline=(204, 251, 241, 255), width=max(2, int(S(10))))
-    # antena
-    d.line([X(240), Y(96), X(262), Y(58), X(282), Y(42)], fill=TEAL_DARK + (255,),
-           width=max(3, int(S(14))), joint="curve")
-    for (vx, vy, vr, col) in [(292, 40, 22, AMBER), (285, 33, 7, (255, 251, 235))]:
+    # bintang + bulan sabit
+    for vx, vy, vr, col in [(52, 70, 6, (153, 246, 228)), (110, 38, 4, MINT_SOFT),
+                            (428, 52, 5, (153, 246, 228))]:
         d.ellipse([X(vx - vr), Y(vy - vr), X(vx + vr), Y(vy + vr)], fill=col + (255,))
+    d.ellipse([X(378), Y(96), X(446), Y(164)], fill=(253, 230, 138, 255))
+    d.ellipse([X(398), Y(88), X(458), Y(156)], fill=(0, 0, 0, 0))
+    # ekor bergaris melengkung (segmen cokelat/gelap bergantian)
+    tail_pts = [(330, 402), (400, 396), (436, 340), (438, 268), (416, 212), (372, 186)]
+    for i in range(len(tail_pts) - 1):
+        col = FUR if i % 2 == 0 else FUR_DARK
+        d.line([X(tail_pts[i][0]), Y(tail_pts[i][1]),
+                X(tail_pts[i + 1][0]), Y(tail_pts[i + 1][1])],
+               fill=col + (255,), width=max(4, int(S(52))), joint="curve")
+        vx, vy = tail_pts[i + 1]
+        r = S(26)
+        d.ellipse([X(vx) - r, Y(vy) - r, X(vx) + r, Y(vy) + r], fill=col + (255,))
     # kaki
-    for vx in (176, 304):
-        d.ellipse([X(vx - 46), Y(404), X(vx + 46), Y(444)], fill=TEAL_DARK + (255,))
-    # lengan kiri turun, kanan melambai sesuai `wave`
-    d.line([X(112), Y(292), X(72), Y(330), X(58), Y(362)], fill=TEAL + (255,),
-           width=max(4, int(S(34))), joint="curve")
-    hand_y = 262 - wave * 64
-    d.line([X(368), Y(292), X(412), Y(292 - wave * 40), X(428), Y(hand_y - 56)],
-           fill=TEAL + (255,), width=max(4, int(S(34))), joint="curve")
-    for (vx, vy) in [(58, 368), (428, hand_y - 64)]:
-        r = S(24)
-        d.ellipse([X(vx) - r, Y(vy) - r, X(vx) + r, Y(vy) + r], fill=(20, 184, 166, 255))
-    # pod samping
-    for vx in (104, 376):
-        d.ellipse([X(vx - 34), Y(204), X(vx + 34), Y(272)], fill=TEAL_DARK + (255,))
-        d.ellipse([X(vx - 16), Y(222), X(vx + 16), Y(254)], fill=MINT + (255,))
-    # badan kubah (gradasi vertikal)
+    for vx in (168, 296):
+        d.ellipse([X(vx - 50), Y(414), X(vx + 50), Y(454)], fill=FUR_DARK + (255,))
+    # lengan
+    d.line([X(128), Y(300), X(88), Y(340), X(66), Y(378)], fill=FUR + (255,),
+           width=max(4, int(S(38))), joint="curve")
+    hand_y = 262 - wave * 76
+    d.line([X(336), Y(296), X(392), Y(296 - wave * 44), X(404), Y(hand_y - 66)],
+           fill=FUR + (255,), width=max(4, int(S(38))), joint="curve")
+    for vx, vy in [(64, 386), (406, hand_y - 76)]:
+        r = S(26)
+        d.ellipse([X(vx) - r, Y(vy) - r, X(vx) + r, Y(vy) + r], fill=FUR_DARK + (255,))
+    # badan
     body_mask = Image.new("L", img.size, 0)
     bm = ImageDraw.Draw(body_mask)
-    bm.pieslice([X(104), Y(110), X(376), Y(382)], start=180, end=360, fill=255)
-    bm.rounded_rectangle([X(104), Y(246), X(376), Y(424)], radius=S(24), fill=255)
-    body_grad = gradient(img.width, img.height, (20, 184, 166), TEAL, diagonal=False)
+    bm.pieslice([X(116), Y(166), X(348), Y(398)], start=180, end=360, fill=255)
+    bm.rounded_rectangle([X(116), Y(282), X(348), Y(444)], radius=S(24), fill=255)
+    body_grad = gradient(img.width, img.height, (168, 124, 79), FUR, diagonal=False)
     layer.paste(body_grad, (0, 0), body_mask)
     d = ImageDraw.Draw(layer)
-    # panel perut + pengukur kuota
-    rr(d, [X(160), Y(316), X(320), Y(398)], S(41), fill=(240, 253, 250, 255))
-    d.arc([X(192), Y(324), X(288), Y(420)], start=180, end=360,
-          fill=MINT_SOFT + (255,), width=max(3, int(S(17))))
-    d.arc([X(192), Y(324), X(288), Y(420)], start=180, end=292,
-          fill=AMBER + (255,), width=max(3, int(S(17))))
-    d.ellipse([X(230), Y(362), X(250), Y(382)], fill=TEAL_DARK + (255,))
-    # mata lensa radar
+    # perut + pengukur kuota
+    d.ellipse([X(156), Y(300), X(308), Y(432)], fill=FUR_LIGHT + (255,))
+    d.arc([X(184), Y(344), X(280), Y(440)], start=180, end=360,
+          fill=MINT_SOFT + (255,), width=max(3, int(S(16))))
+    d.arc([X(184), Y(344), X(280), Y(440)], start=180, end=292,
+          fill=AMBER + (255,), width=max(3, int(S(16))))
+    d.ellipse([X(222), Y(382), X(242), Y(402)], fill=FUR_DARK + (255,))
+    # telinga
+    for pts, inner in [([(118, 168), (142, 58), (216, 140)], [(145, 150), (158, 92), (196, 138)]),
+                       ([(346, 168), (322, 58), (248, 140)], [(319, 150), (306, 92), (268, 138)])]:
+        d.polygon([(X(a), Y(b)) for a, b in pts], fill=FUR_DARK + (255,))
+        d.polygon([(X(a), Y(b)) for a, b in inner], fill=(253, 186, 190, 255))
+    # kepala
+    head_mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(head_mask).ellipse([X(104), Y(100), X(360), Y(324)], fill=255)
+    head_grad = gradient(img.width, img.height, (168, 124, 79), FUR, diagonal=False)
+    layer.paste(head_grad, (0, 0), head_mask)
+    d = ImageDraw.Draw(layer)
+    # topeng gelap (dipotong bentuk kepala)
+    mask_layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    md = ImageDraw.Draw(mask_layer)
+    md.rectangle([X(104), Y(150), X(360), Y(238)], fill=FUR_DARK + (255,))
+    mask_layer.putalpha(Image.composite(mask_layer.split()[3],
+                                        Image.new("L", img.size, 0), head_mask))
+    layer.alpha_composite(mask_layer)
+    d = ImageDraw.Draw(layer)
+    # moncong krem + hidung + senyum + kumis
+    d.polygon([(X(166), Y(238)), (X(298), Y(238)), (X(232), Y(332))], fill=FUR_LIGHT + (255,))
+    d.ellipse([X(208), Y(275), X(256), Y(309)], fill=NOSE + (255,))
+    d.arc([X(202), Y(298), X(232), Y(334)], start=25, end=155,
+          fill=FUR_DARK + (255,), width=max(3, int(S(8))))
+    d.arc([X(232), Y(298), X(262), Y(334)], start=25, end=155,
+          fill=FUR_DARK + (255,), width=max(3, int(S(8))))
+    for a, b, c, e in [(150, 282, 96, 272), (152, 300, 102, 304),
+                       (314, 282, 368, 272), (312, 300, 362, 304)]:
+        d.line([X(a), Y(b), X(c), Y(e)], fill=FUR_LIGHT + (255,),
+               width=max(2, int(S(5))))
+    # mata amber awas / kedip
     if blink:
-        d.arc([X(186), Y(196), X(294), Y(252)], start=15, end=165,
-              fill=TEAL_DEEP + (255,), width=max(3, int(S(11))))
+        for vx in (172, 292):
+            d.arc([X(vx - 30), Y(184), X(vx + 30), Y(224)], start=15, end=165,
+                  fill=FUR_LIGHT + (255,), width=max(3, int(S(10))))
     else:
-        d.ellipse([X(168), Y(146), X(312), Y(290)], fill=PAPER + (255,),
-                  outline=TEAL_DARK + (255,), width=max(2, int(S(8))))
-        d.ellipse([X(194), Y(172), X(286), Y(264)], outline=(153, 246, 228, 255),
-                  width=max(2, int(S(8))))
-        d.pieslice([X(194), Y(172), X(286), Y(264)], start=-90, end=-38,
-                   fill=MINT + (140,))
-        d.ellipse([X(216), Y(194), X(264), Y(242)], fill=TEAL + (255,))
-        d.ellipse([X(229), Y(207), X(251), Y(229)], fill=TEAL_DEEP + (255,))
-        d.ellipse([X(244), Y(196), X(260), Y(212)], fill=PAPER + (255,))
-    # rona + senyum
-    for vx in (152, 328):
-        d.ellipse([X(vx - 22), Y(280), X(vx + 22), Y(304)], fill=(253, 164, 175, 215))
-    d.arc([X(216), Y(282), X(264), Y(320)], start=25, end=155,
-          fill=TEAL_DEEP + (255,), width=max(3, int(S(9))))
+        for vx in (172, 292):
+            d.ellipse([X(vx - 31), Y(171), X(vx + 31), Y(233)], fill=AMBER + (255,))
+            d.ellipse([X(vx - 16), Y(186), X(vx + 16), Y(218)], fill=NOSE + (255,))
+            d.ellipse([X(vx + 2), Y(180), X(vx + 20), Y(198)], fill=PAPER + (255,))
+    for vx in (132, 332):
+        d.ellipse([X(vx - 20), Y(251), X(vx + 20), Y(273)], fill=(253, 164, 175, 205))
     img.alpha_composite(layer)
 
 
@@ -461,7 +524,7 @@ def _draw_phone_canvas(img, x, y, w, h, variant="dashboard", animate=1.0):
     rr(sd, [sw / 2 - 62, 16, sw / 2 + 62, 40], 12, fill=INK)
     draw_logo_mark(screen, 34, 58, 62, radius_ratio=0.3)
     sd = ImageDraw.Draw(screen)
-    sd.text((112, 62), "Pantau Muse", font=font(33, bold=True), fill=PAPER)
+    sd.text((112, 62), "Musang Online", font=font(33, bold=True), fill=PAPER)
     sd.text((112, 104), "4 accounts · all watched", font=font(22), fill=MINT_SOFT)
     # lonceng
     bx, by = sw - 78, 66
@@ -640,7 +703,7 @@ def make_social() -> Image.Image:
     draw_logo_mark(img, 84 * SS, 76 * SS, 118 * SS)
     d = ImageDraw.Draw(img)
     d.text((228 * SS, 88 * SS), NAME, font=font(58 * SS, bold=True), fill=PAPER)
-    d.text((232 * SS, 158 * SS), "Quota radar for your Muse accounts",
+    d.text((232 * SS, 158 * SS), "Muse you musti liat, Muse watcher",
            font=font(29 * SS), fill=MINT)
     draw_text_block(d, (88 * SS, 268 * SS), TAGLINE, font(36 * SS),
                     MINT_SOFT, 700 * SS, leading=1.35)
@@ -704,7 +767,7 @@ def gif_scene(variant: str, t: float, frame: int) -> Image.Image:
     titles = {
         "dashboard": ("1 · One dashboard", "Quota and resets for every account you own."),
         "alert": ("2 · Low-quota alert", "A nudge before an account runs dry."),
-        "peer": ("3 · Peer watch",
+        "peer": ("3 · Mutual watch",
                  "Accounts watch each other, so none goes unnoticed."),
     }
     title, sub = titles[variant]

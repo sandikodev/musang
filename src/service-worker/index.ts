@@ -2,7 +2,7 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 
-const CACHE = `pantau-akun-muse-${version}`;
+const CACHE = `musang-online-${version}`;
 const ASSETS = [...immutable, ...assets];
 
 self.addEventListener('install', (event) => {
@@ -48,13 +48,13 @@ self.addEventListener('push', (event) => {
 	} catch {
 		payload = { body: event.data?.text() ?? '' };
 	}
-	const title = payload.title ?? 'Pantau Akun Muse';
+	const title = payload.title ?? 'Musang Online';
 	event.waitUntil(
 		scope.registration.showNotification(title, {
 			body: payload.body ?? 'Ada peringatan kuota.',
 			icon: '/icon-192.png',
 			badge: '/icon-192.png',
-			tag: payload.alertId ?? 'pantau-akun-muse',
+			tag: payload.alertId ?? 'musang-online',
 			data: { url: payload.url ?? '/' }
 		})
 	);

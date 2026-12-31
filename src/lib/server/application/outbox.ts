@@ -308,7 +308,7 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 			}
 			const keys: VapidKeys = vapid;
 			const payload = JSON.stringify({
-				title: 'Pantau Akun Muse',
+				title: 'Musang Online',
 				body: text,
 				url: '/',
 				alertId: alert.id
@@ -358,7 +358,7 @@ export async function processOutbox(db: Db, deps: OutboxDeps = {}): Promise<Outb
 		if (delivery.channel === 'email') {
 			const sent = await sendEmailWebhook(
 				delivery.target ?? '',
-				'Peringatan Pantau Akun Muse',
+				'Peringatan Musang Online',
 				text,
 				fetchFn,
 				deps.emailWebhook

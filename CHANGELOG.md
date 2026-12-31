@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- Nothing yet — this section collects changes since 0.1.0.
+- Renamed the project to **Musang Online** — _“Muse you musti liat, Muse
+  watcher”_ (formerly “Pantau Akun Muse” during development): new civet
+  mascot, logo, banner, demo GIF, and repository name `musang-online`.
 
 ## [0.1.0] - 2026-12-31
 
@@ -60,5 +62,5 @@ cookies.
   invitations, generate secrets and VAPID keys, verify/snapshot the
   database, sweep alerts — all via `bun run …` scripts.
 
-[Unreleased]: https://github.com/sandikodev/pantau-akun-muse/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/sandikodev/pantau-akun-muse/releases/tag/v0.1.0
+[Unreleased]: https://github.com/sandikodev/musang-online/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sandikodev/musang-online/releases/tag/v0.1.0

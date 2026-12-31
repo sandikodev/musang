@@ -1,18 +1,18 @@
-# Konfigurasi gitleaks untuk Pantau Akun Muse.
+# Konfigurasi gitleaks untuk Musang Online.
 # Memakai rule bawaan gitleaks (extend) ditambah allowlist sempit untuk
 # placeholder dokumentasi, dummy CI/test, dan hash integritas lockfile.
 # Jangan menambahkan allowlist untuk secret asli; rotasi secret-nya dan
 # bersihkan riwayat git bila terlanjur ter-commit. Secret asli juga tidak
 # boleh ditaruh di file test.
-title = "Pantau Akun Muse"
+title = "Musang Online"
 
 [extend]
 useDefault = true
 
 # Rule khusus: assignment literal panjang untuk nama secret proyek ini.
 [[rules]]
-id = "pantau-secret-assignment"
-description = "Assignment literal untuk secret Pantau Akun Muse"
+id = "musang-secret-assignment"
+description = "Assignment literal untuk secret Musang Online"
 regex = '''(?i)(?:BETTER_AUTH_SECRET|PAIRING_MASTER_SECRET|SETUP_TOKEN|VAPID_PRIVATE_KEY|TELEGRAM_BOT_TOKEN|EMAIL_WEBHOOK_TOKEN|CLOUDFLARED_TUNNEL_TOKEN|LITESTREAM_SECRET_ACCESS_KEY)\s*[:=]\s*["']?([A-Za-z0-9_\-+/=.]{16,})["']?'''
 secretGroup = 1
 keywords = [
@@ -29,7 +29,7 @@ keywords = [
 # Pengecualian hanya untuk rule khusus di atas: referensi environment
 # (env.NAMA_SECRET) dan fixture dummy di file test.
 [[rules.allowlists]]
-description = "Referensi env dan fixture test untuk rule pantau-secret-assignment"
+description = "Referensi env dan fixture test untuk rule musang-secret-assignment"
 paths = [
   '''\.test\.ts$''',
 ]

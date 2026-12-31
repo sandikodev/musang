@@ -50,8 +50,8 @@ export function createAuth(db: Db) {
 		rateLimit: { enabled: true, window: 60, max: 30 },
 		advanced: { useSecureCookies: url.protocol === 'https:' },
 		plugins: [
-			twoFactor({ issuer: 'Pantau Akun Muse' }),
-			passkey({ rpID: url.hostname, rpName: 'Pantau Akun Muse', origin: config.BETTER_AUTH_URL })
+			twoFactor({ issuer: 'Musang Online' }),
+			passkey({ rpID: url.hostname, rpName: 'Musang Online', origin: config.BETTER_AUTH_URL })
 		],
 		databaseHooks: {
 			user: {

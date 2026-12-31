@@ -1,4 +1,4 @@
-# Contributing to Pantau Akun Muse
+# Contributing to Musang Online
 
 Thanks for helping! Code, documentation, translations, and check-in clients
 are all welcome. This guide is short because the rules are few — but they
@@ -47,8 +47,8 @@ see the ADRs in [docs/adr/](docs/adr/0001-stack-opsi-a.md).
 You need Bun 1.4.4 and nothing else.
 
 ```sh
-git clone https://github.com/sandikodev/pantau-akun-muse.git
-cd pantau-akun-muse
+git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
 bun install --frozen-lockfile
 cp .env.example .env   # local values; see docs/configuration.md
 bun run db:migrate

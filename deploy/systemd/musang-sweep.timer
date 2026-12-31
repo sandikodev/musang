@@ -1,5 +1,5 @@
 [Unit]
-Description=Jalankan sweep Pantau Akun Muse tiap menit
+Description=Jalankan sweep Musang Online tiap menit
 
 [Timer]
 OnBootSec=1min

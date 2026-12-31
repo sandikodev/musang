@@ -19,8 +19,8 @@ Rules that apply everywhere:
 
 | Variable                | Example (placeholder)        | Notes                                                                                                                                                                                     |
 | ----------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DOMAIN`                | `pantau.example.com`         | Public domain, **without** `https://`. Used by Caddy for automatic HTTPS and by Compose to build the app origin. DNS must point at the server before certificates can be issued.          |
-| `BETTER_AUTH_URL`       | `https://pantau.example.com` | Exact public URL; must match `DOMAIN`. Passkeys are bound to this domain — changing it later invalidates registered passkeys. Locally: `http://localhost:3000`.                           |
+| `DOMAIN`                | `musang.example.com`         | Public domain, **without** `https://`. Used by Caddy for automatic HTTPS and by Compose to build the app origin. DNS must point at the server before certificates can be issued.          |
+| `BETTER_AUTH_URL`       | `https://musang.example.com` | Exact public URL; must match `DOMAIN`. Passkeys are bound to this domain — changing it later invalidates registered passkeys. Locally: `http://localhost:3000`.                           |
 | `BETTER_AUTH_SECRET`    | `<random, ≥ 32 chars>`       | Signs auth/session data. Changing it invalidates existing sessions.                                                                                                                       |
 | `SETUP_TOKEN`           | `<random, ≥ 16 chars>`       | One-time gate for creating the first admin at `/setup`. Keep it secret even after setup.                                                                                                  |
 | `PAIRING_MASTER_SECRET` | `<random, ≥ 32 chars>`       | Master secret from which every pairing token secret is derived. Changing it invalidates **all** pairing tokens (every profile must be re-paired). See [`pairing-api.md`](pairing-api.md). |
@@ -68,7 +68,7 @@ directly on the server. See [`deploy-vps.md`](deploy-vps.md) and
 
 | Variable                       | Example (placeholder)                           | Notes                                                                                                    |
 | ------------------------------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `LITESTREAM_BUCKET`            | `pantau-backups`                                | Bucket name. Empty disables backup.                                                                      |
+| `LITESTREAM_BUCKET`            | `musang-backups`                                | Bucket name. Empty disables backup.                                                                      |
 | `LITESTREAM_REGION`            | `auto`                                          | `auto` for Cloudflare R2; the bucket's region for AWS S3.                                                |
 | `LITESTREAM_ENDPOINT`          | `https://<account-id>.r2.cloudflarestorage.com` | R2 endpoint as shown; leave empty for AWS S3.                                                            |
 | `LITESTREAM_ACCESS_KEY_ID`     | `<access-key-id>`                               | Secret-adjacent; bucket-scoped key only.                                                                 |

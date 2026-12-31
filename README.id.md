@@ -1,28 +1,29 @@
 <p align="center">
 	<img
 		src="docs/assets/banner.png"
-		alt="Pantau Akun Muse — dashboard ramah yang menjaga akun-akun Muse Anda"
+		alt="Musang Online — dashboard ramah yang menjaga akun-akun Muse Anda"
 		width="100%"
 	>
 </p>
 
 <p align="center">
-	<img src="docs/assets/logo.svg" alt="Logo Pantau Akun Muse" width="96">
+	<img src="docs/assets/logo.svg" alt="Logo Musang Online" width="96">
 </p>
 
-<h1 align="center">Pantau Akun Muse</h1>
+<h1 align="center">Musang Online — Muse you musti liat, Muse watcher</h1>
 
 <p align="center">
 	<strong
-		>Satu dashboard mobile-first yang tenang untuk semua akun Muse Anda —<br>
-		kuota, status, dan saling pantau, tanpa pernah menyerahkan kata sandi.</strong
+		>Pantau kuota banyak akun Muse: satu dashboard mobile-first yang tenang<br>
+		untuk semua akun Meta Muse (muse.ai) Anda — pemakaian mingguan,<br>
+		token tambahan, hitung mundur reset, dan saling pantau, tanpa kata sandi.</strong
 	>
 </p>
 
 <p align="center">
-	<a href="https://github.com/sandikodev/pantau-akun-muse/actions/workflows/ci.yml"
+	<a href="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml"
 		><img
-			src="https://github.com/sandikodev/pantau-akun-muse/actions/workflows/ci.yml/badge.svg"
+			src="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml/badge.svg"
 			alt="Status CI"
 		></a
 	>
@@ -47,12 +48,23 @@
 </p>
 
 <p align="center">
-	<img src="docs/assets/demo.gif" alt="Demo singkat dashboard Pantau Akun Muse" width="720">
+	<img src="docs/assets/demo.gif" alt="Demo singkat dashboard Musang Online" width="720">
 </p>
 
-> Versi Bahasa Indonesia yang ringkas. Dokumentasi utama berbahasa Inggris
-> ada di [README.md](README.md); antarmuka aplikasi saat ini berbahasa
-> Indonesia.
+> 🦝 **Kenapa “Musang”?** Musang adalah penjaga malam bermata awas yang
+> tetap terjaga saat yang lain tidur. Namanya permainan kata:
+> **“Muse you musti liat”** — Muse yang mesti dilihat, karena Muse yang
+> tidak dilihat kuotanya habis diam-diam. Jadi si musang tetap online dan
+> mengawasi semua Muse Anda: **Muse watcher** sejati. Dokumentasi utama
+> berbahasa Inggris ada di [README.md](README.md); antarmuka aplikasi saat
+> ini berbahasa Indonesia.
+
+## Cek kuota & sisa token Muse
+
+Mencari **tracker kuota Muse** yang bisa di-host sendiri — persen
+pemakaian mingguan, token tambahan, hitung mundur reset mingguan, dan
+alert untuk **banyak akun Muse** sekaligus? Itulah Musang Online, tanpa
+menyimpan kata sandi atau cookie sesi Muse apa pun.
 
 ## Kenapa proyek ini ada
 
@@ -61,7 +73,7 @@ atau per anggota tim — pertanyaannya selalu sama: _akun mana yang kuotanya
 masih ada? Kapan reset? Siapa yang sibuk, siapa yang siap, data siapa yang
 sudah basi?_ Mengecek satu per satu dari HP itu melelahkan.
 
-Pantau Akun Muse menaruh semua akun dalam satu layar, terurut dari yang
+Musang Online menaruh semua akun dalam satu layar, terurut dari yang
 paling siap, dan membiarkan akun-akun itu saling memantau: kuota menipis,
 kritis, atau berhenti melapor akan memicu alert ke orang yang perlu tahu.
 Semua itu **tanpa pernah meminta, menerima, atau menyimpan kata sandi
@@ -69,11 +81,7 @@ maupun cookie sesi muse.ai** — tiap akun melapor dengan token pairing
 bertanda tangan yang bisa dicabut.
 
 <p align="center">
-	<img
-		src="docs/assets/screenshot-dashboard.png"
-		alt="Dashboard Pantau Akun Muse di HP"
-		width="420"
-	>
+	<img src="docs/assets/screenshot-dashboard.png" alt="Dashboard Musang Online di HP" width="420">
 </p>
 
 ## Fitur
@@ -114,8 +122,8 @@ bertanda tangan yang bisa dicabut.
 Prasyarat hanya satu: [Bun](https://bun.sh) 1.4.4.
 
 ```sh
-git clone https://github.com/sandikodev/pantau-akun-muse.git
-cd pantau-akun-muse
+git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
 bun install --frozen-lockfile
 cp .env.example .env
 ```
@@ -144,8 +152,8 @@ Coba di komputer sendiri dengan satu perintah (cukup Docker — secret dibuat
 otomatis, aplikasi hanya di localhost, migrasi jalan saat start):
 
 ```sh
-git clone https://github.com/sandikodev/pantau-akun-muse.git
-cd pantau-akun-muse
+git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
 sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
 ```
 
@@ -310,12 +318,12 @@ dan klien check-in terutama. Baca [CONTRIBUTING.md](CONTRIBUTING.md) dan
 [SECURITY.md](SECURITY.md), bukan issue publik.
 
 <p align="center">
-	<img src="docs/assets/mascot.svg" alt="Maskot Pantau" width="140">
+	<img src="docs/assets/mascot.svg" alt="Maskot Musang" width="140">
 </p>
 
 ## Disclaimer
 
-Pantau Akun Muse adalah proyek open source independen. Proyek ini **tidak
+Musang Online adalah proyek open source independen. Proyek ini **tidak
 berafiliasi dengan, didukung oleh, atau disponsori oleh Meta** maupun tim
 produk Muse. Nama “Muse” disebut hanya untuk menjelaskan akun apa yang
 dibantu dipantau dashboard ini. Gunakan sesuai ketentuan layanan yang Anda

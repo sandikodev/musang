@@ -1,9 +1,9 @@
 #!/bin/sh
-# Deploy / update Pantau Akun Muse di VPS.
+# Deploy / update Musang Online di VPS.
 #
 # Pakai dari direktori aplikasi sebagai user deploy:
 #   sh deploy/deploy.sh                                  # kode yang ada di direktori ini
-#   sh deploy/deploy.sh --arsip pantau-akun-muse-app.zip # dari arsip zip/tar.gz
+#   sh deploy/deploy.sh --arsip musang-online-app.zip # dari arsip zip/tar.gz
 #   sh deploy/deploy.sh --ekspor ekspor-space-v1.json    # impor 24 akun (instalasi pertama)
 #   sh deploy/deploy.sh --backup                         # sekalian aktifkan Litestream
 #
@@ -45,7 +45,7 @@ command -v docker >/dev/null 2>&1 || gagal "Docker belum terpasang. Jalankan dep
 docker compose version >/dev/null 2>&1 || gagal "Plugin docker compose tidak tersedia."
 [ -f .env ] || gagal ".env belum ada. Jalankan: sh deploy/buat-secret.sh --domain <domain> --email <email>"
 DOMAIN="$(env_nilai DOMAIN)"
-[ -n "$DOMAIN" ] && [ "$DOMAIN" != "pantau.contoh.id" ] ||
+[ -n "$DOMAIN" ] && [ "$DOMAIN" != "musang.contoh.id" ] ||
 	gagal "DOMAIN di .env masih kosong/contoh. Isi domain asli dulu."
 for kunci in BETTER_AUTH_SECRET SETUP_TOKEN PAIRING_MASTER_SECRET; do
 	[ -n "$(env_nilai "$kunci")" ] || gagal "$kunci kosong di .env. Jalankan deploy/buat-secret.sh."
@@ -95,7 +95,7 @@ APP_IMAGE_TAG="$TAG_BARU" GIT_SHA="$GIT_SHA" docker compose build app
 echo "== Snapshot database sebelum migrasi =="
 STAMP="$(date +%Y%m%d-%H%M%S)"
 SNAPSHOT=""
-if docker volume inspect pantau-akun-muse_app-data >/dev/null 2>&1; then
+if docker volume inspect musang-online_app-data >/dev/null 2>&1 || docker volume inspect pantau-akun-muse_app-data >/dev/null 2>&1; then # volume lama = instalasi sebelum rename
 	SNAPSHOT="backups/pra-deploy-${STAMP}.db"
 	if APP_IMAGE_TAG="$TAG_BARU" docker compose run --rm --no-deps \
 		--volume "$APP_DIR/backups:/backups" app \
@@ -109,7 +109,7 @@ fi
 
 rollback() {
 	echo "== ROLLBACK ke versi sebelumnya: $TAG_LAMA ==" >&2
-	if [ "$TAG_LAMA" = "$TAG_BARU" ] || ! docker image inspect "pantau-akun-muse:$TAG_LAMA" >/dev/null 2>&1; then
+	if [ "$TAG_LAMA" = "$TAG_BARU" ] || ! docker image inspect "musang-online:$TAG_LAMA" >/dev/null 2>&1; then
 		echo "Tidak ada image sebelumnya untuk rollback. Container dihentikan, data utuh." >&2
 		docker compose stop app sweep || true
 		return

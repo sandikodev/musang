@@ -1,16 +1,16 @@
 {
-	"name": "pantau-akun-muse",
+	"name": "musang-online",
 	"version": "0.1.0",
-	"description": "Self-hostable, mobile-first dashboard to watch every Muse account you own: quota, resets, peer watch, and alerts.",
+	"description": "Musang Online — Muse you musti liat, Muse watcher. Self-hosted, mobile-first quota watch for multiple Meta Muse (muse.ai) accounts: weekly usage, additional tokens, reset countdowns & mutual alerts. No Muse passwords or cookies stored.",
 	"license": "MIT",
 	"author": "sandikodev",
-	"homepage": "https://github.com/sandikodev/pantau-akun-muse",
+	"homepage": "https://github.com/sandikodev/musang-online",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/sandikodev/pantau-akun-muse.git"
+		"url": "git+https://github.com/sandikodev/musang-online.git"
 	},
 	"bugs": {
-		"url": "https://github.com/sandikodev/pantau-akun-muse/issues"
+		"url": "https://github.com/sandikodev/musang-online/issues"
 	},
 	"type": "module",
 	"packageManager": "bun@1.4.4",

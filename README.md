@@ -1,28 +1,29 @@
 <p align="center">
 	<img
 		src="docs/assets/banner.png"
-		alt="Pantau Akun Muse — a friendly dashboard that watches over your Muse accounts"
+		alt="Musang Online — a friendly dashboard that watches over your Muse accounts"
 		width="100%"
 	>
 </p>
 
 <p align="center">
-	<img src="docs/assets/logo.svg" alt="Pantau Akun Muse logo" width="96">
+	<img src="docs/assets/logo.svg" alt="Musang Online logo" width="96">
 </p>
 
-<h1 align="center">Pantau Akun Muse</h1>
+<h1 align="center">Musang Online — Muse you musti liat, Muse watcher</h1>
 
 <p align="center">
 	<strong
-		>One calm, mobile-first dashboard for all your Muse accounts —<br>
-		quota, status, and mutual watchfulness, without ever handing over a password.</strong
+		>Multi-account Muse quota watch: one calm, mobile-first dashboard for all<br>
+		your Meta Muse (muse.ai) accounts — weekly usage, additional tokens,<br>
+		reset countdowns, and mutual alerts, without ever handing over a password.</strong
 	>
 </p>
 
 <p align="center">
-	<a href="https://github.com/sandikodev/pantau-akun-muse/actions/workflows/ci.yml"
+	<a href="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml"
 		><img
-			src="https://github.com/sandikodev/pantau-akun-muse/actions/workflows/ci.yml/badge.svg"
+			src="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml/badge.svg"
 			alt="CI status"
 		></a
 	>
@@ -47,13 +48,24 @@
 </p>
 
 <p align="center">
-	<img src="docs/assets/demo.gif" alt="Short demo of the Pantau Akun Muse dashboard" width="720">
+	<img src="docs/assets/demo.gif" alt="Short demo of the Musang Online dashboard" width="720">
 </p>
 
-> **Pantau** means “to watch over” in Indonesian. This project was born in
-> Indonesia, its interface is currently in Bahasa Indonesia, and its
-> documentation speaks English first — with a full
+> 🦝 **Why “Musang”?** A _musang_ is a civet — Indonesia’s wide-eyed night
+> watchman, awake while everyone else sleeps. The name is a pun:
+> **“Muse you musti liat”** (_musti liat_ ≈ “you really have to look” in
+> colloquial Indonesian) — because a Muse you don’t look at is a Muse whose
+> quota quietly runs dry. So the civet stays online and watches every Muse
+> for you: a proper **Muse watcher**. Born in Indonesia; interface currently
+> in Bahasa Indonesia, documentation English-first with a full
 > [Bahasa Indonesia version](README.id.md) alongside.
+
+## Cek kuota & sisa token Muse (check Muse quota & remaining tokens)
+
+Looking for a self-hosted **Muse quota tracker** — weekly usage %,
+additional tokens, reset countdowns, and alerts across **multiple Muse
+accounts**? That is exactly what Musang Online does, without storing any
+Muse password or session cookie.
 
 ## Why this exists
 
@@ -63,7 +75,7 @@ still has quota? When does it reset? Who is busy, who is free, and whose data
 has gone stale?_ Checking each account one by one, on a phone, is nobody's
 idea of fun.
 
-Pantau Akun Muse puts every account on one screen, sorted by readiness, and
+Musang Online puts every account on one screen, sorted by readiness, and
 lets the accounts watch each other: when one account's quota runs low, goes
 critical, or stops reporting, the people who need to know get alerted. And it
 does all of this **without ever asking for, receiving, or storing a muse.ai
@@ -75,7 +87,7 @@ revocable pairing token.
 <p align="center">
 	<img
 		src="docs/assets/screenshot-dashboard.png"
-		alt="Pantau Akun Muse dashboard on mobile"
+		alt="Musang Online dashboard on mobile"
 		width="420"
 	>
 </p>
@@ -121,8 +133,8 @@ You need exactly one thing installed: [Bun](https://bun.sh) 1.4.4
 (`packageManager` in `package.json`, `mise.toml`).
 
 ```sh
-git clone https://github.com/sandikodev/pantau-akun-muse.git
-cd pantau-akun-muse
+git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
 bun install --frozen-lockfile
 cp .env.example .env
 ```
@@ -161,8 +173,8 @@ Try it on your own machine with one command (Docker only — secrets are
 generated for you, the app binds to localhost, migrations run on start):
 
 ```sh
-git clone https://github.com/sandikodev/pantau-akun-muse.git
-cd pantau-akun-muse
+git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
 sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
 ```
 
@@ -352,12 +364,12 @@ convention bans, and how to run the gates) and our
 [SECURITY.md](SECURITY.md), not public issues.
 
 <p align="center">
-	<img src="docs/assets/mascot.svg" alt="Pantau mascot" width="140">
+	<img src="docs/assets/mascot.svg" alt="Musang mascot" width="140">
 </p>
 
 ## Disclaimer
 
-Pantau Akun Muse is an independent open-source project. It is **not
+Musang Online is an independent open-source project. It is **not
 affiliated with, endorsed by, or sponsored by Meta** or the Muse product
 team. “Muse” is referenced only to describe which accounts this dashboard
 helps you monitor. Use it in line with the terms of the services you

@@ -1,22 +1,16 @@
 # GitHub About — repository settings checklist
 
 Copy-paste material for the repository's **About** panel and community
-settings on GitHub (`sandikodev/pantau-akun-muse`). This file is for the
+settings on GitHub (`sandikodev/musang-online`). This file is for the
 maintainer; it is not part of the product documentation.
 
 ## Description (≤ 350 characters)
 
 ```text
-Mobile-first, self-hosted dashboard to monitor all your Muse accounts — quota, status & mutual alerts — without ever storing a password. Invite-only passkey/TOTP auth, HMAC-signed pairing check-ins. SvelteKit 3 + Bun + SQLite, Docker/Caddy/Litestream. MIT.
+Musang Online — self-hosted, mobile-first quota watch for multiple Meta Muse (muse.ai) accounts — weekly usage %, additional tokens, reset countdowns & mutual alerts. Invite-only passkey/TOTP; no Muse passwords or cookies stored. Unofficial.
 ```
 
-Character count: 256 / 350.
-
-Shorter alternative, if a punchier line is preferred:
-
-```text
-Watch over all your Muse accounts from one calm, mobile-first dashboard — quota, status, mutual alerts, zero passwords stored. SvelteKit 3 + Bun, self-hosted with Docker. MIT.
-```
+Character count: 241 / 350.
 
 ## Website / homepage
 
@@ -30,26 +24,24 @@ at a private production instance.
 Suggested (GitHub allows up to 20):
 
 ```text
-sveltekit
-svelte
-bun
-typescript
-sqlite
-drizzle
-better-auth
-passkey
-totp
+muse-ai
+meta-muse
+muse
+quota
+quota-tracker
+usage-tracker
+ai-usage
+token-usage
+multi-account
 self-hosted
 dashboard
-monitoring
-quota
 pwa
-web-push
-docker
-caddy
-litestream
-indonesia
-open-source
+sveltekit
+bun
+sqlite
+passkey
+totp
+alerts
 ```
 
 ## Social preview

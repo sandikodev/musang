@@ -12,11 +12,11 @@ describe('buat-secret', () => {
 		const existing = parseEnvText(
 			'BETTER_AUTH_SECRET=secret-lama-yang-panjang-sekali-123456\nDOMAIN=lama.contoh.id\n'
 		);
-		const { text, filled } = await buildEnv(existing, { domain: 'pantau.contoh.id' });
+		const { text, filled } = await buildEnv(existing, { domain: 'musang.contoh.id' });
 		const parsed = parseEnvText(text);
 		expect(parsed.get('BETTER_AUTH_SECRET')).toBe('secret-lama-yang-panjang-sekali-123456');
-		expect(parsed.get('DOMAIN')).toBe('pantau.contoh.id');
-		expect(parsed.get('BETTER_AUTH_URL')).toBe('https://pantau.contoh.id');
+		expect(parsed.get('DOMAIN')).toBe('musang.contoh.id');
+		expect(parsed.get('BETTER_AUTH_URL')).toBe('https://musang.contoh.id');
 		expect((parsed.get('SETUP_TOKEN') ?? '').length).toBeGreaterThanOrEqual(32);
 		expect((parsed.get('PAIRING_MASTER_SECRET') ?? '').length).toBeGreaterThanOrEqual(32);
 		expect((parsed.get('VAPID_PUBLIC_KEY') ?? '').length).toBeGreaterThanOrEqual(80);
@@ -27,10 +27,10 @@ describe('buat-secret', () => {
 	test('menulis .env dengan izin 600', async () => {
 		const dir = mkdtempSync(join(tmpdir(), 'pantau-secret-'));
 		const path = join(dir, '.env');
-		const result = await writeEnvFile(path, { domain: 'pantau.contoh.id' });
+		const result = await writeEnvFile(path, { domain: 'musang.contoh.id' });
 		expect(result.created).toBe(true);
 		expect(statSync(path).mode & 0o777).toBe(0o600);
-		expect(readFileSync(path, 'utf8')).toContain('DOMAIN=pantau.contoh.id');
+		expect(readFileSync(path, 'utf8')).toContain('DOMAIN=musang.contoh.id');
 		// Menjalankan ulang tidak mengganti secret yang sudah dibuat.
 		const before = parseEnvText(readFileSync(path, 'utf8')).get('BETTER_AUTH_SECRET');
 		await writeEnvFile(path, {});

@@ -4,44 +4,63 @@
 	role="img"
 	aria-labelledby="title desc"
 >
-	<title id="title">Pantau Akun Muse</title>
+	<title id="title">Musang Online</title>
 	<desc id="desc">
-		Radar quota mark: concentric radar rings, a sweep, watched-account dots, and an outer quota arc.
+		A wide-eyed civet (musang) night-watchman face with a dark mask, amber eyes, and an outer quota
+		arc.
 	</desc>
 	<defs>
 		<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
 			<stop offset="0" stop-color="#0d6c64" />
-			<stop offset="1" stop-color="#094842" />
+			<stop offset="1" stop-color="#062f2c" />
 		</linearGradient>
+		<clipPath id="face"><ellipse cx="256" cy="256" rx="159" ry="143" /></clipPath>
 	</defs>
 	<rect width="512" height="512" rx="123" fill="url(#tile)" />
+	<circle cx="72" cy="82" r="8" fill="#ccfbf1" />
+	<circle cx="430" cy="62" r="10" fill="#ccfbf1" />
+	<circle cx="461" cy="410" r="7" fill="#ccfbf1" />
+	<circle cx="51" cy="379" r="7" fill="#ccfbf1" />
 	<!-- outer quota arc (~72%) -->
 	<path
-		d="M 256 64 A 192 192 0 1 1 67 289"
+		d="M 256 44 A 212 212 0 1 1 47 293"
 		fill="none"
 		stroke="#5eead4"
-		stroke-width="23"
+		stroke-width="20"
 		stroke-linecap="round"
 	/>
-	<!-- radar rings -->
-	<circle cx="256" cy="256" r="154" fill="none" stroke="#99f6e4" stroke-width="14" />
-	<circle cx="256" cy="256" r="105" fill="none" stroke="#99f6e4" stroke-width="14" />
-	<!-- sweep -->
-	<path d="M 256 256 L 256 102 A 154 154 0 0 1 377 161 Z" fill="#5eead4" opacity="0.35" />
-	<line
-		x1="256"
-		y1="256"
-		x2="377"
-		y2="161"
-		stroke="#5eead4"
-		stroke-width="15"
+	<!-- pointy ears -->
+	<polygon points="92,174 123,51 210,189" fill="#543824" />
+	<polygon points="420,174 389,51 302,189" fill="#543824" />
+	<polygon points="125,159 141,92 187,169" fill="#fdbabe" />
+	<polygon points="387,159 371,92 325,169" fill="#fdbabe" />
+	<!-- face -->
+	<ellipse cx="256" cy="256" rx="159" ry="143" fill="#926840" />
+	<g clip-path="url(#face)">
+		<rect x="97" y="159" width="318" height="92" fill="#543824" />
+	</g>
+	<!-- cream muzzle -->
+	<polygon points="169,266 343,266 256,410" fill="#eddcc4" />
+	<ellipse cx="256" cy="343" rx="28" ry="20" fill="#2b1e18" />
+	<path
+		d="M220 368 A36 28 0 0 0 256 392"
+		fill="none"
+		stroke="#543824"
+		stroke-width="8"
 		stroke-linecap="round"
 	/>
-	<!-- watched accounts -->
-	<circle cx="169" cy="189" r="23" fill="#f59e0b" />
-	<circle cx="358" cy="307" r="20" fill="#ffffff" />
-	<circle cx="215" cy="358" r="18" fill="#5eead4" />
-	<!-- centre -->
-	<circle cx="256" cy="256" r="33" fill="#ffffff" />
-	<circle cx="256" cy="256" r="16" fill="#094a44" />
+	<path
+		d="M292 368 A36 28 0 0 1 256 392"
+		fill="none"
+		stroke="#543824"
+		stroke-width="8"
+		stroke-linecap="round"
+	/>
+	<!-- wide amber eyes -->
+	<circle cx="177" cy="212" r="38" fill="#f59e0b" />
+	<circle cx="335" cy="212" r="38" fill="#f59e0b" />
+	<circle cx="177" cy="212" r="20" fill="#2b1e18" />
+	<circle cx="335" cy="212" r="20" fill="#2b1e18" />
+	<circle cx="190" cy="196" r="11" fill="#ffffff" />
+	<circle cx="348" cy="196" r="11" fill="#ffffff" />
 </svg>

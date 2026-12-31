@@ -8,7 +8,7 @@ import { parseEnvText, writeEnvFile } from './buat-secret';
  *
  *   bun run preview:tunnel
  *   bun run preview:tunnel -- --ekspor <path>/ekspor-space-v1.json
- *   bun run preview:tunnel -- --hostname pantau.contoh.id   (tunnel bernama)
+ *   bun run preview:tunnel -- --hostname musang.contoh.id   (tunnel bernama)
  *   bun run preview:tunnel -- --tanpa-tunnel                (lokal saja)
  *
  * Memakai .env.preview + data/preview.db yang terpisah dari dev/produksi.
@@ -105,7 +105,7 @@ export function parsePreviewArgs(args: string[]): PreviewOptions {
 				const hostname = nilai(arg, i++).toLowerCase();
 				if (!isValidHostname(hostname)) {
 					throw new Error(
-						`Hostname tidak valid: ${hostname}. Tulis tanpa https://, path, atau port, mis. pantau.contoh.id`
+						`Hostname tidak valid: ${hostname}. Tulis tanpa https://, path, atau port, mis. musang.contoh.id`
 					);
 				}
 				options.hostname = hostname;
@@ -153,12 +153,12 @@ export function updateEnvValues(path: string, values: Record<string, string>): v
 	chmodSync(path, 0o600);
 }
 
-const BANTUAN = `Preview Pantau Akun Muse lewat Cloudflare Tunnel.
+const BANTUAN = `Preview Musang Online lewat Cloudflare Tunnel.
 
 Pakai:
   bun run preview:tunnel
   bun run preview:tunnel -- --ekspor <path>/ekspor-space-v1.json
-  bun run preview:tunnel -- --hostname pantau.contoh.id
+  bun run preview:tunnel -- --hostname musang.contoh.id
   bun run preview:tunnel -- --tanpa-tunnel
 
 Pilihan:

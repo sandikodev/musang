@@ -33,14 +33,14 @@ describe('preview-tunnel', () => {
 	});
 
 	test('menolak hostname tidak valid', () => {
-		expect(isValidHostname('pantau.contoh.id')).toBe(true);
-		expect(isValidHostname('https://pantau.contoh.id')).toBe(false);
-		expect(isValidHostname('pantau.contoh.id:3000')).toBe(false);
-		expect(isValidHostname('pantau.contoh.id/path')).toBe(false);
-		expect(isValidHostname('-pantau.contoh.id')).toBe(false);
+		expect(isValidHostname('musang.contoh.id')).toBe(true);
+		expect(isValidHostname('https://musang.contoh.id')).toBe(false);
+		expect(isValidHostname('musang.contoh.id:3000')).toBe(false);
+		expect(isValidHostname('musang.contoh.id/path')).toBe(false);
+		expect(isValidHostname('-musang.contoh.id')).toBe(false);
 		expect(isValidHostname('localhost')).toBe(false);
-		expect(() => parsePreviewArgs(['--hostname', 'https://pantau.contoh.id'])).toThrow();
-		expect(parsePreviewArgs(['--hostname', 'Pantau.Contoh.ID']).hostname).toBe('pantau.contoh.id');
+		expect(() => parsePreviewArgs(['--hostname', 'https://musang.contoh.id'])).toThrow();
+		expect(parsePreviewArgs(['--hostname', 'Musang.Contoh.ID']).hostname).toBe('musang.contoh.id');
 	});
 
 	test('env preview tidak boleh menimpa .env produksi', () => {

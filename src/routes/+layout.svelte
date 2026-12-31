@@ -13,7 +13,7 @@ const navClass =
 <div class="mx-auto flex min-h-dvh w-full max-w-2xl flex-col px-4 pb-[env(safe-area-inset-bottom)]">
 	<header class="py-4">
 		<div class="flex items-center justify-between">
-			<a href="/" class="text-lg font-bold tracking-tight">Pantau Akun Muse</a>
+			<a href="/" class="text-lg font-bold tracking-tight">Musang Online</a>
 			{#if data.user}
 				<form method="POST" action="/logout">
 					<button

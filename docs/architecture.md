@@ -1,6 +1,6 @@
 # Architecture
 
-Pantau Akun Muse is a small, self-hosted, mobile-first dashboard for
+Musang Online is a small, self-hosted, mobile-first dashboard for
 monitoring multiple Muse accounts — quota, status, and mutual watchfulness —
 without ever storing a monitored account's password or session cookie.
 
