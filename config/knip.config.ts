@@ -21,6 +21,14 @@ const config: KnipConfig = {
 			// Tabel Better Auth dipakai lewat namespace schema oleh drizzle adapter.
 			ignoreIssues: { 'src/lib/server/schema.ts': ['exports'] }
 		},
+		'apps/cli': {
+			entry: ['src/**/*.test.ts'],
+			project: ['src/**/*.ts']
+		},
+		'apps/mcp': {
+			entry: ['src/**/*.test.ts'],
+			project: ['src/**/*.ts']
+		},
 		'apps/native': {
 			entry: ['shell/*.js', 'shell/*.test.ts'],
 			project: ['shell/*.js', 'shell/*.test.ts']

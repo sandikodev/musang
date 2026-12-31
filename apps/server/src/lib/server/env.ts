@@ -62,7 +62,12 @@ const EnvSchema = v.pipe(
 		EMAIL_WEBHOOK_TOKEN: optionalSecret,
 		EMAIL_ALERT_TO: v.optional(v.pipe(v.string(), v.email())),
 		// Hanya penanda konfigurasi backup untuk halaman admin; URL tidak diekspos.
-		LITESTREAM_REPLICA_URL: optionalSecret
+		LITESTREAM_REPLICA_URL: optionalSecret,
+		// Token bearer read-only untuk permukaan CLI/MCP (ADR 0008). Kosong =
+		// API permukaan nonaktif. Minimal 32 karakter bila diisi.
+		MUSANG_SURFACE_TOKEN: v.optional(
+			v.pipe(v.string(), v.minLength(32, 'MUSANG_SURFACE_TOKEN minimal 32 karakter'))
+		)
 	}),
 	v.check(
 		(input) => Boolean(input.VAPID_PUBLIC_KEY) === Boolean(input.VAPID_PRIVATE_KEY),
@@ -99,7 +104,8 @@ export function env(): Env {
 		EMAIL_WEBHOOK_URL: process.env.EMAIL_WEBHOOK_URL || undefined,
 		EMAIL_WEBHOOK_TOKEN: process.env.EMAIL_WEBHOOK_TOKEN || undefined,
 		EMAIL_ALERT_TO: process.env.EMAIL_ALERT_TO || undefined,
-		LITESTREAM_REPLICA_URL: process.env.LITESTREAM_REPLICA_URL || undefined
+		LITESTREAM_REPLICA_URL: process.env.LITESTREAM_REPLICA_URL || undefined,
+		MUSANG_SURFACE_TOKEN: process.env.MUSANG_SURFACE_TOKEN || undefined
 	});
 	if (!parsed.success) {
 		const issues = parsed.issues.map((issue) => issue.message).join('; ');

@@ -6,7 +6,8 @@
 		"./mailbox": "./src/mailbox.ts",
 		"./pairing": "./src/pairing.ts",
 		"./persona": "./src/persona.ts",
-		"./quota": "./src/quota.ts"
+		"./quota": "./src/quota.ts",
+		"./surface": "./src/surface.ts"
 	},
 	"name": "@musang/core",
 	"private": true,

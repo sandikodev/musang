@@ -75,6 +75,8 @@ apps/server/           SvelteKit + Bun server (workspace @musang/server)
   drizzle/             committed, hand-written, reviewed SQL migrations
   static/              PWA icons + manifest
 apps/native/           Tauri 2 shell (workspace @musang/native)
+apps/cli/              `musang` CLI read-only (workspace @musang/cli)
+apps/mcp/              MCP server stdio read-only (workspace @musang/mcp)
   src-tauri/           Rust core, identifier dev.sandiko.musang
   shell/               static instance-picker page bundled into native builds
 packages/core/         pure domain (@musang/core): quota, pairing,
@@ -88,7 +90,10 @@ docs/                  this file + ADRs (operational guides live with their code
 
 Dependency direction is enforced by dependency-cruiser (`bun run check:deps`):
 routes → application → `@musang/core`; UI components never import server
-code; the core package imports nothing from `apps/` or any framework. All timestamps are stored as
+code; the core package imports nothing from `apps/` or any framework;
+CLI/MCP never import `apps/server` — they are HTTP clients of the
+daemon's read-only `GET /api/v1/status` surface API (bearer surface
+token, no-store, labels instead of full emails). All timestamps are stored as
 UTC epoch milliseconds and displayed in Asia/Jakarta.
 
 ## Layered surfaces (ADR 0008)

@@ -56,6 +56,8 @@ Bun workspaces, one `bun.lock` at the root; root scripts delegate so
 apps/server/      SvelteKit + Bun server (@musang/server): src, static,
                   drizzle, operational scripts, .env.example
 apps/native/      Tauri 2 shell (@musang/native): src-tauri + shell
+apps/cli/         `musang` CLI read-only (@musang/cli)
+apps/mcp/         MCP server stdio read-only (@musang/mcp)
 packages/core/    pure domain core (@musang/core): quota, pairing,
                   persona/presence, mailbox contracts
 packages/brand/   brand assets + design tokens (@musang/brand, one source)
@@ -69,8 +71,9 @@ docs/             canonical architecture + ADRs + index (guides live with
 `packages/core` is the pure domain layer (ADR 0008): quota and pairing
 rules plus persona/presence and mailbox contracts, with no framework,
 auth, or storage imports. The server consumes it as `@musang/core`;
-future CLI/MCP surfaces consume the same package instead of duplicating
-domain logic.
+the CLI/MCP surfaces consume the same package and talk to the daemon
+over HTTP with a surface token (`MUSANG_SURFACE_TOKEN` server-side,
+`MUSANG_TOKEN` client-side); they never open the database.
 
 What remains at the root, and why each entry must stay there:
 

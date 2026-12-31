@@ -12,6 +12,26 @@
         "typescript": "6.0.3",
       },
     },
+    "apps/cli": {
+      "name": "@musang/cli",
+      "version": "0.1.0",
+      "bin": {
+        "musang": "./src/main.ts",
+      },
+      "dependencies": {
+        "@musang/core": "workspace:*",
+      },
+    },
+    "apps/mcp": {
+      "name": "@musang/mcp",
+      "version": "0.1.0",
+      "bin": {
+        "musang-mcp": "./src/main.ts",
+      },
+      "dependencies": {
+        "@musang/core": "workspace:*",
+      },
+    },
     "apps/native": {
       "name": "@musang/native",
       "version": "0.1.0",
@@ -119,7 +139,11 @@
 
     "@musang/brand": ["@musang/brand@workspace:packages/brand"],
 
+    "@musang/cli": ["@musang/cli@workspace:apps/cli"],
+
     "@musang/core": ["@musang/core@workspace:packages/core"],
+
+    "@musang/mcp": ["@musang/mcp@workspace:apps/mcp"],
 
     "@musang/native": ["@musang/native@workspace:apps/native"],
 

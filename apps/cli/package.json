@@ -1,0 +1,17 @@
+{
+	"bin": {
+		"musang": "./src/main.ts"
+	},
+	"dependencies": {
+		"@musang/core": "workspace:*"
+	},
+	"description": "Musang Online CLI: read-only status permukaan daemon untuk terminal dan Termux",
+	"name": "@musang/cli",
+	"private": true,
+	"scripts": {
+		"start": "bun src/main.ts",
+		"test": "bun test src"
+	},
+	"type": "module",
+	"version": "0.1.0"
+}

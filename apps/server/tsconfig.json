@@ -30,7 +30,9 @@
 		"../../packages/core/src/**/*.ts",
 		"../native/shell/*.d.ts",
 		"../../config/knip.config.ts",
-		"../../config/dependency-cruiser.config.mjs"
+		"../../config/dependency-cruiser.config.mjs",
+		"../cli/src/**/*.ts",
+		"../mcp/src/**/*.ts"
 	],
 	"exclude": ["node_modules", "build", ".svelte-kit", "src/service-worker"]
 }

@@ -29,6 +29,7 @@ const PUBLIC_PREFIXES = [
 	'/undangan',
 	'/api/auth',
 	'/api/checkin',
+	'/api/v1',
 	'/healthz',
 	'/readyz',
 	'/robots.txt'
@@ -39,7 +40,7 @@ const PUBLIC_PREFIXES = [
  * menjawab walau tabel sesi bermasalah, check-in memakai token pairing,
  * robots.txt statis.
  */
-const SKIP_SESSION_PREFIXES = ['/healthz', '/readyz', '/api/checkin', '/robots.txt'];
+const SKIP_SESSION_PREFIXES = ['/healthz', '/readyz', '/api/checkin', '/api/v1', '/robots.txt'];
 
 function matchesPrefix(path: string, prefixes: string[]): boolean {
 	return prefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));

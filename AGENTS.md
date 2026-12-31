@@ -17,6 +17,8 @@ the home of its community. Unofficial; not affiliated with Meta. Credit:
 ```text
 apps/server/      SvelteKit 3 + Bun server instance (src, static, drizzle)
 apps/native/      Tauri 2 desktop/mobile (src-tauri + shell instance picker)
+apps/cli/         `musang` CLI read-only (status/accounts/best/health)
+apps/mcp/         MCP server stdio read-only untuk agent/harness
 packages/core/    pure domain core (@musang/core): quota, pairing,
                   persona/presence, mailbox contracts — no framework
 packages/brand/   brand assets + design tokens — the one source

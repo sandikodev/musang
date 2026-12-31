@@ -1,0 +1,17 @@
+{
+	"bin": {
+		"musang-mcp": "./src/main.ts"
+	},
+	"dependencies": {
+		"@musang/core": "workspace:*"
+	},
+	"description": "Musang Online MCP server stdio read-only: status kuota untuk agent dan harness",
+	"name": "@musang/mcp",
+	"private": true,
+	"scripts": {
+		"start": "bun src/main.ts",
+		"test": "bun test src"
+	},
+	"type": "module",
+	"version": "0.1.0"
+}

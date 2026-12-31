@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Read-only surfaces (ADR 0008 stage 1): daemon `GET /api/v1/status`
+  behind a bearer surface token (`MUSANG_SURFACE_TOKEN`, endpoint
+  refuses when unset, labels instead of full emails, no-store),
+  `apps/cli` (`musang status|accounts|best|health`, token only from
+  `MUSANG_TOKEN` env, honest stubs for start/stop/restart/logs), and
+  `apps/mcp` stdio MCP server (`musang_status`, `accounts_list`,
+  `best_account`, `reset_times`, no write tools, no new dependencies).
+
 ### Changed
 
 - Pure domain extracted to `packages/core` (`@musang/core`, ADR 0008):

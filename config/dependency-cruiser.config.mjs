@@ -33,6 +33,14 @@ export default {
 			to: { path: '^apps/server/src/(routes|lib/ui)' }
 		},
 		{
+			name: 'permukaan-tanpa-server',
+			severity: 'error',
+			comment:
+				'CLI/MCP adalah klien daemon lewat HTTP; dilarang mengimpor apps/server atau membuka DB.',
+			from: { path: '^apps/(cli|mcp)' },
+			to: { path: '^apps/server' }
+		},
+		{
 			name: 'tanpa-sirkular',
 			severity: 'error',
 			comment: 'Dependensi sirkular dilarang.',
