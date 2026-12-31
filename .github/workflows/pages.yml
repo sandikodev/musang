@@ -102,7 +102,8 @@ jobs:
           path: |
             ${{ steps.lighthouse.outputs.resultsPath }}
             .lighthouseci
-          if-no-files-found: ignore
+          if-no-files-found: error
+          include-hidden-files: true
           retention-days: 14
 
   deploy:
