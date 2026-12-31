@@ -8,6 +8,9 @@ are enforced by tooling, so please read them before your first PR.
 > documentation is English-first. Issues and PRs in either language are
 > welcome.
 
+> Coding agents: start with [AGENTS.md](AGENTS.md) — the short canonical
+> rule set — then read this guide.
+
 ## The one-tool rule
 
 One tool per job, no exceptions:
