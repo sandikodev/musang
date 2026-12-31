@@ -1,6 +1,6 @@
 <script lang="ts">
 import mascotUrl from '@musang/brand/assets/mascot.svg';
-import { QUOTA_LABEL, quotaState } from '#lib/domain/quota';
+import { QUOTA_LABEL, quotaState } from '@musang/core/quota';
 import Alert from '#lib/ui/Alert.svelte';
 import Badge from '#lib/ui/Badge.svelte';
 import Card from '#lib/ui/Card.svelte';

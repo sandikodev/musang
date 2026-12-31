@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
+import { signCheckin } from '@musang/core/pairing';
+import type { ProfileSnapshot } from '@musang/core/quota';
 import { eq } from 'drizzle-orm';
-import { signCheckin } from '#lib/domain/pairing';
-import type { ProfileSnapshot } from '#lib/domain/quota';
 import { createDb, type Db } from '../db';
 import { migrate } from '../migrate';
 import { base64UrlEncode, generateVapidKeys, sendWebPush } from '../push/web-push';

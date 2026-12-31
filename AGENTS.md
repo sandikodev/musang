@@ -17,6 +17,8 @@ the home of its community. Unofficial; not affiliated with Meta. Credit:
 ```text
 apps/server/      SvelteKit 3 + Bun server instance (src, static, drizzle)
 apps/native/      Tauri 2 desktop/mobile (src-tauri + shell instance picker)
+packages/core/    pure domain core (@musang/core): quota, pairing,
+                  persona/presence, mailbox contracts — no framework
 packages/brand/   brand assets + design tokens — the one source
 deploy/           Dockerfile, compose, Caddy, Litestream, VPS/systemd
 tools/            dev/check tooling
@@ -27,8 +29,8 @@ docs/             canonical architecture + ADRs + index
 The `gh-pages` branch is an orphan Astro + Bun site (landing, docs,
 community) served at <https://sandikodev.github.io/musang/>. It shares no
 history with `main`; brand assets there must stay identical to
-`packages/brand/`. There is deliberately no `packages/core`: the domain is
-only used by the server (ADR 0007).
+`packages/brand/`. `packages/core` holds the pure domain (ADR 0008);
+surfaces consume it, it never imports `apps/`.
 
 ## Stack rules
 

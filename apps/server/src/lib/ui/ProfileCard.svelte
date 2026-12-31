@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type ProfileSnapshot, QUOTA_LABEL, quotaState } from '#lib/domain/quota';
+import { type ProfileSnapshot, QUOTA_LABEL, quotaState } from '@musang/core/quota';
 import Badge from './Badge.svelte';
 import Card from './Card.svelte';
 import { dataAge, formatPercent, formatTimestamp, relativeReset, remainingPercent } from './format';

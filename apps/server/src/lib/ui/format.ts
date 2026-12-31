@@ -1,4 +1,4 @@
-import { type ProfileSnapshot, quotaState } from '#lib/domain/quota';
+import { type ProfileSnapshot, quotaState } from '@musang/core/quota';
 
 /**
  * Presentasi murni untuk UI: semua angka diturunkan dari data nyata

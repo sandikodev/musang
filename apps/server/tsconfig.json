@@ -27,6 +27,7 @@
 		"../../tools/**/*.ts",
 		"../../deploy/*.test.ts",
 		"../../packages/brand/scripts/*.ts",
+		"../../packages/core/src/**/*.ts",
 		"../native/shell/*.d.ts",
 		"../../config/knip.config.ts",
 		"../../config/dependency-cruiser.config.mjs"

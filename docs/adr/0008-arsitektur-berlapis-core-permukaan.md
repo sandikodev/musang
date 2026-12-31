@@ -40,13 +40,13 @@ klien core ini; tidak ada logika bisnis duplikat per permukaan. Aturan
 kuota, otorisasi graf saling-pantau, siklus tugas, dan dedupe alert hidup
 sekali di domain, lalu dipakai GUI, CLI, MCP, dan bridge apa adanya.
 
-Secara fisik core hari ini adalah server SvelteKit + Bun di `apps/server`
-(domain murni di `src/lib/domain/`, use-case di `src/lib/server/`).
-Sesuai [ADR 0007](0007-struktur-monorepo.md) belum ada `packages/core`:
-ekstraksi paket dilakukan saat konsumen kedua yang nyata (CLI/MCP sebagai
-proses terpisah) benar-benar berbagi logika, dan konsumen itulah yang
-menentukan batas paketnya. "Core/daemon" di ADR ini adalah batas logis
-yang mengikat sejak sekarang, bukan janji struktur folder.
+Secara fisik domain murni kini hidup di `packages/core` (`@musang/core`:
+kuota, pairing, kontrak persona/presence dan mailbox), diekstrak dari
+server pada 31 Desember 2026 mendahului konsumen CLI/MCP agar batasnya
+jelas sebelum permukaan baru dibangun; ini menggantikan bagian
+"tidak ada `packages/core`" pada [ADR 0007](0007-struktur-monorepo.md).
+Daemon dan use-case tetap di `apps/server` (`src/lib/server/`); core
+tidak mengimpor `apps/`, framework, auth, atau storage.
 
 ### 2. Permukaan manusia: GUI web/APK dan CLI `musang`
 

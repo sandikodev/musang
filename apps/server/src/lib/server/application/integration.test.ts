@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { signCheckin } from '#lib/domain/pairing';
+import { signCheckin } from '@musang/core/pairing';
 import { createAuth } from '../auth';
 import { cookieHeaderFromSetCookie } from '../cookies';
 import { createDb, type Db } from '../db';

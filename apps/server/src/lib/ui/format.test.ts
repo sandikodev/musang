@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { ProfileSnapshot } from '#lib/domain/quota';
+import type { ProfileSnapshot } from '@musang/core/quota';
 import {
 	channelLabel,
 	dataAge,

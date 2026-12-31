@@ -1,9 +1,9 @@
 import { passkey } from '@better-auth/passkey';
+import { sha256Hex, timingSafeEqualHex } from '@musang/core/pairing';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { count, eq } from 'drizzle-orm';
-import { sha256Hex, timingSafeEqualHex } from '#lib/domain/pairing';
 import {
 	claimInviteUse,
 	claimSetupAdmin,

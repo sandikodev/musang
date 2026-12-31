@@ -272,7 +272,8 @@ Internet ──► Caddy (automatic HTTPS) ──► SvelteKit app on Bun ──
 SvelteKit 3 + Svelte 5 (runes) + TypeScript strict, Tailwind CSS v4,
 Valibot at every boundary, Better Auth (invite-only, passkey + TOTP),
 Drizzle over `bun:sqlite`. Routes stay thin and call application use-cases;
-the domain layer (quota rules, alerts, pairing HMAC) is pure and heavily
+the domain layer (`packages/core`, `@musang/core`: quota rules, alerts,
+pairing HMAC, persona/mailbox contracts) is pure and heavily
 tested; dependency direction is enforced by dependency-cruiser. Timestamps
 are stored as UTC epoch milliseconds and displayed in Asia/Jakarta.
 
@@ -284,7 +285,8 @@ native-bridge access (capabilities are `core:default` only, no
 `remote.urls`).
 
 The repo is a Bun-workspaces monorepo: `apps/server` (this app),
-`apps/native` (Tauri shell), `packages/brand` (assets + design tokens),
+`apps/native` (Tauri shell), `packages/core` (pure domain),
+`packages/brand` (assets + design tokens),
 `deploy/` (Docker/Caddy/Litestream/VPS), `tools/` and `config/` — root
 scripts (`bun run dev`, `bun run build`, `bun run verify`) delegate to the
 right workspace. Read more in [docs/architecture.md](docs/architecture.md)

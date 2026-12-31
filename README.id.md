@@ -241,7 +241,8 @@ Internet ──► Caddy (HTTPS otomatis) ──► aplikasi SvelteKit di Bun �
 SvelteKit 3 + Svelte 5 (runes) + TypeScript strict, Tailwind CSS v4,
 Valibot di semua boundary, Better Auth (invite-only, passkey + TOTP),
 Drizzle di atas `bun:sqlite`. Route tipis memanggil use-case application;
-domain (aturan kuota, alert, HMAC pairing) murni dan teruji; arah
+domain (`packages/core`, `@musang/core`: aturan kuota, alert, HMAC pairing,
+kontrak persona/mailbox) murni dan teruji; arah
 dependensi ditegakkan dependency-cruiser. Waktu disimpan epoch ms UTC,
 ditampilkan Asia/Jakarta. Shell native ada di `apps/native/src-tauri/` (inti Rust,
 identifier `dev.sandiko.musang`) dengan halaman pemilih instance terbundel
@@ -249,7 +250,8 @@ di `apps/native/shell/`; proyek Android/Apple hasil generate (`apps/native/src-t
 tidak di-commit dan dibuat ulang tiap build. Halaman instance remote tidak
 mendapat akses bridge native (capabilities hanya `core:default`, tanpa
 `remote.urls`). Repo ini monorepo Bun workspaces: `apps/server` (aplikasi
-ini), `apps/native` (shell Tauri), `packages/brand` (aset + token desain),
+ini), `apps/native` (shell Tauri), `packages/core` (domain murni),
+`packages/brand` (aset + token desain),
 `deploy/` (Docker/Caddy/Litestream/VPS), `tools/` dan `config/` — script
 root (`bun run dev`, `bun run build`, `bun run verify`) mendelegasikan ke
 workspace yang tepat. Selengkapnya di

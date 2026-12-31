@@ -1,6 +1,6 @@
+import { derivePairingSecret, formatPairingToken, sha256Hex } from '@musang/core/pairing';
 import { and, eq, isNull } from 'drizzle-orm';
 import * as v from 'valibot';
-import { derivePairingSecret, formatPairingToken, sha256Hex } from '#lib/domain/pairing';
 import type { Db } from '../db';
 import { env } from '../env';
 import * as schema from '../schema';

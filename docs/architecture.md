@@ -68,7 +68,6 @@ PWA icons, hand-written SQL migrations
 ```text
 apps/server/           SvelteKit + Bun server (workspace @musang/server)
   src/routes/          thin: load/action/endpoint → application use-cases
-  src/lib/domain/      pure: quota rules, alert rules, pairing HMAC
   src/lib/server/      auth, db, env, application (use-cases), Drizzle schema
   src/lib/ui/          presentational components
   src/service-worker/  caches shell/assets only, never private data
@@ -78,6 +77,8 @@ apps/server/           SvelteKit + Bun server (workspace @musang/server)
 apps/native/           Tauri 2 shell (workspace @musang/native)
   src-tauri/           Rust core, identifier dev.sandiko.musang
   shell/               static instance-picker page bundled into native builds
+packages/core/         pure domain (@musang/core): quota, pairing,
+                       persona/presence, mailbox contracts
 packages/brand/        brand assets + design tokens (@musang/brand, one source)
 deploy/                Dockerfile, compose, Caddyfile, Litestream, VPS scripts
 tools/                 dev/check tooling (preview tunnel, smoke, guard scripts)
@@ -86,8 +87,8 @@ docs/                  this file + ADRs (operational guides live with their code
 ```
 
 Dependency direction is enforced by dependency-cruiser (`bun run check:deps`):
-routes → application → domain; UI components never import server code; the
-domain layer imports nothing from the server. All timestamps are stored as
+routes → application → `@musang/core`; UI components never import server
+code; the core package imports nothing from `apps/` or any framework. All timestamps are stored as
 UTC epoch milliseconds and displayed in Asia/Jakarta.
 
 ## Layered surfaces (ADR 0008)

@@ -1,6 +1,6 @@
+import type { ProfileSnapshot, ProfileStatus } from '@musang/core/quota';
+import { sortByReadiness } from '@musang/core/quota';
 import { and, count, desc, eq, inArray, max } from 'drizzle-orm';
-import type { ProfileSnapshot, ProfileStatus } from '#lib/domain/quota';
-import { sortByReadiness } from '#lib/domain/quota';
 import type { Db } from '../db';
 import * as schema from '../schema';
 

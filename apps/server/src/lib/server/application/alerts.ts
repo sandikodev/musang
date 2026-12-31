@@ -1,5 +1,5 @@
+import { desiredAlerts, type ProfileSnapshot } from '@musang/core/quota';
 import { and, eq, inArray } from 'drizzle-orm';
-import { desiredAlerts, type ProfileSnapshot } from '#lib/domain/quota';
 import type { Db } from '../db';
 import * as schema from '../schema';
 import type { AlertChannels } from './shared';

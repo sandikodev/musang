@@ -12,6 +12,7 @@ COPY package.json bun.lock bunfig.toml ./
 COPY apps/server/package.json apps/server/package.json
 COPY apps/native/package.json apps/native/package.json
 COPY packages/brand/package.json packages/brand/package.json
+COPY packages/core/package.json packages/core/package.json
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build
@@ -29,12 +30,14 @@ COPY package.json bun.lock bunfig.toml ./
 COPY apps/server/package.json apps/server/package.json
 COPY apps/native/package.json apps/native/package.json
 COPY packages/brand/package.json packages/brand/package.json
+COPY packages/core/package.json packages/core/package.json
 RUN bun install --production --frozen-lockfile && rm -rf /root/.bun/install/cache
 COPY --from=build /app/apps/server/build ./apps/server/build
 # Yang dibutuhkan script operasional (migrasi, impor, sweep, cek DB) saja.
 COPY apps/server/drizzle ./apps/server/drizzle
 COPY apps/server/scripts ./apps/server/scripts
-COPY apps/server/src/lib/domain ./apps/server/src/lib/domain
+COPY packages/core/src ./packages/core/src
+COPY packages/core/package.json ./packages/core/package.json
 COPY apps/server/src/lib/server ./apps/server/src/lib/server
 RUN mkdir -p /data && chown -R bun:bun /app /data
 USER bun

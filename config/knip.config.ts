@@ -25,6 +25,10 @@ const config: KnipConfig = {
 			entry: ['shell/*.js', 'shell/*.test.ts'],
 			project: ['shell/*.js', 'shell/*.test.ts']
 		},
+		'packages/core': {
+			entry: ['src/index.ts', 'src/**/*.test.ts'],
+			project: ['src/**/*.ts']
+		},
 		'packages/brand': {
 			entry: ['scripts/*.ts'],
 			project: ['scripts/*.ts']

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Pure domain extracted to `packages/core` (`@musang/core`, ADR 0008):
+  quota rules and pairing HMAC moved out of the server unchanged, plus
+  persona/presence and mailbox handoff contracts with tested lifecycle
+  transitions. The server consumes the package; dependency-cruiser now
+  forbids core importing `apps/` or any framework/storage.
+
 ### Fixed
 
 - Code-review hardening (S7): atomic check-in writes with race-safe

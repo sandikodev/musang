@@ -1,6 +1,7 @@
 # ADR 0007 — Struktur monorepo: apps/, packages/, deploy/, tools/, config/
 
-Status: diterima (31 Desember 2026).
+Status: diterima (31 Desember 2026); bagian "tidak ada `packages/core`"
+digantikan ADR 0008 dan ekstraksi core 31 Desember 2026.
 
 ## Konteks
 

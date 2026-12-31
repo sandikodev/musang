@@ -1,12 +1,14 @@
-/** Aturan arah dependensi: routes -> application -> domain; ui tidak menyentuh server. */
+/** Aturan arah dependensi: routes -> application -> @musang/core; core murni, ui tidak menyentuh server. */
 export default {
 	forbidden: [
 		{
-			name: 'domain-murni',
+			name: 'core-murni',
 			severity: 'error',
-			comment: 'Domain tidak boleh mengimpor server, routes, atau UI.',
-			from: { path: '^apps/server/src/lib/domain' },
-			to: { path: '^apps/server/src/(lib/server|lib/ui|routes)' }
+			comment: '@musang/core tidak boleh mengimpor apps/ atau framework/storage apa pun.',
+			from: { path: '^packages/core' },
+			to: {
+				path: '^(apps/|node_modules/(@sveltejs|better-auth|@better-auth|drizzle-orm|svelte)/)'
+			}
 		},
 		{
 			name: 'ui-tanpa-server',

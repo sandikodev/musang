@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
+import { sha256Hex } from '@musang/core/pairing';
 import { eq } from 'drizzle-orm';
-import { sha256Hex } from '#lib/domain/pairing';
 import { createDb, type Db } from '../db';
 import { migrate } from '../migrate';
 import * as schema from '../schema';

@@ -1,0 +1,18 @@
+{
+	"description": "Musang Online pure domain core: quota rules, pairing HMAC, persona and mailbox contracts",
+	"exports": {
+		".": "./src/index.ts",
+		"./errors": "./src/errors.ts",
+		"./mailbox": "./src/mailbox.ts",
+		"./pairing": "./src/pairing.ts",
+		"./persona": "./src/persona.ts",
+		"./quota": "./src/quota.ts"
+	},
+	"name": "@musang/core",
+	"private": true,
+	"scripts": {
+		"test": "bun test src"
+	},
+	"type": "module",
+	"version": "0.1.0"
+}

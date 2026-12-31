@@ -1,5 +1,3 @@
-import { and, eq } from 'drizzle-orm';
-import * as v from 'valibot';
 import {
 	derivePairingSecret,
 	parsePairingToken,
@@ -7,7 +5,9 @@ import {
 	timestampFresh,
 	timingSafeEqualHex,
 	verifyCheckinSignature
-} from '#lib/domain/pairing';
+} from '@musang/core/pairing';
+import { and, eq } from 'drizzle-orm';
+import * as v from 'valibot';
 import type { Db } from '../db';
 import { env } from '../env';
 import * as schema from '../schema';

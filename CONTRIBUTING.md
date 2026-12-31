@@ -56,6 +56,8 @@ Bun workspaces, one `bun.lock` at the root; root scripts delegate so
 apps/server/      SvelteKit + Bun server (@musang/server): src, static,
                   drizzle, operational scripts, .env.example
 apps/native/      Tauri 2 shell (@musang/native): src-tauri + shell
+packages/core/    pure domain core (@musang/core): quota, pairing,
+                  persona/presence, mailbox contracts
 packages/brand/   brand assets + design tokens (@musang/brand, one source)
 deploy/           Dockerfile, compose, Caddyfile, Litestream, VPS scripts
 tools/            dev/check tooling (preview tunnel, smoke, guard scripts)
@@ -64,10 +66,11 @@ docs/             canonical architecture + ADRs + index (guides live with
                   their code: deploy/README.md, apps/native/README.md, …)
 ```
 
-There is deliberately **no `packages/core`**: the domain layer is only used
-by the server today, so extracting it would add an API surface with no
-second consumer. Extract it when a real second consumer (e.g. the native
-shell sharing domain logic) determines the boundary.
+`packages/core` is the pure domain layer (ADR 0008): quota and pairing
+rules plus persona/presence and mailbox contracts, with no framework,
+auth, or storage imports. The server consumes it as `@musang/core`;
+future CLI/MCP surfaces consume the same package instead of duplicating
+domain logic.
 
 What remains at the root, and why each entry must stay there:
 
@@ -135,12 +138,13 @@ Notes for tests:
 
 - Tests live next to the code (`*.test.ts`) and run on `bun test` — no
   Jest/Vitest, no Node test runner.
-- The domain layer (`apps/server/src/lib/domain/`) is pure: quota rules, alert rules,
-  and pairing HMAC are tested without a database or network. Keep it that
-  way; routes stay thin and call application use-cases
-  (`apps/server/src/lib/server/application/`), and dependency direction
-  (routes → application → domain; UI never imports server code) is enforced
-  by dependency-cruiser.
+- The domain layer (`packages/core/`, `@musang/core`) is pure: quota
+  rules, alert rules, pairing HMAC, and mailbox transitions are tested
+  without a database or network. Keep it that way; routes stay thin and
+  call application use-cases (`apps/server/src/lib/server/application/`),
+  and dependency direction (routes → application → core; core never
+  imports `apps/`; UI never imports server code) is enforced by
+  dependency-cruiser.
 - New behavior needs a test. Security-relevant behavior (pairing, invites,
   auth) needs a test that fails without your change.
 
