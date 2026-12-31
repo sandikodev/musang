@@ -14,12 +14,13 @@ const searchIndex = docs.map(({ entry }) => ({
   title: entry.data.title,
   keywords: entry.data.keywords,
   excerpt: entry.data.excerpt,
+  body: entry.body ?? "",
 }));
 ---
 
 <Base
-  title="Dokumentasi Musang Online — quickstart self-host, native builds, arsitektur, keamanan"
-  description="Dokumentasi Musang Online, pemantau kuota Muse open source: quickstart self-host Docker/Bun, native builds Tauri enam platform beserta batas signing, arsitektur quota watch multi-akun, dan keamanan invite-only passkey/TOTP tanpa password atau cookie Muse."
+  title="Dokumentasi Musang Online — quickstart & keamanan"
+  description="Dokumentasi Musang Online: quickstart self-host Docker/Bun, native builds Tauri, arsitektur quota watch, dan keamanan passkey/TOTP tanpa password Muse."
   path="docs/"
   jsonLd={breadcrumbJsonLd("Dokumentasi", "docs/")}
 >
@@ -76,7 +77,7 @@ const searchIndex = docs.map(({ entry }) => ({
             }
           </nav>
         </div>
-        <form class="mt-4 rounded-3xl bg-night-900 p-4 ring-1 ring-night-700" role="search">
+        <form id="cari-form" class="mt-4 rounded-3xl bg-night-900 p-4 ring-1 ring-night-700" role="search">
           <label for="cari-docs" class="block px-1 font-bold">Cari di dokumentasi</label>
           <input
             id="cari-docs"
@@ -84,7 +85,7 @@ const searchIndex = docs.map(({ entry }) => ({
             type="search"
             autocomplete="off"
             placeholder="mis. docker, signing, passkey"
-            class="mt-2 min-h-11 w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-cream-50 placeholder:text-cream-100/50"
+            class="mt-2 min-h-11 w-full rounded-xl border border-night-600 bg-night-950 px-3 py-2 text-cream-50 placeholder:text-cream-100/80"
           />
           <p id="cari-status" class="mt-2 px-1 text-sm text-cream-100/70" aria-live="polite">
             Menampilkan {docs.length} seksi dokumentasi.
@@ -130,18 +131,20 @@ const searchIndex = docs.map(({ entry }) => ({
     </div>
   </section>
 
-  <script type="application/json" id="docs-index" set:html={JSON.stringify(searchIndex)} />
+  <p id="salin-status" class="sr-only" aria-live="polite"></p>
+  <script type="application/json" id="docs-index" set:html={JSON.stringify(searchIndex).replace(/</g, "\\u003c")} />
   <script>
     import { filterDocs } from "../lib/search";
 
     const indexEl = document.getElementById("docs-index");
+    const form = document.getElementById("cari-form");
     const input = document.getElementById("cari-docs") as HTMLInputElement | null;
     const status = document.getElementById("cari-status");
     const empty = document.getElementById("cari-kosong");
     const entries = indexEl ? JSON.parse(indexEl.textContent ?? "[]") : [];
 
-    input?.addEventListener("input", () => {
-      const visible = new Set(filterDocs(entries, input.value).map((entry) => entry.id));
+    const applySearch = (query: string) => {
+      const visible = new Set(filterDocs(entries, query).map((entry) => entry.id));
       for (const article of document.querySelectorAll<HTMLElement>("[data-doc]")) {
         article.hidden = !visible.has(article.dataset.doc ?? "");
       }
@@ -155,23 +158,53 @@ const searchIndex = docs.map(({ entry }) => ({
             ? `Menampilkan ${entries.length} seksi dokumentasi.`
             : `${visible.size} dari ${entries.length} seksi cocok dengan pencarian.`;
       }
+    };
+
+    // Baca ?q= awal (tautan pencarian yang dibagikan) dan tulis balik
+    // tanpa reload agar URL selalu mencerminkan pencarian saat ini.
+    const initialQuery = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (input && initialQuery) {
+      input.value = initialQuery;
+      applySearch(initialQuery);
+    }
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      applySearch(input?.value ?? "");
+    });
+    input?.addEventListener("input", () => {
+      applySearch(input.value);
+      const url = new URL(window.location.href);
+      if (input.value.trim()) url.searchParams.set("q", input.value.trim());
+      else url.searchParams.delete("q");
+      window.history.replaceState(null, "", url);
     });
 
+    // Tabel Markdown lebar: dapat difokus dan digeser dengan keyboard.
+    for (const table of document.querySelectorAll(".prose-musang table")) {
+      table.setAttribute("tabindex", "0");
+      table.setAttribute("role", "region");
+      table.setAttribute("aria-label", "Tabel dokumentasi (dapat digeser horizontal)");
+    }
+
     // Tombol salin perintah: peningkatan progresif, tanpa JS kode tetap terbaca.
+    const copyStatus = document.getElementById("salin-status");
     for (const pre of document.querySelectorAll("pre")) {
+      const context = (pre.querySelector("code")?.textContent ?? "").trim().split("\n")[0] ?? "";
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = "Salin";
       button.className =
         "mb-2 inline-flex min-h-11 items-center rounded-full bg-night-800 px-4 py-2 text-sm font-semibold text-leaf-300 ring-1 ring-night-600 transition hover:text-cream-50";
-      button.setAttribute("aria-label", "Salin perintah ke clipboard");
+      button.setAttribute("aria-label", `Salin perintah ke clipboard: ${context.slice(0, 80)}`);
       button.addEventListener("click", async () => {
         const text = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
         try {
           await navigator.clipboard.writeText(text.trim());
           button.textContent = "Tersalin ✓";
+          if (copyStatus) copyStatus.textContent = `Perintah tersalin ke clipboard: ${context.slice(0, 80)}`;
         } catch {
           button.textContent = "Gagal menyalin";
+          if (copyStatus) copyStatus.textContent = `Gagal menyalin perintah: ${context.slice(0, 80)}`;
         }
         setTimeout(() => {
           button.textContent = "Salin";

@@ -9,6 +9,7 @@ export interface SearchEntry {
   title: string;
   keywords: string;
   excerpt: string;
+  body?: string;
 }
 
 export function normalizeText(value: string): string {
@@ -24,7 +25,9 @@ export function filterDocs(entries: SearchEntry[], query: string): SearchEntry[]
   const words = normalizeText(query).split(" ").filter(Boolean);
   if (words.length === 0) return entries;
   return entries.filter((entry) => {
-    const haystack = normalizeText(`${entry.title} ${entry.keywords} ${entry.excerpt}`);
+    const haystack = normalizeText(
+      `${entry.title} ${entry.keywords} ${entry.excerpt} ${entry.body ?? ""}`,
+    );
     return words.every((word) => haystack.includes(word));
   });
 }

@@ -19,6 +19,7 @@ const entries: SearchEntry[] = [
     title: "Keamanan & privasi",
     keywords: "passkey totp undangan invite-only",
     excerpt: "Tanpa password atau cookie Muse.",
+    body: "Jaga berkas .env dengan izin 600 dan uji restore backup.",
   },
 ];
 
@@ -43,6 +44,10 @@ describe("filterDocs", () => {
   test("semua kata harus cocok (AND), urutan tidak penting", () => {
     expect(filterDocs(entries, "signing android").map((e) => e.id)).toEqual(["native-builds"]);
     expect(filterDocs(entries, "docker android")).toEqual([]);
+  });
+
+  test("cocok di isi body dokumentasi", () => {
+    expect(filterDocs(entries, "restore backup").map((e) => e.id)).toEqual(["keamanan"]);
   });
 
   test("tidak peka huruf besar dan tanda baca", () => {
