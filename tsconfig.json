@@ -1,0 +1,31 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"exactOptionalPropertyTypes": true,
+		"noImplicitOverride": true,
+		"noFallthroughCasesInSwitch": true,
+		"noUncheckedSideEffectImports": true,
+		"verbatimModuleSyntax": true,
+		"moduleResolution": "bundler",
+		"target": "ES2024",
+		"module": "ESNext",
+		"types": ["$app/types", "bun"],
+		"skipLibCheck": true,
+		"allowJs": false,
+		"checkJs": false,
+		"paths": {
+			"#lib/*": ["./src/lib/*"]
+		}
+	},
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.svelte",
+		"scripts/**/*.ts",
+		"vite.config.ts",
+		"knip.config.ts",
+		"dependency-cruiser.config.mjs"
+	],
+	"exclude": ["node_modules", "build", ".svelte-kit", "src/service-worker"]
+}

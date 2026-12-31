@@ -1,0 +1,6 @@
+/package.json @akses-sekolah
+/bun.lock @akses-sekolah
+/biome.json @akses-sekolah
+/vite.config.ts @akses-sekolah
+/src/lib/server/auth.ts @akses-sekolah
+/drizzle/ @akses-sekolah

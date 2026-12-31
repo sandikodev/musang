@@ -1,0 +1,57 @@
+{
+	"name": "pantau-akun-muse",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"packageManager": "bun@1.4.4",
+	"engines": {
+		"bun": ">=1.4.0"
+	},
+	"trustedDependencies": [],
+	"scripts": {
+		"dev": "bun --env-file=.env --bun run vite dev",
+		"build": "bun --bun run vite build",
+		"start": "bun ./build",
+		"sync": "bun --bun run svelte-kit sync",
+		"check": "bun run sync && bun --bun run svelte-check --fail-on-warnings",
+		"lint": "bun x --bun biome ci .",
+		"format": "bun x --bun biome check --write .",
+		"test": "bun test",
+		"db:migrate": "bun scripts/migrate.ts",
+		"db:import-space": "bun scripts/import-space.ts",
+		"akun:tambah": "bun scripts/tambah-akun.ts",
+		"token:buat": "bun scripts/buat-token-pairing.ts",
+		"token:cabut": "bun scripts/cabut-token-pairing.ts",
+		"undangan:buat": "bun scripts/buat-undangan.ts",
+		"alert:sweep": "bun scripts/sweep-alerts.ts",
+		"knip": "bun x --bun knip",
+		"deps:check": "bun x --bun depcruise src scripts --config dependency-cruiser.config.mjs",
+		"larangan": "bun scripts/cek-larangan.ts",
+		"audit": "bun audit --audit-level=high",
+		"verify": "bun run larangan && bun run lint && bun run check && bun run test && bun run deps:check && bun run knip && bun run --bun build"
+	},
+	"dependencies": {
+		"@sveltejs/adapter-bun": "1.0.4",
+		"@sveltejs/kit": "3.7.0",
+		"better-auth": "1.7.32",
+		"drizzle-orm": "0.45.4",
+		"svelte": "5.63.0",
+		"valibot": "1.6.0"
+	},
+	"devDependencies": {
+		"@better-auth/passkey": "1.7.32",
+		"@biomejs/biome": "2.6.12",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
+		"@tailwindcss/vite": "4.3.5",
+		"@types/bun": "1.5.0",
+		"dependency-cruiser": "18.9.1",
+		"knip": "6.59.0",
+		"svelte-check": "4.8.2",
+		"tailwindcss": "4.3.5",
+		"typescript": "6.0.3",
+		"vite": "8.4.6"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	}
+}

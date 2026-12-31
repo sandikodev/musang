@@ -1,0 +1,74 @@
+# Pantau Akun Muse
+
+Dashboard mobile-first untuk memantau kuota dan saling pantau 24 akun Muse.
+Stack bersih Opsi A: SvelteKit 3 + Svelte 5 (runes) + TypeScript strict, Bun
+sebagai satu-satunya runtime/package manager/test runner, Biome satu-satunya
+formatter/linter, Tailwind CSS v4, Valibot, Better Auth invite-only
+(passkey + TOTP), Drizzle + `bun:sqlite` WAL, Docker + Caddy, Litestream.
+
+Tidak ada Node.js/npm/yarn/pnpm/TSX/JSX/React/ESLint/Prettier di repo ini.
+Penegaknya: `bun run larangan`, CI, dan image produksi berbasis `oven/bun`.
+
+## Prasyarat
+
+Hanya Bun 1.4.4 (lihat `mise.toml` / `packageManager` di package.json).
+
+## Jalan lokal
+
+```sh
+bun install --frozen-lockfile
+cp .env.example .env   # isi semua secret dengan nilai acak kuat
+bun run db:migrate
+bun run db:import-space <path>/ekspor-space-v1.json --dry-run
+bun run db:import-space <path>/ekspor-space-v1.json
+bun run --bun build
+bun ./build            # http://127.0.0.1:3000
+```
+
+Pertama kali buka `/setup` untuk membuat admin pertama dengan `SETUP_TOKEN`.
+Setelah itu registrasi publik tertutup: pengguna baru hanya lewat undangan.
+
+Untuk pengembangan: `bun run dev`.
+
+## Perintah sehari-hari
+
+| Perintah                                  | Fungsi                                                                           |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `bun run verify`                          | Semua gate: larangan, Biome, svelte-check, test, dependency-cruiser, Knip, build |
+| `bun run test`                            | `bun test` (domain, importer, pairing/HMAC, auth invite)                         |
+| `bun run format`                          | Biome check + tulis                                                              |
+| `bun run akun:tambah a@x.id b@y.id`       | Tambah akun cukup dengan daftar email                                            |
+| `bun run token:buat email@x.id`           | Buat token pairing check-in (tampil sekali)                                      |
+| `bun run token:cabut email@x.id`          | Cabut semua token pairing profil                                                 |
+| `bun run undangan:buat email@x.id member` | Buat tautan undangan 24 jam                                                      |
+| `bun run alert:sweep`                     | Evaluasi alert kuota/basi (systemd timer di produksi)                            |
+| `bun run audit`                           | `bun audit --audit-level=high`                                                   |
+
+## Check-in akun
+
+Tiap profil punya token pairing sendiri, scope hanya `checkin:write`.
+Kirim `POST /api/checkin` dengan header `Authorization: Bearer pk_<id>_<secret>`,
+`x-timestamp` (epoch ms), `x-nonce`, `idempotency-key`, dan `x-signature`
+= HMAC-SHA256(secret, `timestamp.nonce.idempotencyKey.body`).
+Body JSON versi 1: `{ "version": 1, "usedPercent": 42, "resetAt": "…", "status": "siap" }`.
+Password/cookie muse.ai tidak pernah diterima atau disimpan.
+
+## Struktur
+
+```
+src/routes/            tipis: load/action/endpoint memanggil application
+src/lib/domain/        murni: aturan kuota, alert, pairing HMAC
+src/lib/server/        auth, db, env, application (use-case), skema Drizzle
+src/lib/ui/            komponen presentasional
+src/service-worker/    cache shell/aset saja, bukan data privat
+scripts/               migrasi, impor, tambah akun, token, undangan, sweep
+drizzle/               migrasi SQL ter-commit (ditulis manual, direview)
+docs/adr/              keputusan arsitektur
+```
+
+## Deploy (belum dilakukan)
+
+Butuh VPS + domain + secret produksi dari pemilik. Lihat `docs/runbook.md`.
+Ringkas: isi `.env` produksi, `docker compose up -d --build`, arahkan DNS ke
+VPS, Caddy mengurus HTTPS, aktifkan profil `backup` untuk Litestream setelah
+bucket object storage siap dan digest image dipin.

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - name: Pastikan tidak ada lockfile asing
+        run: |
+          test ! -e package-lock.json
+          test ! -e yarn.lock
+          test ! -e pnpm-lock.yaml
+          test ! -e bun.lockb
+      - run: bun install --frozen-lockfile
+      - name: Quality gates
+        env:
+          BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+          SETUP_TOKEN: ci-setup-token-1234
+          PAIRING_MASTER_SECRET: ci-pairing-secret-ci-pairing-secret-12
+          DATABASE_PATH: ./data/ci.db
+        run: bun run verify
+      - run: bun audit --audit-level=high

@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+	--color-aman: #15803d;
+	--color-menipis: #b45309;
+	--color-kritis: #b91c1c;
+	--color-basi: #6d28d9;
+	--font-sans: ui-sans-system, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+body {
+	@apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+}

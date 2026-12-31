@@ -1,0 +1,10 @@
+{
+	"name": "Pantau Akun Muse",
+	"short_name": "Pantau Muse",
+	"lang": "id",
+	"start_url": "/",
+	"display": "standalone",
+	"background_color": "#fafaf9",
+	"theme_color": "#0f766e",
+	"icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
