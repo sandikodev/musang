@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title>Musang Online — Muse you musti liat, Muse watcher</title>
+		<meta
+			name="description"
+			content="Musang Online is an open-source, self-hosted watcher for multiple Meta Muse accounts: weekly usage, additional tokens, reset countdowns and mutual alerts. Invite-only with passkeys and TOTP — no Muse passwords or cookies, ever."
+		>
+		<meta
+			name="keywords"
+			content="Musang Online, Muse watcher, muse.ai quota, multi-account monitoring, weekly usage, reset countdown, self-hosted, open source, Tauri, Bun, passkey, TOTP, sandikodev"
+		>
+		<meta name="author" content="sandikodev">
+		<meta name="robots" content="index, follow">
+		<meta name="theme-color" content="#05211d">
+		<meta name="color-scheme" content="dark">
+		<link rel="canonical" href="https://sandikodev.github.io/musang-online/">
+		<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+		<link rel="apple-touch-icon" href="assets/logo.svg">
+		<meta property="og:type" content="website">
+		<meta property="og:site_name" content="Musang Online">
+		<meta property="og:title" content="Musang Online — Muse you musti liat, Muse watcher">
+		<meta
+			property="og:description"
+			content="A friendly civet keeps night watch over all your Muse accounts: weekly usage, additional tokens, reset countdowns and mutual alerts. Self-hosted, invite-only, no Muse passwords or cookies."
+		>
+		<meta property="og:url" content="https://sandikodev.github.io/musang-online/">
+		<meta
+			property="og:image"
+			content="https://sandikodev.github.io/musang-online/assets/social-preview.png"
+		>
+		<meta property="og:image:width" content="1280">
+		<meta property="og:image:height" content="640">
+		<meta
+			property="og:image:alt"
+			content="Musang, the civet night-watchman mascot of Musang Online, next to a quota gauge"
+		>
+		<meta property="og:locale" content="en_US">
+		<meta property="og:locale:alternate" content="id_ID">
+		<meta name="twitter:card" content="summary_large_image">
+		<meta name="twitter:title" content="Musang Online — Muse you musti liat, Muse watcher">
+		<meta
+			name="twitter:description"
+			content="Open-source, self-hosted quota watch for multiple Muse accounts. Weekly usage, additional tokens, reset countdowns, mutual alerts — without ever touching a Muse password or cookie."
+		>
+		<meta
+			name="twitter:image"
+			content="https://sandikodev.github.io/musang-online/assets/social-preview.png"
+		>
+		<meta
+			name="twitter:image:alt"
+			content="Musang, the civet night-watchman mascot of Musang Online"
+		>
+		<link rel="stylesheet" href="styles.css">
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "SoftwareApplication",
+				"name": "Musang Online",
+				"alternateName": "Muse you musti liat, Muse watcher",
+				"description": "Open-source, self-hosted watcher for multiple Meta Muse accounts: weekly usage, additional tokens, reset countdowns and mutual alerts, without storing Muse passwords or cookies.",
+				"applicationCategory": "UtilitiesApplication",
+				"operatingSystem": "Windows, macOS, Linux, Android, iOS, Web",
+				"url": "https://sandikodev.github.io/musang-online/",
+				"codeRepository": "https://github.com/sandikodev/musang-online",
+				"license": "https://opensource.org/licenses/MIT",
+				"author": { "@type": "Person", "name": "sandikodev", "url": "https://sandikodev.github.io" },
+				"offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+			}
+		</script>
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to content</a>
+
+		<header class="site-header">
+			<div class="wrap header-inner">
+				<a class="brand" href="./" aria-label="Musang Online — home">
+					<img src="assets/logo.svg" alt="" width="38" height="38">
+					<span>Musang<em>Online</em></span>
+				</a>
+				<nav class="site-nav" aria-label="Sections">
+					<a href="#features">Features</a>
+					<a href="#platforms">Platforms</a>
+					<a href="#quickstart">Quickstart</a>
+					<a href="#roadmap">Roadmap</a>
+				</nav>
+				<a
+					class="btn btn-ghost btn-small"
+					href="https://github.com/sandikodev/musang-online"
+					rel="noopener"
+				>
+					<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor">
+						<path
+							d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+						/>
+					</svg>
+					GitHub
+				</a>
+			</div>
+		</header>
+
+		<main id="main">
+			<!-- ============================== HERO ============================== -->
+			<section class="hero">
+				<div class="wrap hero-grid">
+					<div class="hero-copy">
+						<p class="eyebrow">
+							<span class="dot" aria-hidden="true"></span>
+							Open source · Self-hosted · MIT
+						</p>
+						<h1>Musang Online</h1>
+						<p class="tagline">
+							<span lang="id">Muse <strong>you musti liat</strong></span> — your Muse watcher.
+						</p>
+						<p class="lede">
+							One friendly civet keeps night watch over every Muse account you own. Weekly usage,
+							additional tokens, reset countdowns and mutual alerts — on one mobile-first dashboard
+							you host yourself. <span lang="id">Biar musang yang begadang, bukan kamu.</span>
+						</p>
+						<div class="cta-row">
+							<a
+								class="btn btn-primary"
+								href="https://github.com/sandikodev/musang-online"
+								rel="noopener"
+							>
+								Get it on GitHub
+							</a>
+							<a class="btn btn-ghost" href="#quickstart">Self-host in minutes</a>
+						</div>
+						<ul class="hero-chips" aria-label="Highlights">
+							<li>No Muse passwords or cookies</li>
+							<li>Invite-only · passkey + TOTP</li>
+							<li>Bun-only, one SQLite file</li>
+						</ul>
+					</div>
+
+					<div class="hero-art">
+						<img
+							class="mascot"
+							src="assets/mascot.svg"
+							alt="Musang, a friendly civet night-watchman with a dark mask, amber eyes and a teal scarf, waving hello"
+							width="512"
+							height="512"
+							fetchpriority="high"
+						>
+						<div class="quota-card">
+							<div class="quota-head">
+								<span>Weekly usage</span>
+								<span class="quota-pct" data-quota-pct>62%</span>
+							</div>
+							<div
+								class="quota-bar"
+								role="progressbar"
+								aria-label="Weekly usage, illustrative"
+								aria-valuemin="0"
+								aria-valuemax="100"
+								aria-valuenow="62"
+								data-quota-bar
+							>
+								<span data-quota-fill></span>
+							</div>
+							<div class="quota-meta">
+								<span>+ additional tokens tracked</span>
+								<span>Resets in <strong data-countdown>—</strong></span>
+							</div>
+						</div>
+						<p class="art-note">Illustrative card — your real numbers live on your own instance.</p>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================ FEATURES ============================ -->
+			<section class="section" id="features" aria-labelledby="features-title">
+				<div class="wrap">
+					<p class="eyebrow">Features</p>
+					<h2 id="features-title">Every account, watched. None of them exposed.</h2>
+					<p class="section-lede">
+						Built for people who run several Muse accounts and are tired of opening each one just to
+						ask: <em>“how much is left, and when does it reset?”</em>
+					</p>
+
+					<div class="card-grid">
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">👀</div>
+							<h3>Multi-account quota watch</h3>
+							<p>
+								All your Muse profiles on one mobile-first dashboard. Each account checks in
+								securely, so the whole pack is visible at a glance — and accounts can keep an eye on
+								each other.
+							</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">📊</div>
+							<h3>Weekly usage, clearly</h3>
+							<p>
+								Weekly consumption per account with honest progress bars and history, so a busy week
+								never ambushes you mid-task.
+							</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">🪙</div>
+							<h3>Additional tokens</h3>
+							<p>
+								Bonus and additional-token balances are tracked alongside the weekly allowance —
+								know exactly what extra runway each account still has.
+							</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">⏳</div>
+							<h3>Reset countdowns</h3>
+							<p>
+								A live countdown to every account's next reset. Plan heavy work for the account that
+								refills soonest instead of guessing.
+							</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">🔔</div>
+							<h3>Mutual alerts</h3>
+							<p>
+								Threshold and reset alerts through push, Telegram or email. When one account runs
+								low, the watchers — human and musang alike — hear about it.
+							</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">🔐</div>
+							<h3>Invite-only, passkey + TOTP</h3>
+							<p>
+								No public registration, ever. The first admin is created once at setup; everyone
+								else joins via a single-use, expiring invitation, then signs in with a passkey and
+								TOTP two-factor.
+							</p>
+						</article>
+					</div>
+
+					<div class="security-banner reveal">
+						<div>
+							<h3>🚫 No Muse passwords. No cookies. No scraping.</h3>
+							<p>
+								Musang Online never accepts, stores or transmits a monitored account's muse.ai
+								password or session cookie. Accounts report quota through scoped, HMAC-signed,
+								revocable pairing tokens — the dashboard only ever stores a hash. A leaked database
+								cannot log in as you, and cannot forge a check-in.
+							</p>
+						</div>
+						<a
+							class="btn btn-ghost"
+							href="https://github.com/sandikodev/musang-online#security-model-pairing-without-passwords"
+							rel="noopener"
+						>
+							Read the security model
+						</a>
+					</div>
+				</div>
+			</section>
+
+			<!-- ============================= SHOWCASE ============================= -->
+			<section class="section section-alt" aria-labelledby="showcase-title">
+				<div class="wrap">
+					<p class="eyebrow">See it</p>
+					<h2 id="showcase-title">A night watchman, not another tab to babysit</h2>
+					<ol class="steps">
+						<li class="reveal">
+							<strong>1 · Add profiles</strong>
+							<span
+								>An admin adds the Muse accounts to watch — just labels plus quota data, no
+								credentials.</span
+							>
+						</li>
+						<li class="reveal">
+							<strong>2 · Pair with a token</strong>
+							<span
+								>Each account gets a scoped pairing token and reports usage with signed
+								check-ins.</span
+							>
+						</li>
+						<li class="reveal">
+							<strong>3 · Watch &amp; get alerted</strong>
+							<span
+								>Usage, extra tokens and reset countdowns stay fresh; alerts fire before anyone runs
+								dry.</span
+							>
+						</li>
+					</ol>
+					<figure class="showcase reveal">
+						<img
+							src="assets/demo.gif"
+							alt="Animated demo of the Musang Online dashboard showing several Muse accounts with weekly usage bars and reset countdowns"
+							width="880"
+							height="550"
+							loading="lazy"
+						>
+						<figcaption>The dashboard in motion — demo data, real layout.</figcaption>
+					</figure>
+					<figure class="showcase banner reveal">
+						<img
+							src="assets/banner.png"
+							alt="Musang Online banner with Musang the civet mascot under a crescent moon"
+							width="1600"
+							height="500"
+							loading="lazy"
+						>
+					</figure>
+				</div>
+			</section>
+
+			<!-- ============================ PLATFORMS ============================ -->
+			<section class="section" id="platforms" aria-labelledby="platforms-title">
+				<div class="wrap">
+					<p class="eyebrow">Platforms</p>
+					<h2 id="platforms-title">One codebase, every screen — powered by Tauri 2</h2>
+					<p class="section-lede">
+						The web dashboard is the heart; native shells built with
+						<a href="https://tauri.app" rel="noopener">Tauri 2</a> wrap the same app for desktop and
+						mobile, under the app identifier <code>dev.sandiko.musang</code>.
+					</p>
+					<div class="platform-grid">
+						<article class="platform reveal">
+							<h3>🪟 Windows</h3>
+							<p>Native desktop shell for Windows PCs.</p>
+						</article>
+						<article class="platform reveal">
+							<h3>🍎 macOS</h3>
+							<p>Native desktop shell for Mac, Apple silicon and Intel.</p>
+						</article>
+						<article class="platform reveal">
+							<h3>🐧 Linux</h3>
+							<p>
+								AppImage for Arch and friends, plus <code>.deb</code> and
+								<code>.rpm</code> packages.
+							</p>
+						</article>
+						<article class="platform reveal">
+							<h3>🤖 Android</h3>
+							<p>Mobile shell for checking the pack from your pocket.</p>
+						</article>
+						<article class="platform reveal">
+							<h3>📱 iOS</h3>
+							<p>Mobile shell for iPhone and iPad.</p>
+						</article>
+						<article class="platform reveal">
+							<h3>🌐 Web / self-hosted</h3>
+							<p>The original: SvelteKit + Bun + one SQLite file, on your own server or laptop.</p>
+						</article>
+					</div>
+					<p class="fineprint">
+						Native shells are being trial-built for every platform from the same repository; grab
+						the source and build instructions on GitHub. Releases are cut deliberately by the
+						maintainer — never automatically on every commit.
+					</p>
+				</div>
+			</section>
+
+			<!-- ============================ QUICKSTART ============================ -->
+			<section class="section section-alt" id="quickstart" aria-labelledby="quickstart-title">
+				<div class="wrap">
+					<p class="eyebrow">Quickstart</p>
+					<h2 id="quickstart-title">Self-host it — <span lang="id">gampang kok</span></h2>
+					<p class="section-lede">
+						Two honest paths: Bun on your machine, or Docker anywhere. No other runtime, no build
+						zoo — Bun runs, installs, scripts and tests; Biome formats and lints.
+					</p>
+
+					<div class="code-grid">
+						<div class="code-card reveal">
+							<div class="code-head">
+								<h3>🍞 Local, with Bun</h3>
+								<button class="copy-btn" type="button" data-copy-target="code-bun">Copy</button>
+							</div>
+							<pre id="code-bun"><code>git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
+bun install --frozen-lockfile
+cp .env.example .env   # fill the required secrets
+bun run db:migrate
+bun run --bun build
+bun ./build            # http://127.0.0.1:3000</code></pre>
+							<p>
+								Then open <code>/setup</code> and create the first admin. After that, registration
+								is invite-only forever.
+							</p>
+						</div>
+
+						<div class="code-card reveal">
+							<div class="code-head">
+								<h3>🐳 Docker, one command</h3>
+								<button class="copy-btn" type="button" data-copy-target="code-docker">Copy</button>
+							</div>
+							<pre id="code-docker"><code>git clone https://github.com/sandikodev/musang-online.git
+cd musang-online
+sh deploy/buat-secret.sh &amp;&amp; \
+  docker compose -f compose.quickstart.yaml up --build</code></pre>
+							<p>
+								Secrets are generated for you and the app binds to localhost. For production, the
+								full Compose stack adds Caddy (automatic HTTPS) and optional Litestream backups to
+								S3/R2.
+							</p>
+						</div>
+					</div>
+					<p class="copy-status" role="status" aria-live="polite" data-copy-status></p>
+					<p class="fineprint">
+						Full guides live in the repo:
+						<a
+							href="https://github.com/sandikodev/musang-online#quickstart--local-with-bun"
+							rel="noopener"
+							>quickstart</a
+						>,
+						<a href="https://github.com/sandikodev/musang-online/tree/main/docs" rel="noopener"
+							>deployment &amp; configuration docs</a
+						>, and a Bahasa Indonesia README twin.
+					</p>
+				</div>
+			</section>
+
+			<!-- ============================= ROADMAP ============================= -->
+			<section class="section" id="roadmap" aria-labelledby="roadmap-title">
+				<div class="wrap">
+					<p class="eyebrow">Roadmap</p>
+					<h2 id="roadmap-title">Next: the agent bridge 🌉</h2>
+					<p class="section-lede">
+						Watching quota is step one. The bridge is step two: letting your Muse accounts actually
+						<em>coordinate</em> through Musang Online — still without ever handing over a password
+						or cookie.
+					</p>
+					<div class="card-grid card-grid-3">
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">🔀</div>
+							<h3>Switch accounts in-app</h3>
+							<p>
+								Move between your Muse accounts from inside the app, with the watcher always showing
+								which account has room to spare.
+							</p>
+							<p class="status-chip">Roadmap</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">💬</div>
+							<h3>Agent-to-agent messages</h3>
+							<p>
+								An agent bridge for coordination: accounts hand off context, ask each other for
+								help, and report back — through signed, scoped channels you control.
+							</p>
+							<p class="status-chip">Roadmap</p>
+						</article>
+						<article class="card reveal">
+							<div class="card-icon" aria-hidden="true">🧭</div>
+							<h3>And beyond</h3>
+							<p>
+								English UI with i18n, first-class Cloudflare and Vercel deployment paths, a tiny
+								reference check-in client, and more alert channels.
+							</p>
+							<p class="status-chip">Roadmap</p>
+						</article>
+					</div>
+					<p class="fineprint">
+						Ideas and votes live in
+						<a href="https://github.com/sandikodev/musang-online/issues" rel="noopener"
+							>GitHub issues</a
+						>
+						— contributions welcome, code, docs and translations alike.
+					</p>
+				</div>
+			</section>
+
+			<!-- ================================ FAQ ================================ -->
+			<section class="section section-alt" aria-labelledby="faq-title">
+				<div class="wrap narrow">
+					<p class="eyebrow">FAQ</p>
+					<h2 id="faq-title">Quick answers</h2>
+					<details class="faq reveal">
+						<summary>Do I need to give it my muse.ai password or cookies?</summary>
+						<p>
+							Never — that is the whole point of the pairing design. Accounts report quota and
+							status with a scoped, signed, revocable token; the dashboard stores only a hash.
+							Nothing scrapes or logs into muse.ai.
+						</p>
+					</details>
+					<details class="faq reveal">
+						<summary>Can anyone register on my instance?</summary>
+						<p>
+							No. After the first admin is created at <code>/setup</code>, registration is
+							invite-only: single-use, 24-hour, email-bound links issued by an admin, with passkey
+							and TOTP sign-in via Better Auth.
+						</p>
+					</details>
+					<details class="faq reveal">
+						<summary>What do I need to self-host?</summary>
+						<p>
+							Just Bun on your own machine to try it, or a small VPS (1 vCPU / 2 GB RAM is enough)
+							with Docker for production. Data lives in one SQLite file, optionally replicated to
+							S3/R2 with Litestream.
+						</p>
+					</details>
+					<details class="faq reveal">
+						<summary>Is this affiliated with Meta or Muse?</summary>
+						<p>
+							No. Musang Online is an independent, community open-source project. See the disclaimer
+							below.
+						</p>
+					</details>
+				</div>
+			</section>
+
+			<!-- ================================ CTA ================================ -->
+			<section class="section cta" aria-labelledby="cta-title">
+				<div class="wrap narrow center">
+					<img src="assets/logo.svg" alt="" width="72" height="72" loading="lazy" class="cta-logo">
+					<h2 id="cta-title">Let the musang stay up, so you don't have to.</h2>
+					<p class="section-lede center">
+						Star it, fork it, self-host it — and
+						<span lang="id">selamat begadang, musang.</span> 🦝🌙
+					</p>
+					<div class="cta-row center">
+						<a
+							class="btn btn-primary"
+							href="https://github.com/sandikodev/musang-online"
+							rel="noopener"
+						>
+							github.com/sandikodev/musang-online
+						</a>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="site-footer">
+			<div class="wrap footer-grid">
+				<div>
+					<a class="brand" href="./" aria-label="Musang Online — back to top">
+						<img src="assets/logo.svg" alt="" width="32" height="32" loading="lazy">
+						<span>Musang<em>Online</em></span>
+					</a>
+					<p class="footer-tag">
+						<span lang="id">Muse you musti liat</span> — Muse watcher. Open source under the MIT
+						license.
+					</p>
+				</div>
+				<nav class="footer-nav" aria-label="Project links">
+					<h3>Project</h3>
+					<ul>
+						<li>
+							<a href="https://github.com/sandikodev/musang-online" rel="noopener">Repository</a>
+						</li>
+						<li>
+							<a href="https://github.com/sandikodev/musang-online/issues" rel="noopener">Issues</a>
+						</li>
+						<li>
+							<a href="https://github.com/sandikodev/musang-online/tree/main/docs" rel="noopener"
+								>Documentation</a
+							>
+						</li>
+					</ul>
+				</nav>
+				<nav class="footer-nav" aria-label="Author links">
+					<h3>Author</h3>
+					<ul>
+						<li><a href="https://sandikodev.github.io" rel="noopener">sandikodev.github.io</a></li>
+						<li>
+							<a href="https://github.com/sandikodev" rel="noopener">github.com/sandikodev</a>
+						</li>
+					</ul>
+				</nav>
+			</div>
+			<div class="wrap">
+				<p class="disclaimer">
+					<strong>Disclaimer:</strong> Musang Online is an independent open-source project by
+					<a href="https://sandikodev.github.io" rel="noopener">sandikodev</a>. It is
+					<strong>not affiliated with, endorsed by, or sponsored by Meta</strong> or the Muse
+					product team. “Muse” is referenced only to describe which accounts this dashboard helps
+					you monitor. Use it in line with the terms of the services you connect it to, and only for
+					accounts you own or are authorized to monitor.
+				</p>
+				<p class="copyright">
+					© <span data-year>2026</span> sandikodev · Musang Online ·
+					<code>dev.sandiko.musang</code>
+				</p>
+			</div>
+		</footer>
+
+		<script src="main.js" defer></script>
+	</body>
+</html>
