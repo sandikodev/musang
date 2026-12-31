@@ -16,7 +16,7 @@ dbs:
     replica:
       type: s3
       bucket: ${LITESTREAM_BUCKET}
-      path: musang-online
+      path: musang
       # Region wajib eksplisit di 0.5.21. Untuk R2 pakai "auto".
       region: ${LITESTREAM_REGION}
       # Endpoint: kosongkan untuk AWS S3; untuk R2 isi

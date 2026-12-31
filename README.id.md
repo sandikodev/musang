@@ -21,9 +21,9 @@
 </p>
 
 <p align="center">
-	<a href="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml"
+	<a href="https://github.com/sandikodev/musang/actions/workflows/ci.yml"
 		><img
-			src="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml/badge.svg"
+			src="https://github.com/sandikodev/musang/actions/workflows/ci.yml/badge.svg"
 			alt="Status CI"
 		></a
 	>
@@ -126,8 +126,8 @@ bertanda tangan yang bisa dicabut.
 Prasyarat hanya satu: [Bun](https://bun.sh) 1.4.4.
 
 ```sh
-git clone https://github.com/sandikodev/musang-online.git
-cd musang-online
+git clone https://github.com/sandikodev/musang.git
+cd musang
 bun install --frozen-lockfile
 cp .env.example .env
 ```
@@ -156,8 +156,8 @@ Coba di komputer sendiri dengan satu perintah (cukup Docker — secret dibuat
 otomatis, aplikasi hanya di localhost, migrasi jalan saat start):
 
 ```sh
-git clone https://github.com/sandikodev/musang-online.git
-cd musang-online
+git clone https://github.com/sandikodev/musang.git
+cd musang
 sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
 ```
 
@@ -355,6 +355,17 @@ untuk backup Litestream. Atau cukup Bun di komputer sendiri.
 Bila profil Litestream diaktifkan, WAL SQLite tereplikasi kontinu ke
 S3/R2 dengan retensi 30 hari, dan `deploy/restore-drill.sh` membuktikan
 restore bekerja. Jalankan drill-nya sebulan sekali.
+
+## Komunitas
+
+- **Landing & dokumentasi:** <https://sandikodev.github.io/musang/>
+  (diterbitkan dari branch `gh-pages`; `main` khusus source)
+- **Discussions:** <https://github.com/sandikodev/musang/discussions> —
+  tanya-jawab, ide, pamer karya, dan koordinasi komunitas
+- **Wiki:** <https://github.com/sandikodev/musang/wiki> — panduan
+  komunitas dan catatan bersama
+- **Issues:** <https://github.com/sandikodev/musang/issues> — bug dan
+  permintaan fitur yang konkret
 
 ## Kontribusi
 

@@ -49,14 +49,14 @@ Masuk SSH sebagai root, unggah repo ini ke VPS (git clone atau salin
 arsip zip), lalu:
 
 ```sh
-cd musang-online-app
+cd musang-app
 sh deploy/bootstrap-vps.sh
 ```
 
 Script ini idempoten (aman diulang) dan tidak menghapus data. Ia memasang
 Docker + Compose dari repo resmi Docker, membuat user `deploy`, menyalakan
 firewall (hanya SSH, 80, 443), fail2ban, zona waktu Asia/Jakarta, dan
-direktori `/opt/musang-online`.
+direktori `/opt/musang`.
 
 Setelah itu keluar dan masuk lagi sebagai user deploy:
 
@@ -70,13 +70,13 @@ Pilih salah satu:
 
 ```sh
 # Dari git (bila repo sudah ada di GitHub/GitLab privat Anda)
-git clone <url-repo> /opt/musang-online
-cd /opt/musang-online
+git clone <url-repo> /opt/musang
+cd /opt/musang
 
 # Atau dari arsip zip yang Anda unggah ke VPS
-mkdir -p /opt/musang-online
-unzip musang-online-app.zip -d /opt/musang-online
-cd /opt/musang-online
+mkdir -p /opt/musang
+unzip musang-app.zip -d /opt/musang
+cd /opt/musang
 ```
 
 ## Langkah 4 — Buat secret di server
@@ -95,7 +95,7 @@ Bila kanal Telegram/email diinginkan, edit `.env` dan isi bagian
 ## Langkah 5 — Deploy pertama + impor 24 akun
 
 Unggah file ekspor akun (`ekspor-space-v1.json`) ke VPS, mis. ke
-`/opt/musang-online/ekspor-space-v1.json`, lalu:
+`/opt/musang/ekspor-space-v1.json`, lalu:
 
 ```sh
 sh deploy/deploy.sh --ekspor ekspor-space-v1.json
@@ -124,7 +124,7 @@ Simpan backup code di tempat aman.
 
 ## Langkah 7 — Aktifkan backup Litestream
 
-1. Buat bucket khusus, mis. `musang-online-backup`, dan kredensial
+1. Buat bucket khusus, mis. `musang-backup`, dan kredensial
    yang hanya boleh membaca/menulis bucket itu.
 2. Di server, salin contoh konfigurasi dan isi `.env`:
 
@@ -167,7 +167,7 @@ Checklist paritas sebelum cutover penuh:
 ## Update versi berikutnya
 
 ```sh
-cd /opt/musang-online
+cd /opt/musang
 sh deploy/deploy.sh            # atau --arsip <file.zip> untuk arsip baru
 ```
 
@@ -177,7 +177,7 @@ Snapshot pra-deploy tersimpan di `backups/`, riwayat di
 ## Rollback manual
 
 ```sh
-docker images musang-online          # lihat tag versi yang ada
+docker images musang          # lihat tag versi yang ada
 cat backups/riwayat-deploy.txt           # versi + snapshot tiap deploy
 sh deploy/rollback.sh <tag-lama> backups/pra-deploy-<stamp>.db
 ```

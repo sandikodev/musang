@@ -2,7 +2,7 @@
 #   sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
 # Hanya app, terikat ke 127.0.0.1, tanpa Caddy/domain. Untuk produksi pakai
 # compose.yaml (Caddy HTTPS + sweep + Litestream), bukan file ini.
-name: musang-online-quickstart
+name: musang-quickstart
 
 services:
   app:

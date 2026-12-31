@@ -5,7 +5,7 @@
 # Pakai:
 #   sh deploy/rollback.sh <tag-image-lama>
 #   sh deploy/rollback.sh <tag-image-lama> backups/pra-deploy-YYYYMMDD-HHMMSS.db
-# Lihat tag yang tersedia: docker images musang-online
+# Lihat tag yang tersedia: docker images musang
 # Lihat riwayat deploy:    cat backups/riwayat-deploy.txt
 set -eu
 
@@ -14,11 +14,11 @@ TAG="${1:-}"
 SNAPSHOT="${2:-}"
 [ -n "$TAG" ] || {
 	echo "Pakai: sh deploy/rollback.sh <tag-image-lama> [snapshot.db]" >&2
-	docker images musang-online || true
+	docker images musang || true
 	exit 1
 }
-docker image inspect "musang-online:$TAG" >/dev/null 2>&1 || {
-	echo "BERHENTI: image musang-online:$TAG tidak ada di server ini." >&2
+docker image inspect "musang:$TAG" >/dev/null 2>&1 || {
+	echo "BERHENTI: image musang:$TAG tidak ada di server ini." >&2
 	exit 1
 }
 

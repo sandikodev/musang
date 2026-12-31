@@ -21,9 +21,9 @@
 </p>
 
 <p align="center">
-	<a href="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml"
+	<a href="https://github.com/sandikodev/musang/actions/workflows/ci.yml"
 		><img
-			src="https://github.com/sandikodev/musang-online/actions/workflows/ci.yml/badge.svg"
+			src="https://github.com/sandikodev/musang/actions/workflows/ci.yml/badge.svg"
 			alt="CI status"
 		></a
 	>
@@ -137,8 +137,8 @@ You need exactly one thing installed: [Bun](https://bun.sh) 1.4.4
 (`packageManager` in `package.json`, `mise.toml`).
 
 ```sh
-git clone https://github.com/sandikodev/musang-online.git
-cd musang-online
+git clone https://github.com/sandikodev/musang.git
+cd musang
 bun install --frozen-lockfile
 cp .env.example .env
 ```
@@ -177,8 +177,8 @@ Try it on your own machine with one command (Docker only — secrets are
 generated for you, the app binds to localhost, migrations run on start):
 
 ```sh
-git clone https://github.com/sandikodev/musang-online.git
-cd musang-online
+git clone https://github.com/sandikodev/musang.git
+cd musang
 sh deploy/buat-secret.sh && docker compose -f compose.quickstart.yaml up --build
 ```
 
@@ -403,6 +403,17 @@ If you enable the Litestream profile, the SQLite WAL replicates
 continuously to S3/R2 with 30-day retention, and `deploy/restore-drill.sh`
 proves restores work. A backup that has never been restored is not a
 backup — run the drill monthly.
+
+## Community
+
+- **Landing & docs:** <https://sandikodev.github.io/musang/> (published
+  from the `gh-pages` branch; `main` stays source-only)
+- **Discussions:** <https://github.com/sandikodev/musang/discussions> —
+  Q&A, ideas, show and tell, and community coordination
+- **Wiki:** <https://github.com/sandikodev/musang/wiki> — community
+  guides and shared notes
+- **Issues:** <https://github.com/sandikodev/musang/issues> — bugs and
+  concrete feature requests
 
 ## Contributing
 

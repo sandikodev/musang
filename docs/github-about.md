@@ -1,7 +1,7 @@
 # GitHub About — repository settings checklist
 
 Copy-paste material for the repository's **About** panel and community
-settings on GitHub (`sandikodev/musang-online`). This file is for the
+settings on GitHub (`sandikodev/musang`). This file is for the
 maintainer; it is not part of the product documentation.
 
 ## Description (≤ 350 characters)
@@ -14,10 +14,13 @@ Character count: 241 / 350.
 
 ## Website / homepage
 
-No public homepage yet. Until a demo/docs site exists, leave the website
-field empty or point it at the README. Once a public demo with synthetic
-data is deployed, use that URL here and in the README. Do **not** point it
-at a private production instance.
+```text
+https://sandikodev.github.io/musang/
+```
+
+The landing/documentation site is published from the orphan `gh-pages`
+branch; `main` stays source-only. Do **not** point the homepage at a
+private production instance.
 
 ## Topics
 
@@ -53,8 +56,8 @@ banner is `docs/assets/banner.png`; logo and mascot live alongside it in
 
 ## Repository settings
 
-- **Features:** enable Issues and Discussions; disable Wiki and Projects
-  unless they get real use (docs live in `docs/`).
+- **Features:** enable Issues, Discussions, and Wiki (community hub);
+  disable Projects unless it gets real use (product docs live in `docs/`).
 - **Pull requests:** allow squash merging only; suggest updating branches;
   auto-delete head branches.
 - **Branch protection (`main`):** require the CI `verify` check to pass and

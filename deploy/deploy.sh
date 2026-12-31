@@ -3,7 +3,7 @@
 #
 # Pakai dari direktori aplikasi sebagai user deploy:
 #   sh deploy/deploy.sh                                  # kode yang ada di direktori ini
-#   sh deploy/deploy.sh --arsip musang-online-app.zip # dari arsip zip/tar.gz
+#   sh deploy/deploy.sh --arsip musang-app.zip # dari arsip zip/tar.gz
 #   sh deploy/deploy.sh --ekspor ekspor-space-v1.json    # impor 24 akun (instalasi pertama)
 #   sh deploy/deploy.sh --backup                         # sekalian aktifkan Litestream
 #
@@ -95,7 +95,7 @@ APP_IMAGE_TAG="$TAG_BARU" GIT_SHA="$GIT_SHA" docker compose build app
 echo "== Snapshot database sebelum migrasi =="
 STAMP="$(date +%Y%m%d-%H%M%S)"
 SNAPSHOT=""
-if docker volume inspect musang-online_app-data >/dev/null 2>&1 || docker volume inspect pantau-akun-muse_app-data >/dev/null 2>&1; then # volume lama = instalasi sebelum rename
+if docker volume ls --format '{{.Name}}' | grep -q '_app-data$'; then # volume app-data (nama proyek apa pun) = instalasi yang sudah ada
 	SNAPSHOT="backups/pra-deploy-${STAMP}.db"
 	if APP_IMAGE_TAG="$TAG_BARU" docker compose run --rm --no-deps \
 		--volume "$APP_DIR/backups:/backups" app \
@@ -109,7 +109,7 @@ fi
 
 rollback() {
 	echo "== ROLLBACK ke versi sebelumnya: $TAG_LAMA ==" >&2
-	if [ "$TAG_LAMA" = "$TAG_BARU" ] || ! docker image inspect "musang-online:$TAG_LAMA" >/dev/null 2>&1; then
+	if [ "$TAG_LAMA" = "$TAG_BARU" ] || ! docker image inspect "musang:$TAG_LAMA" >/dev/null 2>&1; then
 		echo "Tidak ada image sebelumnya untuk rollback. Container dihentikan, data utuh." >&2
 		docker compose stop app sweep || true
 		return

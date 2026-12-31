@@ -30,12 +30,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Repository renamed to `sandikodev/musang` (project name stays
+  **Musang Online**, identifier `dev.sandiko.musang`); internal slugs
+  (package/crate, Compose project and image, deploy paths) follow the
+  short name. The landing site moved off `main` to the orphan `gh-pages`
+  branch, published at <https://sandikodev.github.io/musang/> — `main`
+  is source-only.
 - Native direction changed from the originally proposed Capacitor APK to
   **Tauri 2 desktop + mobile** (ADR 0006 supersedes the native part of
   ADR 0005); the old manual APK release workflow and guide were removed.
 - Renamed the project to **Musang Online** — _“Muse you musti liat, Muse
   watcher”_ (formerly “Pantau Akun Muse” during development): new civet
-  mascot, logo, banner, demo GIF, and repository name `musang-online`.
+  mascot, logo, banner, demo GIF, and repository name `musang`.
 
 ## [0.1.0] - 2026-12-31
 
@@ -76,5 +82,5 @@ cookies.
   invitations, generate secrets and VAPID keys, verify/snapshot the
   database, sweep alerts — all via `bun run …` scripts.
 
-[Unreleased]: https://github.com/sandikodev/musang-online/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/sandikodev/musang-online/releases/tag/v0.1.0
+[Unreleased]: https://github.com/sandikodev/musang/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/sandikodev/musang/releases/tag/v0.1.0

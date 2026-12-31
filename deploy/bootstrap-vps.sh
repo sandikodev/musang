@@ -4,11 +4,11 @@
 #
 # Pakai sebagai root di VPS baru:
 #   sh deploy/bootstrap-vps.sh
-# Opsi lewat env: DEPLOY_USER=deploy APP_DIR=/opt/musang-online SSH_PORT=22
+# Opsi lewat env: DEPLOY_USER=deploy APP_DIR=/opt/musang SSH_PORT=22
 set -eu
 
 DEPLOY_USER="${DEPLOY_USER:-deploy}"
-APP_DIR="${APP_DIR:-/opt/musang-online}"
+APP_DIR="${APP_DIR:-/opt/musang}"
 SSH_PORT="${SSH_PORT:-22}"
 
 gagal() {

@@ -4,5 +4,5 @@ After=docker.service
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/musang-online
+WorkingDirectory=/opt/musang
 ExecStart=/usr/bin/docker compose exec -T app bun scripts/sweep-alerts.ts

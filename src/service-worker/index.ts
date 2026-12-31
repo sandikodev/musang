@@ -2,7 +2,7 @@
 import { version } from '$app/env';
 import { assets, immutable } from '$app/manifest';
 
-const CACHE = `musang-online-${version}`;
+const CACHE = `musang-${version}`;
 const ASSETS = [...immutable, ...assets];
 
 self.addEventListener('install', (event) => {
@@ -54,7 +54,7 @@ self.addEventListener('push', (event) => {
 			body: payload.body ?? 'Ada peringatan kuota.',
 			icon: '/icon-192.png',
 			badge: '/icon-192.png',
-			tag: payload.alertId ?? 'musang-online',
+			tag: payload.alertId ?? 'musang',
 			data: { url: payload.url ?? '/' }
 		})
 	);

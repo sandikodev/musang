@@ -1606,7 +1606,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "musang-online"
+name = "musang"
 version = "0.1.0"
 dependencies = [
  "tauri",

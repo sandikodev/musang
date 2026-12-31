@@ -25,7 +25,7 @@ run it behind HTTPS (the bundled Caddy setup does this), and keep your
 
 Instead, use GitHub's private vulnerability reporting on this repository:
 **Security → Report a vulnerability**
-(<https://github.com/sandikodev/musang-online/security/advisories/new>).
+(<https://github.com/sandikodev/musang/security/advisories/new>).
 That opens a private advisory visible only to you and the maintainers.
 
 Please include, as far as you can:

@@ -58,8 +58,8 @@ only on the owner's explicit request, so never add a push/tag/schedule
 trigger or a release/publish step to native workflows.
 
 ```sh
-git clone https://github.com/sandikodev/musang-online.git
-cd musang-online
+git clone https://github.com/sandikodev/musang.git
+cd musang
 bun install --frozen-lockfile
 cp .env.example .env   # local values; see docs/configuration.md
 bun run db:migrate

@@ -6,7 +6,7 @@ sehari-hari dan cutover.
 ## Operasi sehari-hari
 
 ```sh
-cd /opt/musang-online
+cd /opt/musang
 docker compose ps                 # status + kesehatan container
 docker compose logs -f app        # log aplikasi
 docker compose logs -f sweep      # log sweep alert/outbox

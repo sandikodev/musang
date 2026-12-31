@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "musang-online",
+      "name": "musang",
       "dependencies": {
         "@better-auth/passkey": "1.7.32",
         "@sveltejs/adapter-bun": "1.0.4",

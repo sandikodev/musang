@@ -1,16 +1,16 @@
 {
-	"name": "musang-online",
+	"name": "musang",
 	"version": "0.1.0",
 	"description": "Musang Online — Muse you musti liat, Muse watcher. Self-hosted, mobile-first quota watch for multiple Meta Muse (muse.ai) accounts: weekly usage, additional tokens, reset countdowns & mutual alerts. No Muse passwords or cookies stored.",
 	"license": "MIT",
 	"author": "sandikodev",
-	"homepage": "https://github.com/sandikodev/musang-online",
+	"homepage": "https://sandikodev.github.io/musang/",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/sandikodev/musang-online.git"
+		"url": "git+https://github.com/sandikodev/musang.git"
 	},
 	"bugs": {
-		"url": "https://github.com/sandikodev/musang-online/issues"
+		"url": "https://github.com/sandikodev/musang/issues"
 	},
 	"type": "module",
 	"packageManager": "bun@1.4.4",

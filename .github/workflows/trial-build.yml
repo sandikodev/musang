@@ -101,7 +101,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: musang-online-trial-desktop-${{ matrix.name }}
+          name: musang-trial-desktop-${{ matrix.name }}
           path: src-tauri/target/**/bundle/**
           if-no-files-found: error
           retention-days: 14
@@ -157,7 +157,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: musang-online-trial-android
+          name: musang-trial-android
           path: src-tauri/gen/android/app/build/outputs/**
           if-no-files-found: error
           retention-days: 14
@@ -215,7 +215,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: musang-online-trial-ios
+          name: musang-trial-ios
           path: |
             dist-ios/*.zip
             src-tauri/gen/apple/build/**
