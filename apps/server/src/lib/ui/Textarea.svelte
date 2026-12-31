@@ -1,5 +1,6 @@
 <script lang="ts">
 /** Textarea berlabel terlihat. */
+const uid = $props.id();
 let {
 	label,
 	name,
@@ -11,14 +12,21 @@ let {
 	name: string;
 	rows?: number;
 	required?: boolean;
-	hint?: string;
+	hint?: string | undefined;
 } = $props();
 </script>
 
-<label class="block">
+<label class="block" for={uid}>
 	<span class="mb-1 block text-sm font-medium">{label}</span>
-	<textarea {name} {rows} {required} class="ui-input"></textarea>
+	<textarea
+		id={uid}
+		{name}
+		{rows}
+		{required}
+		aria-describedby={hint ? `${uid}-hint` : undefined}
+		class="ui-input"
+	></textarea>
 	{#if hint}
-		<span class="mt-1 block text-sm text-fg-muted">{hint}</span>
+		<span id="{uid}-hint" class="mt-1 block text-sm text-fg-muted">{hint}</span>
 	{/if}
 </label>

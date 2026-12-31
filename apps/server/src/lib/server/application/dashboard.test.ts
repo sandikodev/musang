@@ -52,3 +52,35 @@ describe('dashboardView', () => {
 		expect(parseDashboardFilter('ada-data')).toBe('ada-data');
 	});
 });
+
+describe('dashboardView kalender reset + basi', () => {
+	test('resets mendatang terurut dari semua profil, staleCount dihitung', () => {
+		const now = Date.parse('2026-12-31T00:00:00Z');
+		const hari = 24 * 60 * 60 * 1000;
+		const view = dashboardView(
+			[
+				profile({
+					profileId: 'p1',
+					label: 'a',
+					resetAt: now + 2 * hari,
+					usedPercent: 10,
+					lastSeenAt: now - 2 * hari
+				}),
+				profile({
+					profileId: 'p2',
+					label: 'b',
+					resetAt: now + hari,
+					usedPercent: 10,
+					lastSeenAt: now
+				}),
+				profile({ profileId: 'p3', label: 'c', resetAt: now - hari })
+			],
+			[],
+			'ada-data',
+			now
+		);
+		expect(view.resets.map((entry) => entry.label)).toEqual(['b', 'a']);
+		expect(view.resets[1]?.stale).toBe(true);
+		expect(view.staleCount).toBe(1);
+	});
+});

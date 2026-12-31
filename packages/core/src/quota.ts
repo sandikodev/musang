@@ -101,3 +101,28 @@ export function totalRemainingPercent(profile: ProfileSnapshot): number | null {
 		Math.max(0, 100 - profile.usedPercent) + Math.max(0, 100 - profile.additionalUsedPercent);
 	return remaining / 2;
 }
+
+export interface ResetCalendarEntry {
+	profileId: string;
+	label: string;
+	resetAt: number;
+	stale: boolean;
+}
+
+/**
+ * Kalender reset: reset mendatang saja (resetAt > now), terurut paling
+ * dekat dulu, seri diurutkan label. Reset yang sudah lewat dan akun
+ * tanpa reset diketahui tidak dikarang masuk daftar. Dipakai dashboard
+ * server dan presentasi UI dari satu sumber yang sama.
+ */
+export function resetCalendar(profiles: ProfileSnapshot[], now: number): ResetCalendarEntry[] {
+	return profiles
+		.filter((profile) => profile.resetAt !== null && profile.resetAt > now)
+		.map((profile) => ({
+			profileId: profile.profileId,
+			label: profile.label,
+			resetAt: profile.resetAt as number,
+			stale: quotaState(profile, now) === 'basi'
+		}))
+		.sort((a, b) => a.resetAt - b.resetAt || a.label.localeCompare(b.label));
+}

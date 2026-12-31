@@ -95,3 +95,19 @@ export function readinessReason(profile: ProfileSnapshot, now: number): string |
 	}
 	return bagian.join(' · ');
 }
+
+/**
+ * Label badge basi eksplisit beserta umur data ("Data basi · 3 hari
+ * lalu"), atau null bila data segar/belum pernah ada. Badge tidak pernah
+ * hanya mengandalkan warna: kata "basi" dan umurnya selalu terbaca.
+ */
+export function staleBadgeLabel(profile: ProfileSnapshot, now: number): string | null {
+	if (quotaState(profile, now) !== 'basi' || profile.lastSeenAt === null) return null;
+	return `Data basi · ${dataAge(profile.lastSeenAt, now)}`;
+}
+
+/** Penjelasan satu baris kenapa angka kartu tidak boleh dipercaya penuh. */
+export function staleNotice(profile: ProfileSnapshot, now: number): string | null {
+	if (quotaState(profile, now) !== 'basi' || profile.lastSeenAt === null) return null;
+	return `Belum check-in ${dataAge(profile.lastSeenAt, now)} (lebih dari 24 jam); angka di kartu ini mungkin sudah berubah.`;
+}

@@ -18,6 +18,7 @@ let pending = $state(false);
 
 <form
 	method="POST"
+	aria-busy={pending}
 	{action}
 	class={className}
 	{@attach enhance(() => {

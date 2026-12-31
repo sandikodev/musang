@@ -41,7 +41,7 @@ let { data, form }: { data: PageData; form: ActionData } = $props();
 				/>
 			{/if}
 			<div class="mt-auto pt-2 md:mt-2">
-				<Button type="submit" disabled={pending} class="w-full">
+				<Button type="submit" busy={pending} class="w-full">
 					{pending ? 'Membuat pemilik…' : 'Buat pemilik & masuk'}
 				</Button>
 			</div>

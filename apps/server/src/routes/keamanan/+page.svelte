@@ -258,8 +258,8 @@ const bagian = $derived([
 	</div>
 
 	<div class="mt-4 space-y-4">
-		<section id="kata-sandi" class="{sectionClass} scroll-mt-24">
-			<h2 class="text-lg font-bold">Kata sandi</h2>
+		<section id="kata-sandi" aria-labelledby="judul-kata-sandi" class="{sectionClass} scroll-mt-24">
+			<h2 id="judul-kata-sandi" class="text-lg font-bold">Kata sandi</h2>
 			<p class="mt-1 text-sm text-fg-muted">
 				Jalur masuk utama Musang. Ganti di sini; sesi di perangkat lain dikeluarkan.
 			</p>
@@ -287,8 +287,8 @@ const bagian = $derived([
 			</div>
 		</section>
 
-		<section id="passkey" class="{sectionClass} scroll-mt-24">
-			<h2 class="text-lg font-bold">Passkey</h2>
+		<section id="passkey" aria-labelledby="judul-passkey" class="{sectionClass} scroll-mt-24">
+			<h2 id="judul-passkey" class="text-lg font-bold">Passkey</h2>
 			<p class="mt-1 text-sm text-fg-muted">
 				Masuk tanpa kata sandi memakai sidik jari, wajah, atau kunci keamanan.
 			</p>
@@ -350,8 +350,8 @@ const bagian = $derived([
 			</div>
 		</section>
 
-		<section id="totp" class="{sectionClass} scroll-mt-24">
-			<h2 class="flex flex-wrap items-center gap-2 text-lg font-bold">
+		<section id="totp" aria-labelledby="judul-totp" class="{sectionClass} scroll-mt-24">
+			<h2 id="judul-totp" class="flex flex-wrap items-center gap-2 text-lg font-bold">
 				TOTP
 				<Badge
 					tone={data.twoFactorEnabled ? 'aman' : 'netral'}
@@ -486,8 +486,8 @@ const bagian = $derived([
 			</form>
 		</section>
 
-		<section id="push" class="{sectionClass} scroll-mt-24">
-			<h2 class="text-lg font-bold">Notifikasi push</h2>
+		<section id="push" aria-labelledby="judul-push" class="{sectionClass} scroll-mt-24">
+			<h2 id="judul-push" class="text-lg font-bold">Notifikasi push</h2>
 			<p class="mt-1 text-sm text-fg-muted">
 				{#if data.vapidPublicKey}
 					{pushAktif

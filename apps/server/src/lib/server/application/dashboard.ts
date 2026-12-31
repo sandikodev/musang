@@ -1,4 +1,4 @@
-import type { ProfileSnapshot } from '@musang/core/quota';
+import { type ProfileSnapshot, quotaState, resetCalendar } from '@musang/core/quota';
 import type { Db } from '../db';
 import { listActiveAlerts } from './alerts';
 import { listPersonas } from './bridge';
@@ -42,7 +42,10 @@ export function dashboardView(
 		'belum-ada-data': all.filter((profile) => profile.usedPercent === null).length,
 		terhubung: all.filter((profile) => profile.claimed || profile.lastSeenAt !== null).length
 	};
-	return { profiles, alerts, filter, now, total: all.length, counts };
+	// Kalender reset dari SEMUA profil terlihat (bukan hasil saringan).
+	const resets = resetCalendar(all, now);
+	const staleCount = all.filter((profile) => quotaState(profile, now) === 'basi').length;
+	return { profiles, alerts, filter, now, total: all.length, counts, resets, staleCount };
 }
 
 export async function loadDashboard(

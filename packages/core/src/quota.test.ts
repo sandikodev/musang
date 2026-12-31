@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test';
-import { desiredAlerts, type ProfileSnapshot, quotaState, sortByReadiness } from './quota';
+import {
+	desiredAlerts,
+	type ProfileSnapshot,
+	quotaState,
+	resetCalendar,
+	sortByReadiness
+} from './quota';
 
 const now = Date.parse('2026-12-31T00:00:00Z');
 
@@ -60,5 +66,35 @@ describe('desiredAlerts', () => {
 	});
 	test('aman tidak menghasilkan alert', () => {
 		expect(desiredAlerts(profile({ usedPercent: 3, lastSeenAt: now }), now)).toEqual([]);
+	});
+});
+
+describe('resetCalendar', () => {
+	const now = Date.parse('2026-12-31T00:00:00Z');
+	const hari = 24 * 60 * 60 * 1000;
+	test('hanya reset mendatang, terurut terdekat, seri urut label, basi ditandai', () => {
+		const entries = resetCalendar(
+			[
+				profile({ profileId: 'p3', label: 'c', resetAt: now + 3 * hari }),
+				profile({
+					profileId: 'p1',
+					label: 'a',
+					resetAt: now + hari,
+					usedPercent: 10,
+					lastSeenAt: now - 2 * hari
+				}),
+				profile({ profileId: 'p2', label: 'b', resetAt: now + hari }),
+				profile({ profileId: 'p4', label: 'd', resetAt: now - hari }),
+				profile({ profileId: 'p5', label: 'e', resetAt: null }),
+				profile({ profileId: 'p6', label: 'f', resetAt: now })
+			],
+			now
+		);
+		expect(entries.map((entry) => entry.label)).toEqual(['a', 'b', 'c']);
+		expect(entries[0]?.stale).toBe(true);
+		expect(entries[1]?.stale).toBe(false);
+	});
+	test('tanpa reset mendatang daftar kosong jujur', () => {
+		expect(resetCalendar([profile({})], now)).toEqual([]);
 	});
 });

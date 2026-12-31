@@ -31,7 +31,7 @@ let { data, form }: { data: PageData; form: ActionData } = $props();
 				hint="Minimal 12 karakter. Setelah masuk, kamu bisa menambah passkey di halaman Keamanan."
 			/>
 			<div class="mt-auto pt-2 md:mt-2">
-				<Button type="submit" disabled={pending} class="w-full">
+				<Button type="submit" busy={pending} class="w-full">
 					{pending ? 'Membuat akun…' : 'Buat akun'}
 				</Button>
 			</div>

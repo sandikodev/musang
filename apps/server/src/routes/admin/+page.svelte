@@ -210,7 +210,13 @@ const daftarTerpotong = $derived(
 			</p>
 			<ActionForm action="?/token-buat" class="mt-3 space-y-3">
 				{#snippet children(pending)}
-					<Select label="Profil akun" name="profileId" required>
+					<Select
+						label="Profil akun"
+						name="profileId"
+						required
+						disabled={data.profiles.length === 0}
+						hint={data.profiles.length === 0 ? 'Belum ada profil; tambahkan akun dulu.' : undefined}
+					>
 						{#each data.profiles as profile (profile.id)}
 							<option value={profile.id}>{profile.email}</option>
 						{/each}
@@ -283,11 +289,21 @@ const daftarTerpotong = $derived(
 							{persona.registered ? '' : ' · belum terdaftar'}
 						</p>
 					</li>
+				{:else}
+					<li class="text-sm text-fg-muted">
+						Belum ada profil akun, jadi belum ada persona. Tambahkan akun dulu di bagian Akun.
+					</li>
 				{/each}
 			</ul>
 			<ActionForm action="?/persona-simpan" class="mt-4 space-y-3">
 				{#snippet children(pending)}
-					<Select label="Profil akun" name="profileId" required>
+					<Select
+						label="Profil akun"
+						name="profileId"
+						required
+						disabled={data.profiles.length === 0}
+						hint={data.profiles.length === 0 ? 'Belum ada profil; tambahkan akun dulu.' : undefined}
+					>
 						{#each data.profiles as profile (profile.id)}
 							<option value={profile.id}>{profile.email}</option>
 						{/each}
@@ -325,7 +341,15 @@ const daftarTerpotong = $derived(
 								<option value={user.id}>{user.email} ({user.role})</option>
 							{/each}
 						</Select>
-						<Select label="Profil akun" name="profileId" required>
+						<Select
+							label="Profil akun"
+							name="profileId"
+							required
+							disabled={data.profiles.length === 0}
+							hint={data.profiles.length === 0
+								? 'Belum ada profil; tambahkan akun dulu.'
+								: undefined}
+						>
 							{#each data.profiles as profile (profile.id)}
 								<option value={profile.id}>{profile.email}</option>
 							{/each}
@@ -432,6 +456,12 @@ const daftarTerpotong = $derived(
 					</dd>
 				</div>
 			</dl>
+			{#if data.overview.outbox.recent.length === 0}
+				<p class="mt-4 text-sm text-fg-muted">
+					Belum ada pengiriman alert tercatat. Antrean kosong berarti tidak ada alert yang menunggu
+					atau gagal terkirim.
+				</p>
+			{/if}
 			{#if data.overview.outbox.recent.length > 0}
 				<h3 class="mt-4 text-sm font-semibold">Pengiriman terbaru</h3>
 				<ul class="mt-2 space-y-2 text-sm tabular-nums">

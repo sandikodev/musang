@@ -58,7 +58,9 @@ const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data
 	<div>
 		<h1 class="text-2xl font-extrabold tracking-tight sm:text-3xl">Akun Muse</h1>
 		<p class="mt-1 text-sm text-fg-muted tabular-nums">
-			{data.total} akun saling pantau · paling siap dipakai di atas
+			{data.total} akun saling pantau · paling siap dipakai di atas{#if data.staleCount > 0}
+				· <span class="font-semibold text-stale">{data.staleCount} data basi</span>
+			{/if}
 		</p>
 	</div>
 </div>
@@ -121,6 +123,38 @@ const gridProfiles = $derived(hero && heroAlasan ? data.profiles.slice(1) : data
 			</div>
 		</div>
 	</Card>
+{/if}
+
+{#if data.total > 0}
+	<section aria-labelledby="judul-kalender-reset" class="mt-5">
+		<h2 id="judul-kalender-reset" class="text-base font-bold">Kalender reset</h2>
+		{#if data.resets.length === 0}
+			<p class="mt-2 rounded-2xl border border-dashed border-line p-4 text-sm text-fg-muted">
+				Belum ada reset mendatang yang diketahui. Waktu reset muncul setelah akun check-in dengan
+				data reset; musang tidak mengarang jadwalnya.
+			</p>
+		{:else}
+			<ol class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+				{#each data.resets.slice(0, 9) as reset (reset.profileId)}
+					<li
+						class="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-raised px-3.5 py-2 text-sm ring-1 ring-line tabular-nums"
+					>
+						<span class="font-semibold">{reset.label}</span>
+						<span>reset {relativeReset(reset.resetAt, data.now)}</span>
+						<span class="text-fg-muted">({formatTimestamp(reset.resetAt)})</span>
+						{#if reset.stale}
+							<Badge tone="basi" label="Data basi" />
+						{/if}
+					</li>
+				{/each}
+			</ol>
+			{#if data.resets.length > 9}
+				<p class="mt-2 text-sm text-fg-muted tabular-nums">
+					+{data.resets.length - 9} reset mendatang lain setelahnya.
+				</p>
+			{/if}
+		{/if}
+	</section>
 {/if}
 
 <nav aria-label="Jendela riwayat" class="mt-5 flex gap-1.5">

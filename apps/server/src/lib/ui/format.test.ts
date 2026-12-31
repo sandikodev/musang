@@ -8,7 +8,9 @@ import {
 	outboxStateLabel,
 	readinessReason,
 	relativeReset,
-	remainingPercent
+	remainingPercent,
+	staleBadgeLabel,
+	staleNotice
 } from './format';
 
 const now = Date.parse('2026-12-31T00:00:00Z');
@@ -122,5 +124,18 @@ describe('readinessReason', () => {
 				now
 			)
 		).toBeNull();
+	});
+});
+
+describe('stale badge eksplisit', () => {
+	test('basi menyebut kata basi + umur data; segar/belum ada data null', () => {
+		const basi = profile({ usedPercent: 10, lastSeenAt: now - 3 * HARI });
+		expect(staleBadgeLabel(basi, now)).toBe('Data basi · 3 hari lalu');
+		expect(staleNotice(basi, now)).toContain('lebih dari 24 jam');
+		expect(
+			staleBadgeLabel(profile({ usedPercent: 10, lastSeenAt: now - 5 * MENIT }), now)
+		).toBeNull();
+		expect(staleBadgeLabel(profile({}), now)).toBeNull();
+		expect(staleNotice(profile({}), now)).toBeNull();
 	});
 });

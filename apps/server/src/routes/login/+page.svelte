@@ -59,6 +59,7 @@ async function masukPasskey() {
 			/>
 			{#if totpOpen}
 				<Input
+					id="kode-totp"
 					label="Kode TOTP dari aplikasi autentikator"
 					name="totp"
 					inputmode="numeric"
@@ -70,12 +71,13 @@ async function masukPasskey() {
 					type="button"
 					class="flex min-h-12 items-center text-left text-sm font-medium text-accent-ink underline-offset-4 hover:underline"
 					aria-expanded={totpOpen}
+					aria-controls="kode-totp"
 					onclick={() => (totpOpen = true)}
 				>
 					Punya kode TOTP? Isi di sini
 				</button>
 			{/if}
-			<Button type="submit" disabled={pending} class="w-full">
+			<Button type="submit" disabled={sibuk} busy={pending} class="w-full">
 				{pending ? 'Memeriksa…' : 'Masuk'}
 			</Button>
 		{/snippet}
@@ -88,7 +90,7 @@ async function masukPasskey() {
 	</p>
 
 	<div class="mt-auto md:mt-0">
-		<Button variant="secondary" disabled={sibuk} onclick={masukPasskey} class="w-full">
+		<Button variant="secondary" busy={sibuk} onclick={masukPasskey} class="w-full">
 			<svg
 				aria-hidden="true"
 				viewBox="0 0 24 24"

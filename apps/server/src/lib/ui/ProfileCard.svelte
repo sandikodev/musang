@@ -8,7 +8,15 @@ import {
 import type { ProfileHistory } from '#lib/server/application/history';
 import Badge from './Badge.svelte';
 import Card from './Card.svelte';
-import { dataAge, formatPercent, formatTimestamp, relativeReset, remainingPercent } from './format';
+import {
+	dataAge,
+	formatPercent,
+	formatTimestamp,
+	relativeReset,
+	remainingPercent,
+	staleBadgeLabel,
+	staleNotice
+} from './format';
 import HistoryChart from './HistoryChart.svelte';
 
 let {
@@ -31,6 +39,9 @@ const sisaAdditional = $derived(
 	profile.additionalUsedPercent == null ? null : remainingPercent(profile.additionalUsedPercent)
 );
 const sisaTotal = $derived(totalRemainingPercent(profile));
+
+const basiLabel = $derived(staleBadgeLabel(profile, now));
+const basiNotice = $derived(staleNotice(profile, now));
 
 const barClass = $derived(
 	{
@@ -59,8 +70,20 @@ const barClass = $derived(
 				</p>
 			{/if}
 		</div>
-		<Badge tone={state === 'belum-ada-data' ? 'netral' : state} label={QUOTA_LABEL[state]} />
+		<Badge
+			tone={state === 'belum-ada-data' ? 'netral' : state}
+			label={basiLabel ?? QUOTA_LABEL[state]}
+		/>
 	</div>
+
+	{#if basiNotice}
+		<p
+			role="status"
+			class="mt-3 rounded-xl bg-stale/10 px-3 py-2 text-sm font-medium text-stale tabular-nums"
+		>
+			{basiNotice}
+		</p>
+	{/if}
 
 	{#if profile.usedPercent !== null && sisa !== null}
 		<div class="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
