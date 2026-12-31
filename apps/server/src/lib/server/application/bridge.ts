@@ -191,7 +191,12 @@ export async function upsertPersona(
  * penanda akun dari id profil. Tidak ada peran/keahlian yang dikarang.
  */
 export function personaNameFromLabel(label: string, profileId: string): string {
-	const local = label.trim().split('@')[0]?.trim() ?? '';
+	// Buang karakter kontrol/escape terminal dari label: nama persona
+	// tampil di CLI dan UI, label bisa datang dari impor tak tepercaya.
+	const bersih = [...label]
+		.map((ch) => (ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127 ? ' ' : ch))
+		.join('');
+	const local = bersih.trim().split('@')[0]?.trim() ?? '';
 	return (local || `akun-${profileId.slice(0, 8)}`).slice(0, 80);
 }
 
@@ -209,20 +214,27 @@ export interface PersonaSeedResult {
  */
 export async function seedPersonasFromLabels(db: Db, now = Date.now()): Promise<PersonaSeedResult> {
 	const profiles = await db.select().from(schema.monitoredProfiles);
-	const rows = await db.select({ profileId: schema.personas.profileId }).from(schema.personas);
-	const registered = new Set(rows.map((row) => row.profileId));
+	const rows = await db
+		.select({ profileId: schema.personas.profileId, name: schema.personas.name })
+		.from(schema.personas);
+	const registered = new Map(rows.map((row) => [row.profileId, row.name]));
 	const created: string[] = [];
 	const existing: string[] = [];
 	for (const profile of profiles) {
-		if (registered.has(profile.id)) {
-			existing.push(profile.label);
+		// Hasil memakai nama persona (tanpa email penuh), bukan label mentah:
+		// label hasil impor bisa berbentuk email dan hasil ini dicetak
+		// script CLI serta notice admin.
+		const nama = personaNameFromLabel(profile.label, profile.id);
+		const namaAda = registered.get(profile.id);
+		if (namaAda !== undefined) {
+			existing.push(namaAda);
 			continue;
 		}
 		const inserted = await db
 			.insert(schema.personas)
 			.values({
 				profileId: profile.id,
-				name: personaNameFromLabel(profile.label, profile.id),
+				name: nama,
 				role: '',
 				skillsJson: '[]',
 				soul: null,
@@ -235,8 +247,8 @@ export async function seedPersonasFromLabels(db: Db, now = Date.now()): Promise<
 			})
 			.onConflictDoNothing()
 			.returning({ profileId: schema.personas.profileId });
-		if (inserted[0]) created.push(profile.label);
-		else existing.push(profile.label);
+		if (inserted[0]) created.push(nama);
+		else existing.push(nama);
 	}
 	if (created.length > 0) {
 		await audit(db, null, 'persona.seed', null, `${created.length} persona dari label`);

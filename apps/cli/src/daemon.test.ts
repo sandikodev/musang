@@ -54,25 +54,31 @@ describe('musang daemon (deps stub)', () => {
 				procStart: '1'
 			})
 		).toBe(false);
-		writeFileSync(
-			join(dir, 'daemon.pid.json'),
-			JSON.stringify({
-				pid: process.pid,
-				startedAt: 'x',
-				command: 'bun /path/server/build',
-				procStart: '1'
-			})
-		);
-		let killed = 0;
-		await expect(
-			daemonCommand('stop', env, io, {
-				fetchFn: unhealthy,
-				killFn: () => {
-					killed++;
-				}
-			})
-		).rejects.toThrow('menolak membunuhnya');
-		expect(killed).toBe(0);
+		// Pid proses lain yang hidup, tetapi start-time tercatat beda.
+		const child = Bun.spawn(['sleep', '5']);
+		try {
+			writeFileSync(
+				join(dir, 'daemon.pid.json'),
+				JSON.stringify({
+					pid: child.pid,
+					startedAt: 'x',
+					command: 'bun /path/server/build',
+					procStart: '1'
+				})
+			);
+			let killed = 0;
+			await expect(
+				daemonCommand('stop', env, io, {
+					fetchFn: unhealthy,
+					killFn: () => {
+						killed++;
+					}
+				})
+			).rejects.toThrow('menolak membunuhnya');
+			expect(killed).toBe(0);
+		} finally {
+			child.kill();
+		}
 	});
 
 	test('start menulis pidfile, status sehat, stop SIGTERM membersihkan', async () => {
@@ -84,6 +90,9 @@ describe('musang daemon (deps stub)', () => {
 			fetchFn: healthy,
 			spawnFn: () => 424242,
 			aliveFn: () => aliveNow,
+			// Pid stub tidak ada di /proc; identitas dinyatakan stub secara
+			// eksplisit, bukan dipercaya diam-diam dari pidfile.
+			looksLikeFn: () => true,
 			killFn: (_pid: number, signal: string) => {
 				signals.push(signal);
 				aliveNow = false;
@@ -105,10 +114,42 @@ describe('musang daemon (deps stub)', () => {
 		expect(readFileSync(join(dir, 'daemon.pid.json'), 'utf8')).toContain('424242');
 		expect(await daemonCommand('status', env, { ...io, json: true }, deps)).toBe(0);
 		expect(out.join('\n')).toContain('"managed": true');
-		// Pid 424242 tidak ada di /proc: looksLikeDaemon memercayai pidfile,
 		// aliveFn stub menyatakan hidup sampai SIGTERM.
 		expect(await daemonCommand('stop', env, io, deps)).toBe(0);
 		expect(signals).toEqual(['SIGTERM']);
+	});
+});
+
+describe('identitas pid daemon', () => {
+	test('substring cmdline tidak cukup; pid 1/sendiri ditolak', () => {
+		// 'daemon.test' adalah substring path file test di cmdline proses
+		// ini, tetapi bukan komponen path argumen mana pun.
+		expect(
+			looksLikeDaemon({ pid: process.pid, startedAt: 'x', command: 'bun /x/daemon.test' })
+		).toBe(false);
+		expect(looksLikeDaemon({ pid: 1, startedAt: 'x', command: 'musang-server' })).toBe(false);
+	});
+
+	test('identitas berubah setelah SIGTERM: SIGKILL ditolak', async () => {
+		const { dir, out, io } = setup();
+		const env = { MUSANG_DATA_DIR: dir };
+		writeFileSync(
+			join(dir, 'daemon.pid.json'),
+			JSON.stringify({ pid: 424243, startedAt: 'x', command: 'musang-server' })
+		);
+		const signals: string[] = [];
+		let identityChecks = 0;
+		const code = await daemonCommand('stop', env, io, {
+			fetchFn: unhealthy,
+			aliveFn: () => true,
+			// state() + cek pra-SIGTERM lolos; cek pra-SIGKILL gagal.
+			looksLikeFn: () => ++identityChecks <= 2,
+			killFn: (_pid: number, signal: string) => signals.push(signal),
+			sleepFn: async () => {}
+		});
+		expect(code).toBe(1);
+		expect(signals).toEqual(['SIGTERM']);
+		expect(out.join('\n')).toContain('menolak SIGKILL');
 	});
 });
 

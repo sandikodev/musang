@@ -14,8 +14,9 @@ import { handleLine, type McpOptions } from './server';
  *   terlalu pendek) endpoint menjawab 503; token salah 401. Token ini
  *   hanya membuka transport; tool status/bridge tetap butuh token
  *   permukaan/bridge masing-masing ke daemon.
- * - body dibatasi, respons selalu no-store, Origin non-loopback ditolak
- *   (anti DNS-rebinding dari halaman web lokal).
+ * - body dibatasi saat streaming (bukan dibaca penuh dulu), respons selalu
+ *   no-store, Host dan Origin non-loopback ditolak (anti DNS-rebinding
+ *   dari halaman web lokal).
  * - stateless: tanpa sesi/SSE; GET/DELETE /mcp menjawab 405, notifikasi
  *   JSON-RPC menjawab 202 tanpa body, sesuai Streamable HTTP.
  */
@@ -24,6 +25,7 @@ export const MCP_HTTP_DEFAULT_PORT = 8788;
 export const MCP_HTTP_MIN_TOKEN_LENGTH = 32;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
 const DEFAULT_MAX_BODY_BYTES = 256 * 1024;
+const MAX_BODY_BYTES_CEILING = 16 * 1024 * 1024;
 
 export interface McpHttpConfig {
 	host: string;
@@ -51,8 +53,12 @@ export function mcpHttpConfigFromEnv(env: Record<string, string | undefined>): M
 		);
 	}
 	const maxBodyBytes = Number(env.MUSANG_MCP_HTTP_MAX_BODY_BYTES ?? String(DEFAULT_MAX_BODY_BYTES));
-	if (!Number.isInteger(maxBodyBytes) || maxBodyBytes < 1024) {
-		throw new Error('MUSANG_MCP_HTTP_MAX_BODY_BYTES tidak valid (minimal 1024).');
+	if (
+		!Number.isInteger(maxBodyBytes) ||
+		maxBodyBytes < 1024 ||
+		maxBodyBytes > MAX_BODY_BYTES_CEILING
+	) {
+		throw new Error('MUSANG_MCP_HTTP_MAX_BODY_BYTES tidak valid (1024 sampai 16 MiB).');
 	}
 	return { host, port, token, maxBodyBytes };
 }
@@ -102,7 +108,13 @@ export function createMcpHttpHandler(options: McpHttpHandlerOptions) {
 	const maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 	return async function handle(request: Request): Promise<Response> {
 		const url = new URL(request.url);
+		// Host asing = kemungkinan DNS-rebinding ke loopback; token saja
+		// tidak cukup jadi satu-satunya lapis.
+		if (!LOOPBACK_HOSTS.has(url.hostname)) {
+			return jsonError(403, 'Host non-loopback ditolak.');
+		}
 		if (url.pathname === '/healthz' && request.method === 'GET') {
+			if (!originAllowed(request)) return jsonError(403, 'Origin non-loopback ditolak.');
 			return Response.json(
 				{
 					ok: true,
@@ -141,9 +153,35 @@ export function createMcpHttpHandler(options: McpHttpHandlerOptions) {
 		}
 		const declared = Number(request.headers.get('content-length') ?? '0');
 		if (declared > maxBodyBytes) return jsonError(413, 'Body permintaan terlalu besar.');
-		const buffer = await request.arrayBuffer();
-		if (buffer.byteLength > maxBodyBytes) return jsonError(413, 'Body permintaan terlalu besar.');
-		const response = await handleLine(new TextDecoder().decode(buffer), options.mcp);
+		// Baca streaming dengan cap: content-length bisa absen/bohong
+		// (chunked), jadi jangan arrayBuffer() penuh sebelum memeriksa.
+		const chunks: Uint8Array[] = [];
+		let total = 0;
+		if (request.body) {
+			const reader = request.body.getReader();
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				total += value.byteLength;
+				if (total > maxBodyBytes) {
+					await reader.cancel().catch(() => {});
+					return jsonError(413, 'Body permintaan terlalu besar.');
+				}
+				chunks.push(value);
+			}
+		}
+		const buffer = new Uint8Array(total);
+		let offset = 0;
+		for (const chunk of chunks) {
+			buffer.set(chunk, offset);
+			offset += chunk.byteLength;
+		}
+		let response: string | null;
+		try {
+			response = await handleLine(new TextDecoder().decode(buffer), options.mcp);
+		} catch {
+			return jsonError(500, 'MCP gagal memproses permintaan.');
+		}
 		if (response === null) {
 			// Notifikasi JSON-RPC: diterima tanpa body (Streamable HTTP).
 			return new Response(null, { status: 202, headers: { 'cache-control': 'no-store' } });
@@ -162,6 +200,7 @@ export function serveMcpHttp(mcp: McpOptions, config: McpHttpConfig) {
 	return Bun.serve({
 		hostname: config.host,
 		port: config.port,
+		maxRequestBodySize: config.maxBodyBytes,
 		fetch: createMcpHttpHandler({ mcp, httpToken: config.token, maxBodyBytes: config.maxBodyBytes })
 	});
 }

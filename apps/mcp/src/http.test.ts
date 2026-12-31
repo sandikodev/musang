@@ -114,6 +114,40 @@ describe('MCP Streamable HTTP handler', () => {
 		expect(await health.text()).not.toContain(TOKEN);
 	});
 
+	test('host asing (DNS-rebinding) 403 walau token benar; JSON null tidak crash', async () => {
+		const handle = createMcpHttpHandler({ mcp, httpToken: TOKEN });
+		const rebound = await handle(
+			new Request('http://jahat.contoh:8788/mcp', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
+			})
+		);
+		expect(rebound.status).toBe(403);
+		const nul = await handle(post('null'));
+		expect(nul.status).toBe(200);
+		expect(await nul.text()).toContain('Invalid Request');
+	});
+
+	test('body streaming tanpa content-length tetap kena cap', async () => {
+		const handle = createMcpHttpHandler({ mcp, httpToken: TOKEN, maxBodyBytes: 64 });
+		const stream = new ReadableStream({
+			start(controller) {
+				controller.enqueue(new TextEncoder().encode('x'.repeat(40)));
+				controller.enqueue(new TextEncoder().encode('y'.repeat(40)));
+				controller.close();
+			}
+		});
+		const response = await handle(
+			new Request('http://127.0.0.1:8788/mcp', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+				body: stream
+			})
+		);
+		expect(response.status).toBe(413);
+	});
+
 	test('serve nyata loopback port efemeral menjawab POST /mcp; bind publik ditolak', async () => {
 		expect(() =>
 			serveMcpHttp(mcp, { host: '0.0.0.0', port: 0, token: TOKEN, maxBodyBytes: 4096 })

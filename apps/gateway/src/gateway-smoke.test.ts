@@ -14,6 +14,7 @@ interface SeenUpstream {
 	path: string;
 	authorization: string | null;
 	cookie: string | null;
+	apiKey: string | null;
 }
 
 let upstream: ReturnType<typeof Bun.serve>;
@@ -31,7 +32,8 @@ beforeAll(() => {
 			seen.push({
 				path: url.pathname,
 				authorization: request.headers.get('authorization'),
-				cookie: request.headers.get('cookie')
+				cookie: request.headers.get('cookie'),
+				apiKey: request.headers.get('x-api-key')
 			});
 			if (url.pathname === '/v1/models') {
 				return Response.json({ data: [{ id: 'muse-spark-1.3', object: 'model' }] });
@@ -136,6 +138,7 @@ describe('gateway smoke stub (HTTP nyata loopback)', () => {
 		for (const entry of seen) {
 			expect(entry.authorization).toBe(`Bearer ${SERVER_KEY}`);
 			expect(entry.cookie).toBeNull();
+			expect(entry.apiKey).toBeNull();
 		}
 
 		const status = await fetch(`${base}/musang/status`, { headers: auth });

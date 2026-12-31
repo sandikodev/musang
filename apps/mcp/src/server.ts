@@ -144,7 +144,11 @@ function pick(status: SurfaceStatus, name: string): unknown {
 export async function handleLine(line: string, options: McpOptions): Promise<string | null> {
 	let message: { id?: JsonRpcId; method?: string; params?: Record<string, unknown> };
 	try {
-		message = JSON.parse(line) as typeof message;
+		const parsed: unknown = JSON.parse(line);
+		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+			return rpcError(null, -32600, 'Invalid Request');
+		}
+		message = parsed as typeof message;
 	} catch {
 		return rpcError(null, -32700, 'Parse error');
 	}

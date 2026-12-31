@@ -18,6 +18,9 @@ describe('personaNameFromLabel', () => {
 		expect(personaNameFromLabel('seseorang@contoh.id', 'p2')).toBe('seseorang');
 		expect(personaNameFromLabel('  ', '12345678-aaaa')).toBe('akun-12345678');
 		expect(personaNameFromLabel('x'.repeat(100), 'p3')).toHaveLength(80);
+		// Karakter kontrol/escape terminal dari label impor dibuang.
+		expect(personaNameFromLabel('jahat\u001b[31m\nbaru@contoh.id', 'p4')).not.toContain('\u001b');
+		expect(personaNameFromLabel('jahat\u001b[31m\nbaru@contoh.id', 'p4')).not.toContain('\n');
 	});
 });
 
@@ -40,7 +43,7 @@ describe('seedPersonasFromLabels', () => {
 		);
 
 		const first = await seedPersonasFromLabels(db, now);
-		expect(first).toEqual({ created: ['cadangan'], existing: ['inti'], total: 2 });
+		expect(first).toEqual({ created: ['cadangan'], existing: ['Penjaga Malam'], total: 2 });
 
 		const personas = await listPersonas(db, now);
 		expect(personas.every((persona) => persona.registered)).toBe(true);
@@ -57,9 +60,25 @@ describe('seedPersonasFromLabels', () => {
 
 		const second = await seedPersonasFromLabels(db, now + 1000);
 		expect(second.created).toEqual([]);
-		expect(second.existing.sort()).toEqual(['cadangan', 'inti']);
+		expect(second.existing.sort()).toEqual(['Penjaga Malam', 'cadangan']);
 		const rows = await db.select().from(schema.personas);
 		expect(rows).toHaveLength(2);
+	});
+
+	test('label berbentuk email penuh tidak bocor ke hasil seed', async () => {
+		const created = createDb(':memory:');
+		const db = created.db;
+		migrate(created.sqlite);
+		await db.insert(schema.monitoredProfiles).values({
+			id: 'p-impor',
+			email: 'impor@contoh.id',
+			label: 'impor@contoh.id',
+			createdAt: new Date(now),
+			updatedAt: new Date(now)
+		});
+		const result = await seedPersonasFromLabels(db, now);
+		expect(result.created).toEqual(['impor']);
+		expect(JSON.stringify(result)).not.toContain('@contoh.id');
 	});
 
 	test('tanpa profil hasil kosong jujur', async () => {
