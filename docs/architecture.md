@@ -75,8 +75,10 @@ apps/server/           SvelteKit + Bun server (workspace @musang/server)
   drizzle/             committed, hand-written, reviewed SQL migrations
   static/              PWA icons + manifest
 apps/native/           Tauri 2 shell (workspace @musang/native)
-apps/cli/              `musang` CLI status + bridge (workspace @musang/cli)
-apps/mcp/              MCP server stdio status + bridge (workspace @musang/mcp)
+apps/cli/              `musang` CLI: account status, local daemon lifecycle,
+                       bridge, gateway, MCP launcher (workspace @musang/cli)
+apps/mcp/              MCP server stdio + Streamable HTTP loopback,
+                       status + bridge tools (workspace @musang/mcp)
 apps/gateway/          LLM gateway loopback PAYG (workspace @musang/gateway)
   src-tauri/           Rust core, identifier dev.sandiko.musang
   shell/               static instance-picker page bundled into native builds
@@ -110,17 +112,25 @@ quota, persona registry, presence, bridge mailbox/tasks, alerts, audit —
 and every surface is a client of it:
 
 - **GUI** web/PWA and Tauri native shell for humans.
-- **CLI `musang`** (`start|stop|restart|status|logs|accounts`,
-  `gateway status`, `mcp serve`) as a separate binary for
-  terminal/Termux/desktop/server, talking to the same daemon over
-  loopback HTTP or a local socket. An APK does not by itself provide a
+- **CLI `musang`** (`start|stop|restart|logs` for the local server
+  process via pidfile + log in the user data dir, `daemon status` for
+  process status — `musang status` remains account/quota status —
+  `accounts|best|health`, bridge `personas|inbox|send`,
+  `gateway start|stop|restart|status|logs`, `mcp serve [stdio|http]`)
+  as a separate binary for terminal/Termux/desktop/server, talking to
+  the same daemon over loopback HTTP. A daemon answering healthz
+  without a CLI pidfile (Docker/systemd) is reported as unmanaged and
+  never stopped or duplicated by the CLI. An APK does not by itself provide a
   Termux command; an Android daemon lives under foreground-service and
   battery rules, so the always-on daemon belongs on a VPS/computer and
   the APK is its remote control.
 - **MCP server** as the control-plane any agent/harness can consume
-  (stdio first, Streamable HTTP loopback next, OAuth only if remote):
-  quota status, `best_account` as a recommendation, presence, alerts,
-  and bridge handoff tools/resources/prompts.
+  (stdio and stateless Streamable HTTP loopback `POST /mcp` behind a
+  per-client token, `MUSANG_MCP_HTTP_TOKEN`; non-loopback binds are
+  refused and OAuth is still the only remote path): quota status,
+  `best_account` as a recommendation, and bridge handoff tools.
+  Resources/prompts are not implemented yet (see
+  [`hutang-arsitektur.md`](hutang-arsitektur.md)).
 - **Agent bridge/mesh** between Muse accounts that each have their own
   identity and persona (name, role, skills, soul/style, memory scope,
   declared capabilities, trust, presence): store-and-forward mailbox

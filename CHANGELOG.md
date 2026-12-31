@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Architecture-debt pass (ADR 0008/0009, see
+  `docs/hutang-arsitektur.md`): MCP gains stateless Streamable HTTP
+  loopback (`POST /mcp`, same tools as stdio, per-client
+  `MUSANG_MCP_HTTP_TOKEN` min 32 constant-time, 503 without it, 401 on
+  mismatch, body cap, no-store, non-loopback binds refused); CLI gains
+  a real local daemon lifecycle (`musang start|stop|restart|logs`,
+  process status as `musang daemon status` while `musang status`
+  remains account status, pid-reuse protection, unmanaged
+  Docker/systemd daemons reported honestly) and `musang mcp serve
+  [stdio|http]`; dashboard gains explicit stale badges with data age,
+  a sorted upcoming-reset calendar, and stale counts, with measured
+  empty/loading/accessibility polish across auth, admin, and security
+  pages; personas can be seeded idempotently from profile labels
+  (`bun run server:persona-seed`, no full emails, empty role, never
+  overwrites); gateway gains a stub-upstream end-to-end smoke harness
+  (`bun run gateway:smoke`, no real key).
+
 - Quota history, pace, additional tokens, export: dashboard shows a
   7/30-day SVG history chart per account from real `quota_snapshots`
   (honest empty state under two points), a pure pace estimate in

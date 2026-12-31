@@ -7,6 +7,7 @@ yang panjang hidup di situs dan Wiki.
 | Topik                                | Di mana                                                                                                                           |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | Arsitektur (kanonik, Inggris)        | [`architecture.md`](architecture.md)                                                                                              |
+| Hutang arsitektur + status           | [`hutang-arsitektur.md`](hutang-arsitektur.md) — gap ADR 0008/0009, yang selesai, dan sisa jujurnya                               |
 | Keputusan arsitektur                 | [`adr/`](adr/0001-stack-opsi-a.md) — mulai dari 0001, terbaru 0009 (kamar akun terisolasi di perangkat + login pemilik sederhana) |
 | Deploy, konfigurasi, backup, runbook | [`../deploy/README.md`](../deploy/README.md)                                                                                      |
 | Build native (Tauri) + trial build   | [`../apps/native/README.md`](../apps/native/README.md)                                                                            |
