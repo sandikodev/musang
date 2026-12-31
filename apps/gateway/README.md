@@ -74,3 +74,10 @@ respons, key, dan token tidak pernah dicatat atau disimpan.
 | `MUSANG_GATEWAY_ALLOW_PUBLIC` | kosong                  | `1` mengizinkan bind non-loopback             |
 | `MUSANG_DATA_DIR`             | `~/.local/share/musang` | Pidfile + log untuk CLI                       |
 | `MUSANG_GATEWAY_CMD`          | `musang-gateway`        | Perintah yang dijalankan CLI saat start       |
+
+## Smoke test stub
+
+`bun run gateway:smoke` menjalankan gateway nyata di loopback melawan
+upstream stub lokal (models, chat completions, messages, streaming,
+dan ringkasan usage) tanpa key asli dan tanpa jaringan keluar. Stub
+yang sama dipakai test biasa (`bun test apps/gateway/src`).

@@ -45,6 +45,7 @@
 		"db:migrate": "bun apps/server/scripts/migrate.ts",
 		"db:snapshot": "bun apps/server/scripts/snapshot-db.ts",
 		"dev": "bun run server:dev",
+		"gateway:smoke": "bun test apps/gateway/src/gateway-smoke.test.ts",
 		"gateway:serve": "bun apps/gateway/src/main.ts",
 		"gateway:status": "bun apps/cli/src/main.ts gateway status",
 		"mcp:serve": "bun apps/mcp/src/main.ts",
